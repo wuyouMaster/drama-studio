@@ -1,0 +1,408 @@
+import { UploadShots } from "./UploadShots";
+import { UserMenu, useAccess } from "./Identity";
+import { LinkPicker } from "./Catalog";
+import { reviewUrl, libraryUrl } from "./api";
+import { useState } from "react";
+import { type Board, type Shot, write, homeUrl, boardUrl } from "./api";
+import { Actions, Modal, useSave } from "./ui";
+import { MediaPanel } from "./MediaPanel";
+
+type Mode = "links" | "new" | "edit" | "media" | "scene" | "removed";
+type Context = { board: Board; shot?: Shot; close: () => void };
+const groups = [
+  ["画面与表演", "动作", "首帧", "尾帧", "景别与机位", "运镜", "角色", "台词"],
+  [
+    "声音与连戏",
+    "录音方式",
+    "声画偏移",
+    "声音切点",
+    "接法",
+    "核对",
+    "参考编号",
+  ],
+  ["生成参数", "首图提示", "尾图提示", "H3提示", "随机种子", "候选生成帧"],
+] as const;
+
+function reload(board: Board, code?: string) {
+  history.replaceState(null, "", boardUrl(board.id) + (code ? "#" + code : ""));
+  location.reload();
+}
+function Sheet({
+  board,
+  shot,
+  close,
+  mode,
+}: Context & { mode: Exclude<Mode, "media" | "links"> }) {
+  const { run, error, busy } = useSave();
+  const x = mode === "edit" ? shot : undefined;
+  const scene = board.scenes.find((s) => s.k === shot?.场);
+  const [target, choose] = useState(scene?.k ?? board.allScenes?.[0]?.k ?? "");
+  const [frames, setFrames] = useState(x?.净帧 ?? 96);
+  const [tab, show] = useState(0);
+  const prefix = "/episodes/" + board.id;
+  const suffix = "?revision=" + board.revision;
+  const [dirty, setDirty] = useState(false);
+  const cancel = () => {
+    if (!dirty || confirm("放弃尚未保存的修改？")) close();
+  };
+  const names = {
+    edit: "编辑分镜 · " + shot?.镜号,
+    new: "新增分镜",
+    scene: "编辑场次 · " + scene?.k,
+    removed: "已移出的分镜",
+  };
+  const group = board.rows.filter((r) => r.场 === x?.场);
+  const position = (id: string, action: string) =>
+    run(async () => {
+      if (
+        action === "remove" &&
+        !confirm("从本集移出这条分镜？可以在「已移出」中恢复。")
+      )
+        return;
+      const result = await write(
+        prefix + "/shots/" + id + "/position" + suffix + "&action=" + action,
+      );
+      reload(
+        board,
+        action === "remove"
+          ? board.rows.find((r) => r.id !== id)?.镜号
+          : result.code,
+      );
+    });
+  const sceneFields = (current = mode === "scene" ? scene : undefined) => (
+    <>
+      <label className="full">
+        场名
+        <input
+          required
+          name="title"
+          maxLength={100}
+          defaultValue={current?.title}
+        />
+      </label>
+      <label className="full">
+        场次目标
+        <textarea name="aim" defaultValue={current?.aim} />
+      </label>
+      <label>
+        轴线
+        <textarea name="axis" defaultValue={current?.axis} />
+      </label>
+      <label>
+        连戏
+        <textarea name="state" defaultValue={current?.state} />
+      </label>
+    </>
+  );
+
+  return (
+    <Modal
+      wide={mode === "edit" || mode === "new"}
+      title={names[mode]}
+      busy={busy}
+      close={cancel}
+    >
+      {mode === "removed" ? (
+        <section className="recovered">
+          {board.removed?.map((s) => (
+            <div className="row" key={s.id}>
+              <span>
+                {s.code}　{s.action}
+              </span>
+              <button disabled={busy} onClick={() => position(s.id, "restore")}>
+                恢复
+              </button>
+            </div>
+          ))}
+          {error && <p role="alert">{error}</p>}
+        </section>
+      ) : (
+        <form
+          onChange={() => setDirty(true)}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const data: Record<string, unknown> = Object.fromEntries(
+              new FormData(e.currentTarget),
+            );
+            run(async () => {
+              if (mode === "scene") {
+                await write(prefix + "/scenes/" + scene!.k + suffix, data);
+                reload(board, shot?.镜号);
+                return;
+              }
+              if (!target) {
+                data.场次 = {
+                  title: data.title,
+                  aim: data.aim,
+                  axis: data.axis,
+                  state: data.state,
+                };
+                for (const key of ["title", "aim", "axis", "state"])
+                  delete data[key];
+              } else data.场 = target;
+              const saved = await write(
+                prefix + "/shots" + (x ? "/" + x.id : "") + suffix,
+                data,
+                x ? "PUT" : "POST",
+              );
+              reload(board, saved.code);
+            });
+          }}
+        >
+          <section className="formGrid">
+            {mode === "scene" ? (
+              sceneFields()
+            ) : (
+              <>
+                {!x && (
+                  <label className="full">
+                    所属场次
+                    <select
+                      value={target}
+                      onChange={(e) => choose(e.target.value)}
+                    >
+                      {board.allScenes?.map((s) => (
+                        <option value={s.k} key={s.k}>
+                          {s.k}　{s.title}
+                        </option>
+                      ))}
+                      <option value="">＋ 新建场次</option>
+                    </select>
+                  </label>
+                )}
+                {!target && (
+                  <>
+                    <label>
+                      场号
+                      <input
+                        name="场"
+                        required
+                        pattern="[a-zA-Z0-9_\-]+"
+                        maxLength={32}
+                        placeholder="例如 1A"
+                      />
+                    </label>
+                    {sceneFields()}
+                  </>
+                )}
+                <label>
+                  镜号
+                  <input
+                    name="镜号"
+                    required
+                    pattern="[a-zA-Z0-9_\-]+"
+                    title="可输入字母、数字、下划线或短横线"
+                    maxLength={32}
+                    defaultValue={x?.镜号}
+                    placeholder="例如 A01"
+                  />
+                </label>
+                <label>
+                  净帧 · {(frames / 24).toFixed(2)} 秒
+                  <input
+                    name="净帧"
+                    type="number"
+                    required
+                    min={1}
+                    max={86400}
+                    value={frames || ""}
+                    onChange={(e) => setFrames(Number(e.target.value))}
+                  />
+                </label>
+                <div className="tabs full">
+                  {groups.map(([name], i) => (
+                    <button
+                      type="button"
+                      key={name}
+                      className={tab === i ? "on" : ""}
+                      onClick={() => show(i)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                {groups.map(([name, ...fields], i) => (
+                  <div key={name} className="groupFields" hidden={tab !== i}>
+                    {fields.map((f) => {
+                      const numeric = f === "随机种子" || f === "候选生成帧";
+                      const prompt = f.endsWith("提示");
+                      return (
+                        <label
+                          className={prompt || f === "动作" ? "full" : ""}
+                          key={f}
+                        >
+                          {f}
+                          {numeric ? (
+                            <input
+                              name={f}
+                              type="number"
+                              min={0}
+                              required
+                              max={
+                                f === "随机种子"
+                                  ? Number.MAX_SAFE_INTEGER
+                                  : 86400
+                              }
+                              defaultValue={
+                                x?.[f] ?? (f === "候选生成帧" ? 124 : 0)
+                              }
+                              onInvalid={() => show(i)}
+                            />
+                          ) : (
+                            <textarea
+                              name={f}
+                              rows={prompt ? 4 : 2}
+                              maxLength={12000}
+                              defaultValue={x?.[f] ?? ""}
+                            />
+                          )}
+                        </label>
+                      );
+                    })}
+                  </div>
+                ))}
+                {x?.工作流 && (
+                  <small className="full">
+                    修改画面、生成参数、台词、时长或镜号后，本稿将取消原试拍工作流关联。原版不受影响。
+                  </small>
+                )}
+              </>
+            )}
+          </section>
+          <Actions
+            close={cancel}
+            busy={busy}
+            error={error}
+            label={mode === "new" ? "添加分镜" : "保存修改"}
+          >
+            {x && (
+              <>
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={busy}
+                  onClick={() => position(x.id, "remove")}
+                >
+                  移出
+                </button>
+                <button
+                  type="button"
+                  title="在本场内前移"
+                  disabled={dirty || busy || group[0] === x}
+                  onClick={() => position(x.id, "earlier")}
+                >
+                  前移
+                </button>
+                <button
+                  type="button"
+                  title="在本场内后移"
+                  disabled={dirty || busy || group.at(-1) === x}
+                  onClick={() => position(x.id, "later")}
+                >
+                  后移
+                </button>
+              </>
+            )}
+          </Actions>
+        </form>
+      )}
+    </Modal>
+  );
+}
+
+export function Tools({
+  board,
+  shot,
+  stop,
+}: {
+  board: Board;
+  shot?: Shot;
+  stop: () => void;
+}) {
+  const { manage, make } = useAccess(board.project);
+  const [mode, open] = useState<Mode>();
+  const [upload, setUpload] = useState<"新建镜头" | "已有镜头" | null>(() =>
+    new URLSearchParams(location.search).has("upload") ? "新建镜头" : null,
+  );
+  const close = () => open(undefined);
+  const edit = (name: Mode) => {
+    stop();
+    open(name);
+  };
+  return (
+    <nav className="tools">
+      <a href={homeUrl(board.project!)}>← 分集管理</a>
+      <a href={libraryUrl(board.project!)}>资产库</a>
+      {shot && <a href={reviewUrl(board.project!, shot.id)}>回片审核</a>}
+      <a
+        href={
+          homeUrl(board.project!) +
+          "&view=tasks" +
+          (manage && shot && !board.archived
+            ? "&new=1&episode=" + board.id + "&shot=" + shot.id
+            : "")
+        }
+      >
+        {manage && shot && !board.archived ? "分配任务" : "进度看板"}
+      </a>
+      {!make ? (
+        <span className="badge">分镜只读</span>
+      ) : board.archived ? (
+        <span className="badge">已归档</span>
+      ) : (
+        <>
+          {!!board.removed?.length && (
+            <button onClick={() => edit("removed")}>
+              已移出 {board.removed.length}
+            </button>
+          )}
+          {shot && (
+            <>
+              <button onClick={() => edit("scene")}>编辑场次</button>
+              <button onClick={() => edit("edit")}>编辑分镜</button>
+              <button onClick={() => edit("links")}>关联资产</button>
+              <button onClick={() => edit("media")}>
+                素材版本 · {shot.versions?.length ?? 0}
+              </button>
+            </>
+          )}
+          <button
+            className="uploadEntry"
+            onClick={() => {
+              stop();
+              setUpload(shot ? "已有镜头" : "新建镜头");
+            }}
+          >
+            上传镜头
+          </button>
+          {upload && (
+            <UploadShots
+              board={board}
+              shot={shot}
+              initial={upload}
+              close={() => {
+                setUpload(null);
+                history.replaceState(
+                  null,
+                  "",
+                  boardUrl(board.id) + location.hash,
+                );
+              }}
+            />
+          )}
+          <button className="primary" onClick={() => edit("new")}>
+            ＋ 新增分镜
+          </button>
+        </>
+      )}
+      <UserMenu project={board.project} />
+      {mode === "links" ? (
+        shot && <LinkPicker board={board} shot={shot} close={close} />
+      ) : mode === "media" && shot ? (
+        <MediaPanel board={board} shot={shot} close={close} />
+      ) : mode && mode !== "media" ? (
+        <Sheet board={board} shot={shot} mode={mode} close={close} />
+      ) : null}
+    </nav>
+  );
+}

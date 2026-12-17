@@ -1,0 +1,172 @@
+.integration {
+  padding: 20px 24px 26px;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.integration h3 {
+  font:
+    600 17px/1.55 "Songti SC",
+    serif;
+}
+.integration .row {
+  gap: 10px 16px;
+}
+.integration .connectIntro,
+.integration .newSecret {
+  background: #19261f;
+  border: 1px solid #344d40;
+  border-radius: 9px;
+  padding: 16px 18px;
+}
+.connectIntro .modes {
+  justify-content: space-between;
+}
+.connectIntro .modes [role="group"] {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: #111a16;
+  border-radius: 8px;
+}
+.connectIntro .modes button {
+  color: #b3c2b9;
+  border: 0;
+  background: none;
+  padding: 5px 11px;
+  font-size: 13px;
+}
+.connectIntro .modes button[aria-pressed="true"] {
+  background: #345448;
+  color: #d5f1e6;
+}
+.connectIntro .endpoint {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: #0f1713;
+  border: 1px solid #35463c;
+  border-radius: 7px;
+  padding: 7px 8px 7px 13px;
+  justify-content: space-between;
+}
+.connectIntro code,
+.folderHelp code,
+.connectIntro pre {
+  color: var(--mint);
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.connectIntro pre {
+  padding: 10px 14px;
+  background: #101813;
+  border-radius: 6px;
+}
+.connectIntro .endpoint button {
+  flex-shrink: 0;
+}
+.connectIntro .mcpActions {
+  margin-top: 12px;
+}
+.mcpActions small {
+  margin-right: auto;
+}
+.folderHelp {
+  margin-top: 5px;
+}
+.folderHelp button {
+  font-size: 12px;
+  padding: 2px 7px;
+}
+.folderHelp summary,
+.connectIntro summary {
+  color: var(--mint);
+}
+.integration p {
+  color: #bac8bf;
+  margin: 7px 0;
+  white-space: pre-wrap;
+}
+.integration [role="alert"],
+.integration .newSecret h3 {
+  color: var(--rust);
+}
+
+.connectIntro details {
+  margin-top: 7px;
+}
+.integration .keyFields {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin: 10px 0 6px;
+}
+.integration .keyFields button {
+  height: 40px;
+}
+.integration section:not(.newSecret) {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.integration .keyEntry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #ffffff0c;
+}
+.keyEntry small {
+  display: block;
+}
+.keyEntry > :last-child {
+  flex-shrink: 0;
+}
+.integration .newSecret input {
+  flex: 1;
+  min-width: 200px;
+  font-family: monospace;
+}
+@media (max-width: 650px) {
+  .integration {
+    padding: 14px;
+    gap: 14px;
+  }
+  .integration .keyFields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .integration .keyFields label:first-child,
+  .integration .keyFields button {
+    grid-column: 1/-1;
+  }
+  .connectIntro .modes button {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  .mcpActions small {
+    flex-basis: 100%;
+  }
+  .integration .newSecret input {
+    flex-basis: 100%;
+  }
+  .integration .connectIntro,
+  .integration .newSecret {
+    padding: 12px;
+  }
+  .integration .row {
+    gap: 8px;
+  }
+  .integration .keyEntry > small {
+    max-width: 96px;
+  }
+}
+
+.integration .keyEntry button.danger {
+  margin-right: 0;
+}

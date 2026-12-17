@@ -1,0 +1,29 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+	header X-Content-Type-Options nosniff
+	header Referrer-Policy no-referrer
+
+	handle /api/* {
+		reverse_proxy backend:8100 {
+			header_up Host {http.request.hostport}
+		}
+	}
+
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		encode zstd gzip
+		file_server
+	}
+
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

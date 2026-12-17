@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!docker-entrypoint.sh
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!migrations/
+!migrations/env.py
+!migrations/script.py.mako
+!migrations/versions/
+!migrations/versions/*.py
+!app/
+!app/*.py
+!app/guide.md
+**/__pycache__/
+**/*.pyc
+**/.env*

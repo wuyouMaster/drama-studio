@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: API, web and browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.9'
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check API and migrate a disposable PostgreSQL database
+        working-directory: backend
+        run: |
+          uv sync --frozen --python 3.12
+          .venv/bin/ruff check .
+          .venv/bin/alembic upgrade head
+          .venv/bin/alembic check
+          .venv/bin/pytest -q --tb=short
+      - name: Build frontend and exercise the application with generated media
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx playwright install --with-deps chromium
+          npm test
+
+  compose:
+    name: Docker build and smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build images and wait for the three services
+        run: ./scripts/deploy.sh
+      - name: Verify migrations, proxy and first-run security
+        run: |
+          docker compose exec -T backend python -m alembic check
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from urllib.error import HTTPError
+          import json
+
+          site = "http://127.0.0.1:8080"
+          assert b'id="root"' in urlopen(site).read()
+          api = site + "/api/v1/"
+          assert json.load(urlopen(api + "session")) == {"setup": True, "requires_setup_token": True}
+          assert json.load(urlopen(api + "ai/openapi.json"))["paths"]
+          try:
+              urlopen(api + "mcp", data=b"{}")
+          except HTTPError as error:
+              assert error.code == 401
+          else:
+              raise AssertionError("MCP accepted an anonymous request")
+          PY
+      - name: Report service health
+        if: always()
+        run: docker compose ps -a
+      - name: Remove the disposable stack
+        if: always()
+        run: docker compose down --volumes

@@ -1,0 +1,298 @@
+.resourceActions,
+.resourceNotes,
+.shotTargets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.resourceActions {
+  margin-bottom: 15px;
+}
+.resourceActions button {
+  font-size: 14px;
+}
+.noReference {
+  padding: 24px 10px;
+  text-align: center;
+  color: #98ab9e;
+  font-size: 14px;
+  background: #101714;
+  border: 1px dashed #37493e;
+  border-radius: 7px;
+}
+.galleryStrip {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  margin-top: 10px;
+  padding: 1px;
+}
+.galleryStrip button {
+  padding: 0;
+  flex: none;
+  width: 62px;
+  height: 56px;
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+}
+.galleryStrip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  object-position: 50% 27%;
+}
+.galleryStrip small,
+.pendingPhoto b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: #b3dcca;
+  color: #16271e;
+  padding: 1px 6px;
+  border-top-right-radius: 4px;
+  font-size: 11px;
+}
+.galleryStrip [aria-pressed="true"],
+.pendingPhoto [aria-pressed="true"],
+.shotTargets [aria-pressed="true"] {
+  border-color: var(--mint);
+  background: #25392e;
+  box-shadow: 0 0 0 1px var(--mint);
+}
+.photoStrip small {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.resourceForm fieldset,
+.resourceTargets {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  display: grid;
+  gap: 15px;
+  padding: 20px 24px;
+}
+.resourceBasics,
+.targetFilters {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.targetFilters {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+}
+.resourceForm h3 {
+  font-size: 15px;
+}
+.resourceForm h3 small {
+  margin-left: 5px;
+}
+.photoDrop {
+  padding: 21px 12px;
+  position: relative;
+  border: 1px dashed #57705e;
+  border-radius: 9px;
+  align-items: center;
+  justify-content: center;
+  background: #18251f;
+  text-align: center;
+  cursor: pointer;
+}
+.photoDrop b {
+  font-size: 16px;
+}
+.photoDrop input[type="file"] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.photoDrop.over,
+.photoDrop:focus-within,
+.photoDrop:hover {
+  border-color: var(--mint);
+  background: #223b30;
+}
+.photoDrop > *:not(input) {
+  pointer-events: none;
+}
+.pendingPhotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 10px;
+}
+.pendingPhoto {
+  position: relative;
+  min-width: 0;
+}
+.pendingPhoto button:first-child {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+}
+.pendingPhoto img {
+  width: 100%;
+  height: 96px;
+  display: block;
+  object-fit: contain;
+  background: #0d1411;
+}
+.pendingPhoto small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 5px 6px;
+}
+.pendingPhoto b {
+  bottom: 29px;
+}
+.removePending {
+  font-size: 18px;
+  width: 28px;
+  padding: 0;
+  height: 28px;
+  line-height: 1;
+  background: #101714e8;
+  border-radius: 50%;
+}
+.pendingPhoto .removePending {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+}
+.batchHeader {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+}
+.batchHeader label {
+  flex: none;
+  min-width: 115px;
+}
+.batchEntry {
+  display: grid;
+  grid-template-columns:
+    70px minmax(94px, 1fr) minmax(0, 2fr) minmax(0, 1fr)
+    30px;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.batchEntry img {
+  width: 70px;
+  height: 66px;
+  object-fit: contain;
+  background: #0d1411;
+  border-radius: 5px;
+}
+.shotTargets {
+  align-content: start;
+  max-height: 49vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+.shotTargets button {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 20px;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 10px;
+  min-width: 0;
+}
+.shotTargets img,
+.noPoster {
+  display: grid;
+  place-items: center;
+  background: #0e1712;
+  color: #86998e;
+  border-radius: 4px;
+  width: 78px;
+  height: 52px;
+  object-fit: cover;
+  overflow: hidden;
+  font:
+    12px ui-monospace,
+    monospace;
+}
+.shotTargets small,
+.shotTargets b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shotTargets em {
+  font-style: normal;
+  font-size: 16px;
+  color: var(--mint);
+}
+@media (max-width: 680px) {
+  .resourceForm fieldset,
+  .resourceTargets {
+    padding: 14px;
+    gap: 12px;
+  }
+  .resourceBasics,
+  .targetFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .resourceBasics label:last-child,
+  .targetFilters input {
+    grid-column: 1/-1;
+  }
+  .resourceNotes,
+  .shotTargets {
+    grid-template-columns: 1fr;
+  }
+  .pendingPhotos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .batchHeader {
+    display: grid;
+    gap: 8px;
+  }
+  .batchEntry {
+    grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) 28px;
+    gap: 9px;
+  }
+  .batchEntry img {
+    width: 58px;
+  }
+  .batchEntry label:nth-child(3) {
+    grid-column: 2/4;
+    grid-row: 1;
+  }
+  .batchEntry label:nth-child(2) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .batchEntry label:nth-child(4) {
+    grid-column: 3/5;
+    grid-row: 2;
+  }
+  .batchEntry button {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .resourceTargets nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .resourceForm .removePending {
+    padding: 0;
+  }
+}

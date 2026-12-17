@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!Caddyfile
+!package.json
+!package-lock.json
+!index.html
+!vite.config.ts
+!tsconfig.json
+!src/
+!src/**/*.ts
+!src/**/*.tsx
+!src/**/*.css
+**/.env*

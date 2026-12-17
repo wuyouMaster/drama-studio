@@ -1,0 +1,204 @@
+.uploadEntry,
+button.uploadEntry {
+  background: #1e3028;
+  color: var(--mint);
+  border: 1px solid #4b685c;
+  padding: 7px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.uploadEntry:hover,
+button.uploadEntry:hover {
+  background: #2b4036;
+  border-color: var(--mint);
+  text-decoration: none;
+}
+.pendingClip {
+  display: block;
+  margin: 14px 0 0;
+  border: 1px solid #3e544b;
+  background: #1a2a23;
+  border-radius: 6px;
+  padding: 9px 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.shotUpload fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 18px 24px;
+  display: grid;
+  gap: 14px;
+}
+.shotUpload .tabs {
+  margin: 0 0 4px;
+}
+.shotUpload select {
+  width: 100%;
+}
+.uploadFields,
+.fileGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.uploadFields label:only-child {
+  grid-column: 1/-1;
+}
+.fileGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pickFile {
+  position: relative;
+  min-width: 0;
+}
+.pickFile label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  border: 1px dashed #556b60;
+  background: #18231e;
+  padding: 18px 14px;
+  border-radius: 8px;
+  min-height: 90px;
+}
+.pickFile label.over,
+.pickFile label:hover,
+.pickFile label:focus-within {
+  background: #22382e;
+  border-color: #9ac8b1;
+}
+.pickFile label.selected {
+  border-style: solid;
+  border-color: #638675;
+  padding-right: 42px;
+}
+.pickFile label > * {
+  pointer-events: none;
+}
+.pickFile input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pickFile small {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.pickFile b {
+  font-size: 15px;
+  color: #e7efe8;
+}
+.pickFile img,
+.upIcon {
+  flex: none;
+  width: 48px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #273d32;
+  display: grid;
+  place-items: center;
+  color: var(--mint);
+  font-size: 22px;
+}
+.clearFile {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 3px 8px;
+}
+.clipLine {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.52fr) 100px auto;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.clipLine span {
+  overflow-wrap: anywhere;
+}
+.epActions {
+  gap: 10px;
+}
+@media (max-width: 1120px) and (min-width: 851px) {
+  .epRow {
+    grid-template-columns: minmax(205px, 1fr) auto minmax(118px, 0.4fr) 90px;
+    gap: 10px;
+  }
+  .epActions {
+    gap: 6px;
+  }
+}
+@media (max-width: 850px) and (min-width: 651px) {
+  .epRow {
+    grid-template-columns: minmax(210px, 1fr) auto minmax(126px, 0.48fr) 98px;
+    gap: 10px;
+  }
+}
+@media (max-width: 650px) {
+  .epRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .epRow .epActions {
+    gap: 7px;
+    max-width: 43vw;
+  }
+  .shotUpload fieldset {
+    padding: 14px;
+    gap: 11px;
+  }
+  .uploadFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .uploadFields label:last-child {
+    grid-column: 1/-1;
+  }
+  .fileGrid {
+    gap: 8px;
+  }
+  .pickFile label {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px;
+    min-height: 112px;
+  }
+  .pickFile label.selected {
+    padding-right: 10px;
+  }
+  .clearFile {
+    top: 7px;
+    right: 7px;
+    transform: none;
+  }
+  .pickFile img,
+  .upIcon {
+    width: 32px;
+    height: 32px;
+    font-size: 17px;
+  }
+  .pickFile b {
+    font-size: 14px;
+  }
+  .pickFile small {
+    font-size: 11px;
+  }
+  .clipLine {
+    grid-template-columns: minmax(0, 1fr) 80px auto;
+  }
+  .clipLine span {
+    grid-column: 1/-1;
+  }
+}

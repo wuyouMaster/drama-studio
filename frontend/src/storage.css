@@ -1,0 +1,85 @@
+.storePanel {
+  display: grid;
+  gap: 14px;
+  padding: 20px 24px;
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.storePanel h3 {
+  font:
+    600 17px/1.4 "Songti SC",
+    serif;
+}
+.storePanel .row {
+  justify-content: space-between;
+}
+.storePanel p,
+.storePanel section > small {
+  color: #b1bdb5;
+  font: 13px/1.65 system-ui;
+}
+.storePanel code,
+.storeCheck {
+  color: var(--mint);
+}
+.storePanel section {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.storeChoice,
+.storeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+.storeGrid {
+  margin: 10px 0;
+}
+.storeChoice button {
+  padding: 12px 16px;
+  text-align: left;
+  border-radius: 8px;
+}
+.storeChoice button small {
+  display: block;
+  margin-top: 3px;
+}
+.storeChoice button[aria-pressed="true"] {
+  border-color: var(--mint);
+  background: #23392f;
+  color: var(--mint);
+}
+.storePanel .storeToggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.storeToggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--mint);
+  margin: 0;
+}
+.storeCheck {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+@media (max-width: 620px) {
+  .storePanel {
+    padding: 14px;
+    gap: 12px;
+  }
+  .storeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .storeChoice {
+    gap: 8px;
+  }
+  .storeChoice button {
+    padding: 9px;
+  }
+}

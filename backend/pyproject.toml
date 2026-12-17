@@ -1,0 +1,27 @@
+[project]
+name = "drama-studio-api"
+version = "0.9.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+    "sqlalchemy>=2.0,<2.1",
+    "psycopg[binary]>=3.2,<4",
+    "alembic>=1.14,<2",
+    "python-multipart>=0.0.34",
+    "pillow>=13.0.0",
+    "av>=19",
+    "mcp>=1.30,<2",
+    "httpx>=0.28,<1",
+    "alibabacloud-oss-v2>=1,<2",
+    "imageio-ffmpeg>=0.6,<1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff", "pgserver==0.1.4"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

@@ -1,0 +1,71 @@
+name: drama-studio
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: studio
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./scripts/deploy.sh first}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U studio -d studio"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 35s
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: studio
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./scripts/deploy.sh first}
+      STUDIO_SETUP_TOKEN: ${STUDIO_SETUP_TOKEN:?Run ./scripts/deploy.sh first}
+      STUDIO_HTTPS_HOST: ${STUDIO_HTTPS_HOST:-}
+      STUDIO_STDIO_LAUNCHER: ${STUDIO_STDIO_LAUNCHER:-}
+      OSS_ACCESS_KEY_ID: ${OSS_ACCESS_KEY_ID:-}
+      OSS_ACCESS_KEY_SECRET: ${OSS_ACCESS_KEY_SECRET:-}
+      STUDIO_CDN_KEY: ${STUDIO_CDN_KEY:-}
+    volumes:
+      - studio:/data
+    networks: [database, web]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8100/api/v1/session', timeout=4).close()"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 30s
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${STUDIO_BIND:-127.0.0.1}:${STUDIO_PORT:-8080}:8080"
+    networks: [web]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ && wget -q -O /dev/null http://127.0.0.1:8080/api/v1/session"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+
+networks:
+  database:
+    internal: true
+  web:
+
+volumes:
+  postgres:
+  studio:
