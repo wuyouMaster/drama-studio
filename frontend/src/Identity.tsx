@@ -226,7 +226,7 @@ export function Gate({ children }: { children: ReactNode }) {
   }, [refetch]);
   if (!data)
     return (
-      <main className="status">{error?.message || tr("正在进入制片台…")}</main>
+      <main className="status">{error?.message || tr("正在进入织光…")}</main>
     );
   if (data.user && !data.user.temporary)
     return (
@@ -254,7 +254,7 @@ export function Gate({ children }: { children: ReactNode }) {
               </linearGradient>
             </defs>
             <path fill="url(#haze)" d="M0 0H520V240H0Z" />
-            <circle cx="378" cy="93" r="44" fill="#e9cca2" />
+            <circle cx="412" cy="93" r="39" fill="#e9cca2" />
             <path
               fill="#415c50"
               d="M0 164 95 84 140 127 215 93 250 132 303 110 328 129 390 158 474 81 520 98V240H0Z"
@@ -279,12 +279,11 @@ export function Gate({ children }: { children: ReactNode }) {
             />
           </svg>
           <LanguageButton />
-          <div>
-            <small>
-              {isEnglish() ? "PRODUCTION WORKSPACE" : "DRAMA STUDIO"}
-            </small>
-            <h1>{tr("短剧制片台")}</h1>
+          <div className="entryBrand">
+            <img src="/zhiguang.svg" width="46" height="46" alt="" />
+            <h1>{tr("织光")}</h1>
           </div>
+          <p className="entryDescription">{tr("AI 原生影像创作与协作平台")}</p>
         </div>
         <div className="entryBody">
           <h2>
@@ -301,7 +300,7 @@ export function Gate({ children }: { children: ReactNode }) {
                 )
               : data.user
                 ? tr("首次登录，请先设置自己的密码。")
-                : tr("使用制片团队分配的账号登录。")}
+                : tr("使用团队分配的账号登录。")}
           </p>
           <Credentials
             key={mode}

@@ -45,10 +45,14 @@ export function subtitle(text: string) {
 
 function applyLocale() {
   document.documentElement.lang = current;
+  const brand = tr("织光");
+  const description = document.querySelector<HTMLMetaElement>(
+    'meta[name="description"]',
+  );
+  if (description)
+    description.content = brand + " · " + tr("AI 原生影像创作与协作平台");
   if (!location.hash && !new URLSearchParams(location.search).has("board"))
-    document.title = isEnglish()
-      ? "Drama Studio · Projects"
-      : "短剧制片台 · 项目空间";
+    document.title = brand + " · " + tr("项目空间");
 }
 applyLocale();
 

@@ -7,7 +7,7 @@ WEB_PORT="${WEB_PORT:-5186}"
 export API_ORIGIN="http://127.0.0.1:$API_PORT"
 WEB_URL="http://127.0.0.1:$WEB_PORT"
 open_review() {
-    echo "审片台 $WEB_URL/"
+    echo "织光 $WEB_URL/"
     if [[ "${OPEN_BROWSER:-0}" == 1 ]]; then open "$WEB_URL/"; fi
 }
 if curl -fsS --max-time 2 "$WEB_URL/api/v1/session" 2>/dev/null | grep -q '^{'; then

@@ -100,7 +100,7 @@ function StorageForm({
                 <small>
                   {mode === "oss"
                     ? tr("私有对象存储，可开启直传和 CDN 加速")
-                    : tr("由制片台保存和分发，适合本机制作")}
+                    : tr("由织光保存和分发，适合本机制作")}
                 </small>
               </button>
             ))}

@@ -94,9 +94,9 @@ router = APIRouter(
 @docs.get("/openapi.json", include_in_schema=False)
 def schema(request: Request):
     return get_openapi(
-        title="Drama Studio · AI 制作",
+        title="织光 · Drama Studio · AI 接入",
         version="1.0.0",
-        description="使用单项目 Bearer 密钥。从 getProject 开始，使用返回的 ID。除上传准备及分片接口外，业务写入必须提供 Idempotency-Key。操作示例见 /api/v1/ai/guide.md。",
+        description="织光是 AI 原生影像创作与协作平台。使用单项目 Bearer 密钥。从 getProject 开始，使用返回的 ID。除上传准备及分片接口外，业务写入必须提供 Idempotency-Key。操作示例见 /api/v1/ai/guide.md。",
         routes=router.routes,
         servers=[{"url": str(request.base_url).rstrip("/")}],
     )

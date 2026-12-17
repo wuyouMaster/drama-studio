@@ -23,27 +23,40 @@
 }
 .landscape {
   position: relative;
-  aspect-ratio: 2.55;
+  height: clamp(152px, 37vw, 162px);
   overflow: hidden;
 }
 .landscape > svg {
   width: 100%;
   height: 100%;
   display: block;
+  position: absolute;
+  inset: 0;
 }
-.landscape > div {
+.entryBrand,
+.entryDescription {
   position: absolute;
   left: 8%;
-  top: 16%;
+  text-shadow: 0 1px 5px #0c241fc9;
+}
+.entryBrand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  top: 20%;
 }
 .landscape h1 {
   font-size: 30px;
   letter-spacing: 0.09em;
 }
-.landscape small {
-  color: var(--mint);
-  font-size: 10px;
-  letter-spacing: 0.3em;
+.entryDescription {
+  top: 55%;
+  margin: 0;
+  right: 88px;
+  color: #e1f3e8;
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: balance;
 }
 .entryBody {
   padding: 24px 8% 32px;
@@ -447,6 +460,16 @@ button.language:hover {
   letter-spacing: 0.01em;
   font-size: clamp(22px, 6vw, 30px);
 }
-:lang(en).landscape small {
-  letter-spacing: 0.13em;
+@media (max-width: 380px) {
+  .entryBrand {
+    gap: 8px;
+  }
+  .entryBrand img {
+    width: 38px;
+    height: 38px;
+  }
+  .entryDescription {
+    font-size: 12px;
+    right: 80px;
+  }
 }

@@ -80,7 +80,7 @@ function Connect({
     "tool_timeout_sec = 180",
   ].join("\n");
   const prompt = [
-    tr("使用制片台 MCP 工具 get_project，核对项目 ID") +
+    tr("使用织光的 MCP 工具 get_project，核对项目 ID") +
       " " +
       project.id +
       " " +
@@ -144,7 +144,7 @@ function Connect({
                   "在本机客户端选 Streamable HTTP，填入下方地址，使用项目密钥进行 Bearer 认证。",
                 )
               : tr(
-                  "由本机客户端启动下方命令。向进程传入 STUDIO_TOKEN，制片台服务需保持运行。",
+                  "由本机客户端启动下方命令。向进程传入 STUDIO_TOKEN，请保持织光服务运行。",
                 )}
           </p>
           <div className="endpoint">
@@ -172,7 +172,9 @@ function Connect({
             <p>
               {tr("连接后调用 get_project 创建并查看交换目录。")}
               {http
-                ? tr("目录在制片台主机上，客户端需能访问该目录才能交付文件。")
+                ? tr(
+                    "目录在运行织光的主机上，客户端需能访问该目录才能交付文件。",
+                  )
                 : tr("目录在运行命令的电脑上。")}
               {tr(
                 "将产物放在目录第一层，调用 list_files 核对，再用 deliver_shot 提交文件名。",
@@ -211,7 +213,7 @@ export function Integrations({
   const [show, reveal] = useState(false);
   const [scope, setScope] = useState("read");
   const prompt = [
-    tr("你负责短剧制片台的项目") +
+    tr("你负责织光中的项目") +
       " " +
       project.id +
       tr("。先读取") +

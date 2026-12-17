@@ -192,7 +192,7 @@ def build(local: Gateway | None = None):
             params["replaces"] = str(replaces)
         return await api().write(f"shots/{shot_id}/deliveries", request_id, params=params, uploads=files, note=note)
 
-    @server.resource("studio://guide/production", name="制片台操作指南", mime_type="text/plain")
+    @server.resource("studio://guide/production", name="织光操作指南", mime_type="text/plain")
     def guide() -> str:
         return INSTRUCTIONS + "\n" + ai.guide()
 

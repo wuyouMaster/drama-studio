@@ -35,7 +35,7 @@ async def main():
         try:
             await gateway.refresh()
         except (httpx.HTTPError, ToolError, ValueError):
-            raise SystemExit("无法连接制片台，请检查服务地址与项目密钥") from None
+            raise SystemExit("无法连接织光，请检查服务地址与项目密钥") from None
         await build(gateway).run_stdio_async()
 
 

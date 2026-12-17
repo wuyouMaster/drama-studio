@@ -65,7 +65,7 @@ function scope(data: Data, t: Task) {
   const e = data.episodes.find((e) => e.id === t.board_id);
   return e
     ? episodeLabel(e.number) + (t.code ? " · " + t.code : " · " + e.title)
-    : tr("全剧");
+    : tr("整个项目");
 }
 function Editor({
   data,
@@ -159,7 +159,7 @@ function Editor({
           <label>
             {tr("分集")}
             <select value={episode} onChange={(e) => choose(e.target.value)}>
-              <option value="">{tr("全剧")}</option>
+              <option value="">{tr("整个项目")}</option>
               {data.episodes
                 .filter((e) => !e.archived)
                 .map((e) => (

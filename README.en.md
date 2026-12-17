@@ -1,8 +1,10 @@
-# Drama Studio
+# <img src="frontend/public/zhiguang.svg" alt="" width="40" height="40" align="absmiddle"> Drama Studio
 
 [简体中文](README.md) · **English** · `v0.9.0` · [![CI](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml)
 
-Drama Studio is a self-hosted workspace for short-form video series. Organize storyboards, references and video takes by episode and shot. Leave timecoded notes, track revisions and choose the final take. AI tools can deliver media through OpenAPI or MCP for your team to review.
+Drama Studio (织光) is a self-hosted, **AI-native platform for video production and collaboration**. Use it for films, animation, commercials and short-form series.
+
+Plan shots, link reference images and assign tasks. AI tools can read storyboards and deliver media through OpenAPI or MCP. Review takes side by side, leave timecoded notes, track revisions and choose the final take.
 
 The interface starts in Simplified Chinese. Select **EN** on the sign-in page or in the workspace header to use English. Select **中文** to switch back. Your browser remembers the choice and applies it to other tabs on the same site. Titles, dialogue, prompts and review notes stay in their original language.
 
@@ -11,7 +13,7 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 | Goal | Sections |
 | --- | --- |
 | Get started | [Interface preview](#interface-preview) · [Docker quick start](#docker-quick-start) · [Local development](#local-development) · [Accounts and roles](#accounts-and-roles) · [Demo project](#demo-project) |
-| Produce a series | [Projects and uploads](#projects-and-uploads) · [Storyboards and versions](#storyboards-and-versions) · [Assets and shot links](#assets-and-shot-links) |
+| Plan and produce | [Projects and uploads](#projects-and-uploads) · [Storyboards and versions](#storyboards-and-versions) · [Assets and shot links](#assets-and-shot-links) |
 | Work together | [Video review and revisions](#video-review-and-revisions) · [Tasks and progress](#tasks-and-progress) |
 | Manage media | [Resumable uploads and transcoding](#resumable-uploads-and-transcoding) · [HLS playback](#hls-playback) · [Media management](#media-management) · [Storage and CDN](#storage-and-cdn) |
 | Connect AI tools | [OpenAPI and project keys](#openapi-and-project-keys) · [MCP server](#mcp-server) · [Codex example](#codex-example) |
@@ -23,11 +25,11 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 
 Switch between projects and check which episodes need artwork or video review. In *Tide Line*, 32 of the 36 shots in episode 1 have both frames ready. Select **Storyboard** to [inspect individual shots and linked assets](#storyboards-and-versions).
 
-![Tide Line workspace with a project list, task progress, pending reviews and two episodes in production](docs/screenshots/workspace-en.png)
+![Drama Studio workspace for Tide Line with a project list, task progress, pending reviews and two episodes in production](docs/screenshots/workspace-en.png)
 
 Follow shot B03 in episode 1 through [location references](#assets-and-shot-links), [take comparison](#video-review-and-revisions), [rework tracking](#tasks-and-progress) and [transcoding](#media-management).
 
-*These screenshots show the running app with fictional projects, demo accounts and AI-generated artwork.*
+*These screenshots show Drama Studio with fictional projects, demo accounts and AI-generated artwork.*
 
 ## Docker quick start
 
@@ -42,7 +44,7 @@ cd drama-studio
 If you have already cloned the repository, run `./scripts/deploy.sh` from its root. The script creates a private `.env` with random credentials if the file is missing. It builds both images, starts PostgreSQL, runs migrations and waits for all three services to pass their health checks. Subsequent runs keep your configuration and data volumes.
 
 1. Open [Drama Studio](http://127.0.0.1:8080/). Copy the value of `STUDIO_SETUP_TOKEN` from your local `.env` into the setup code field (初始化码) and create the first administrator.
-2. The workspace starts empty. Select **Import demo project** to [try Tide Line](#demo-project), or select **New project** (＋ 新建项目), enter the series and episode titles, then [upload your first shot](#projects-and-uploads).
+2. The workspace starts empty. Select **Import demo project** to [try Tide Line](#demo-project), or select **New project** (＋ 新建项目), enter the project name and first episode title, then [upload your first shot](#projects-and-uploads).
 3. To change the port or domain before deployment, run `./scripts/deploy.sh --init-only`, edit `.env` and run the deployment script. See the [deployment guide](deploy/docker.md) for team access, HTTPS, upgrades and troubleshooting.
 
 | Service | Docker | Local development |
@@ -55,7 +57,7 @@ If you have already cloned the repository, run `./scripts/deploy.sh` from its ro
 
 ## Local development
 
-Install uv, Python 3.12, Node.js 22.12+ and npm. Run `./scripts/dev.sh` from the repository root, or double-click `启动审片台.command` on macOS. Open the [development workspace](http://127.0.0.1:5186/).
+Install uv, Python 3.12, Node.js 22.12+ and npm. Run `./scripts/dev.sh` from the repository root, or double-click `启动织光.command` on macOS. Open the [development workspace](http://127.0.0.1:5186/).
 
 The script reuses an existing service when available. Close the terminal or press Ctrl+C to stop services started by the script. The frontend uses port `5186` and the API uses `8100`. Override them with `WEB_PORT` and `API_PORT`. Local development and Docker maintain separate data stores.
 
@@ -85,7 +87,7 @@ A member can have different roles in different projects. All members can read th
 
 ## Projects and uploads
 
-1. **Create a project.** As an administrator, select **New project**. Enter a first episode title to open the upload screen immediately. You can also create episodes later under **Episodes** → **New episode**. Episode numbers stay reserved after archiving.
+1. **Create a project.** As an administrator, select **New project**. Enter a first episode title to open the upload screen immediately. For a standalone film or commercial, name the first episode “Main film” and keep all shots there. You can also create episodes later under **Episodes** → **New episode**. Episode numbers stay reserved after archiving.
 2. **Add a shot.** Choose **Upload shots** → **New shot** beside an episode. Enter the scene and shot codes, then select or drop a start frame, end frame, video or audio file. Submit files separately or together. A failed submission leaves no partial shot. To start with a script, choose **Add shot**.
 3. **Add a version.** From a shot, **Upload shots** defaults to adding a version and keeps previous files. Submit revisions for an open request through **Video review**.
 4. **Create shots in bulk.** **Batch upload** creates one shot per video in selection order. Review the suggested unique codes and durations. The app estimates duration at 24 fps and defaults to 96 frames if it cannot read a valid duration. If a file fails, remove it and continue. Completed shots remain saved.
@@ -194,7 +196,7 @@ Totals exclude the database, MCP exchange folders, unregistered files, OSS versi
 
 ## Storage and CDN
 
-Local disk is the default. In **Storage & CDN**, administrators can select a private Alibaba Cloud OSS bucket and enable direct uploads and CDN downloads independently. Changes apply to new uploads across the site. Existing media still uses its original location.
+Local disk is the default. In **Storage & CDN**, administrators can select a private Alibaba Cloud OSS bucket and enable direct uploads and CDN downloads independently. The new settings apply to future uploads in regular projects. Existing media stays in its original location. The demo project always uses local storage.
 
 The server stores credentials entered through the web interface in a plain-text settings file. For production, use `OSS_ACCESS_KEY_ID`, `OSS_ACCESS_KEY_SECRET` and `STUDIO_CDN_KEY`. Configure CORS and temporary object expiration before enabling direct uploads. Follow the [OSS and CDN guide](deploy/oss-cdn.md) to test uploads, private downloads and seeking.
 

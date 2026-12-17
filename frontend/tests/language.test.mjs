@@ -49,9 +49,35 @@ test(
       );
       await p.setViewportSize({ width: 1366, height: 860 });
     };
+    const checkBrand = async (p, container, name, title) => {
+      assert.equal(await p.title(), title);
+      assert.equal(await p.locator(container).innerText(), name);
+      const logo = p.locator(container + " img");
+      await logo.evaluate((img) => img.decode());
+      assert.equal(
+        await logo.getAttribute("src"),
+        await p.locator('link[rel="icon"]').getAttribute("href"),
+      );
+    };
     await login.goto(base);
+    await login.locator(".entryBrand").waitFor();
+    assert.equal(
+      await login.locator(".entryDescription").innerText(),
+      "AI 原生影像创作与协作平台",
+    );
+    await checkBrand(login, ".entryBrand", "织光", "织光 · 项目空间");
     await login.locator('[name="username"]').fill("test-user");
     await english(login);
+    await checkBrand(
+      login,
+      ".entryBrand",
+      "Drama Studio",
+      "Drama Studio · Projects",
+    );
+    assert.equal(
+      await login.locator(".entryDescription").innerText(),
+      "AI-native platform for video production and collaboration",
+    );
     assert.equal(await login.getByLabel("Username").inputValue(), "test-user");
     await toFit(login);
     await login.reload();
@@ -67,6 +93,12 @@ test(
     await page.goto(url);
     await english(page);
     await page.getByRole("heading", { name: "审核", exact: true }).waitFor();
+    await checkBrand(
+      page,
+      ".studioBrand",
+      "Drama Studio",
+      "Drama Studio · Projects",
+    );
     await checkWideLayout(".projects");
     await toFit(page);
     const account = page.locator(".account .flyoutToggle");
@@ -89,6 +121,7 @@ test(
     await field("title").fill("未保存");
     await chinese(otherTab);
     await page.getByRole("dialog", { name: "编辑分集" }).waitFor();
+    await checkBrand(page, ".studioBrand", "织光", "织光 · 项目空间");
     await english(otherTab);
     await page.getByRole("dialog", { name: "Edit episode" }).waitFor();
     assert.equal(await field("title").inputValue(), "未保存");

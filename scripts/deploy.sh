@@ -49,5 +49,5 @@ docker compose up -d --build --wait --wait-timeout 300 || {
     exit 1
 }
 address=$(docker compose port frontend 8080)
-echo "制片台已就绪。前端监听 http://$address/"
+echo "织光已就绪。前端监听 http://$address/"
 echo "首次使用时，请从 .env 读取 STUDIO_SETUP_TOKEN 并在网页创建管理员。"

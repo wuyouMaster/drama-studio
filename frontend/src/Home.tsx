@@ -122,7 +122,7 @@ function LibraryEditor({ panel, close }: { panel: Panel; close: () => void }) {
               maxLength={100}
               name="title"
               defaultValue={item?.title}
-              placeholder={isProject ? tr("短剧片名") : tr("本集标题")}
+              placeholder={isProject ? tr("输入项目名称") : tr("本集标题")}
             />
           </label>
           <label className="full">
@@ -306,32 +306,9 @@ export function Home() {
     <div className="home">
       <header className="studioBar homeBar">
         <div className="barInner">
-          <h1 className="studioBrand">
-            <svg
-              width="34"
-              height="34"
-              viewBox="0 0 36 36"
-              fill="none"
-              aria-hidden="true"
-            >
-              <rect
-                x="1"
-                y="1"
-                width="34"
-                height="34"
-                rx="10"
-                fill="currentColor"
-              />
-              <path
-                d="M6 12h24v2H6zM6 9l5-2 4 4h-5zm10-2h5l4 4h-5zm10 0h2q2 0 2 2v2z"
-                fill="#17372c"
-              />
-              <path
-                d="M14 18a1 1 0 0 1 1.5-.9l8 4.6a1 1 0 0 1 0 1.8l-8 4.6A1 1 0 0 1 14 27.2Z"
-                fill="#17372c"
-              />
-            </svg>
-            {tr("短剧制片台")}
+          <h1 className="studioBrand" title={tr("AI 原生影像创作与协作平台")}>
+            <img src="/zhiguang.svg" width="38" height="38" alt="" />
+            {tr("织光")}
           </h1>
           {admin && (
             <nav className="workspaceTabs" aria-label={tr("工作室导航")}>

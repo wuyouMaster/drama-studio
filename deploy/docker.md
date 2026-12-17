@@ -1,4 +1,4 @@
-# Docker 部署与维护
+# 织光 · Docker 部署与维护
 
 从仓库根目录操作。需要能访问 Docker Hub、GHCR、Debian、PyPI 和 npm 的构建环境，以及 Docker Engine、Compose 插件、POSIX Shell 和 OpenSSL。macOS 可使用 Docker Desktop 或 [Colima](https://github.com/abiosoft/colima/blob/main/docs/INSTALL.md) 搭配 [Docker CLI](https://docs.docker.com/engine/install/binaries/#install-client-binaries-on-macos)、Buildx 和 Compose 插件，Windows 可在 WSL 中运行脚本。无需在宿主机安装 Node、Python、PostgreSQL 或 FFmpeg。
 
@@ -10,9 +10,9 @@
 
 脚本在缺少 `.env` 时从 [配置模板](../.env.example) 生成两组独立随机值，文件权限为 600。已有文件原样保留。Compose 按[服务健康状态](https://docs.docker.com/compose/how-tos/startup-order/)启动数据库、后端和前端，脚本使用 [up --wait](https://docs.docker.com/reference/cli/docker/compose/up/) 等待就绪，最长等待 300 秒。构建镜像另需时间。
 
-打开 [制片台](http://127.0.0.1:8080/)，在「设置首位管理员」输入 `.env` 中的 `STUDIO_SETUP_TOKEN` 值、姓名、登录名和至少 10 位密码。首位管理员创建后初始化入口关闭。初始化码无法重置密码。后续成员由管理员在「团队权限」添加。
+打开[织光](http://127.0.0.1:8080/)，在「设置首位管理员」输入 `.env` 中的 `STUDIO_SETUP_TOKEN` 值、姓名、登录名和至少 10 位密码。首位管理员创建后初始化入口关闭。初始化码无法重置密码。后续成员由管理员在「团队权限」添加。
 
-默认启动一个空白制片台。新建项目并上传一段短视频，检查封面、转码状态、自动播放档和原片下载。重新启动后确认项目仍在。
+织光首次启动时项目空间默认为空。管理员可[导入《潮汐线》演示项目](../README.md#演示项目)体验分镜与审片流程。验证部署时，请新建项目并上传一段测试视频，检查封面、转码状态、自动播放档和原片下载。重新启动后确认项目仍在。
 
 ```sh
 docker compose ps
@@ -24,7 +24,7 @@ docker compose logs --tail=80 backend frontend db
 
 ### 在 Mac 上使用 Colima
 
-用 `docker context show` 查看当前引擎。若使用本机已配置的 Colima 默认实例，在仓库根目录的 `.env` 中单独写一行 `STUDIO_START_COLIMA=1`。引擎停止时，部署脚本会先执行 `colima start default`。此选项仅适用于 default 或 colima 上下文，显式设置 DOCKER_HOST 或 DOCKER_CONTEXT 时跳过。可以用 `colima status` 查看运行状态。只想暂停制片台时用 `docker compose stop`，`colima stop` 会停止该虚拟机中的所有容器。
+用 `docker context show` 查看当前引擎。若使用本机已配置的 Colima 默认实例，在仓库根目录的 `.env` 中单独写一行 `STUDIO_START_COLIMA=1`。引擎停止时，部署脚本会先执行 `colima start default`。此选项仅适用于 default 或 colima 上下文，显式设置 DOCKER_HOST 或 DOCKER_CONTEXT 时跳过。可以用 `colima status` 查看运行状态。只想暂停织光时用 `docker compose stop`，`colima stop` 会停止该虚拟机中的所有容器。
 
 使用 `--mount none` 创建的实例可以直接构建镜像，并用命名卷存放数据。若要使用下方 V10 示例，先在 Colima 配置的 `mounts` 中单独以只读方式共享该工程目录，重启虚拟机后再添加 Compose 挂载。无需共享整个用户主目录。
 
