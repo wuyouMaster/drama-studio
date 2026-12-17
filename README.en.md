@@ -25,6 +25,8 @@ Switch between projects and check which episodes need artwork or video review. I
 
 ![Tide Line workspace with a project list, task progress, pending reviews and two episodes in production](docs/screenshots/workspace-en.png)
 
+Follow shot B03 in episode 1 through [location references](#assets-and-shot-links), [take comparison](#video-review-and-revisions), [rework tracking](#tasks-and-progress) and [transcoding](#media-management).
+
 *These screenshots show the running app with fictional projects, demo accounts and AI-generated artwork.*
 
 ## Docker quick start
@@ -114,6 +116,10 @@ Use **← / →** to step through shots and **Space** to play or pause the story
 
 Administrators, producers and creators can build a library of characters, locations and props before creating any shots.
 
+Nine shots across two episodes share the **Coastal railway** location. Select it to check reference images and continuity notes, then choose **Ep. 1 · B03** to open that shot.
+
+![Six locations in the Tide Line asset library with reference images, continuity notes and links to shots](docs/screenshots/assets-en.png)
+
 | Goal | How to do it |
 | --- | --- |
 | Give one asset several references | Choose **Add asset**, enter a name, description and continuity notes, then select or drop images under **Upload references**. You can add images later. Adding more images preserves the current cover. |
@@ -125,6 +131,10 @@ Leave the code blank to generate a unique project code starting with `P`, `L` or
 
 ## Video review and revisions
 
+Shot B03 originally opened on a wide view of the train. The revised take opens on Lan at the window. Select **Compare versions** to see V2 on the left, V1 on the right and the original rework request below.
+
+![Side-by-side review of the revised interior shot and the original wide shot for B03](docs/screenshots/review-en.png)
+
 1. Open **Video review** (回片审核) and choose an episode and shot. New takes await review while the selected version stays active. The queue counts submissions by version and missing submissions by shot.
 2. Compare the take with the storyboard and references. Select **Mark current time**, choose a category, write a note and click **Add note**. Notes show the signed-in author. Click a timestamp to jump to that point in the take.
 3. **Approve** (通过) keeps a take as a candidate. **Approve & select** (通过并采用) makes it active. **Request rework** (退回返工) requires a reason and lets you set an owner and priority. Returning the active take clears its selection.
@@ -133,6 +143,8 @@ Leave the code blank to generate a unique project code starting with `P`, `L` or
 ## Tasks and progress
 
 Open **Task board** to assign work for a project, episode or shot. Set the stage, owner, priority, due date and requirements. Starting from a shot preselects it.
+
+![Task board filtered to episode 1 with B03 awaiting acceptance and B05 still in progress](docs/screenshots/tasks-en.png)
 
 - Assignees start work and submit delivery notes for acceptance. Producers can accept, return, cancel or reopen tasks. Requesting a video revision creates a task automatically. It moves to acceptance on resubmission and closes on approval.
 - The board refreshes every 20 seconds. Progress is the number of completed tasks divided by all non-cancelled tasks, including revisions. Filter by assignee, overdue status, episode or stage. Due dates follow the browser’s local date.
@@ -161,6 +173,10 @@ For older videos, choose **Generate HLS** in the transcoding queue. Existing ren
 ## Media management
 
 Open **Media** from a project or the review screen. Media operations stay within the selected project and preserve review notes, active versions and episode revisions.
+
+V2 of shot B03 is available in three resolutions and still awaits review. Select **Review** on that row to open the exact version.
+
+![Tide Line media queue with transcoding progress, adaptive HLS resolutions, review status and storage usage](docs/screenshots/media-en.png)
 
 | Feature | Behavior |
 | --- | --- |
