@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { read, write, projects, homeUrl } from "./api";
+import { Flyout, Icon } from "./Navigation";
 import { Modal, Actions, useSave } from "./ui";
 
 export type Person = {
@@ -320,9 +321,23 @@ type Notice = {
   created: string;
   seen: boolean;
 };
-export function UserMenu({ project }: { project?: string }) {
-  const { user, admin } = useAccess(project);
-  const [panel, show] = useState("");
+export const teamUrl = (project?: string) =>
+  project ? homeUrl(project) + "&view=team" : "/?view=team";
+
+export function UserMenu({
+  project,
+  home,
+  onOpen,
+}: {
+  project?: string;
+  home?: boolean;
+  onOpen?: () => void;
+}) {
+  const { user, admin, role } = useAccess(project);
+  const [password, setPassword] = useState(false);
+  const initial = Array.from(
+    user.name.trim() || user.username,
+  )[0]?.toUpperCase();
   const {
     data = [],
     refetch,
@@ -335,7 +350,6 @@ export function UserMenu({ project }: { project?: string }) {
   });
   const unread = data.filter((n) => !n.seen).length;
   const save = useSave();
-  const close = () => show("");
   const seen = (n?: Notice) =>
     save.run(async () => {
       await write("/notices" + (n ? "?notice=" + n.id : ""));
@@ -343,73 +357,143 @@ export function UserMenu({ project }: { project?: string }) {
       else await refetch();
     });
   return (
-    <nav className="userMenu">
+    <div className="userMenu">
       <LanguageButton />
-      {admin && (
-        <a href={(project ? homeUrl(project) : "/?") + "&view=team"}>
-          {tr("团队权限")}
-        </a>
-      )}
-      <button
-        className="plain"
-        onClick={() => {
-          show("消息中心");
+      <Flyout
+        className="inbox"
+        label={unread ? tr("消息") + " · " + unread : tr("消息")}
+        trigger={
+          <>
+            <Icon name="bell" />
+            {unread > 0 && (
+              <span className="unreadCount">
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
+          </>
+        }
+        onOpen={() => {
+          onOpen?.();
           refetch();
         }}
       >
-        {tr("消息")} {unread > 0 && <b>{unread >= 100 ? "99+" : unread}</b>}
-      </button>
-      <button className="identity" onClick={() => show("我的账号")}>
-        {user.name}
-      </button>
-      {panel && (
-        <Modal title={tr(panel)} close={close} busy={save.busy}>
-          {panel === "消息中心" ? (
-            <div className="teamBody">
-              <div className="row">
-                <small>
-                  {unread} {tr("条未读 · 最近 100 条")}
-                </small>
-                <button disabled={!unread || save.busy} onClick={() => seen()}>
-                  {tr("全部已读")}
-                </button>
-              </div>
-              {(save.error || error) && (
-                <p role="alert">{save.error || error?.message}</p>
-              )}
-              {!data.length && <p className="empty">{tr("暂无消息")}</p>}
-              {data.map((n) => (
-                <button
-                  key={n.id}
-                  disabled={save.busy}
-                  onClick={() => seen(n)}
-                  className={"noticeItem" + (!n.seen ? " fresh" : "")}
-                >
-                  <small>
-                    {n.project}　{new Date(n.created).toLocaleString(locale())}
-                  </small>
-                  {notification(n.body, n.url)}
-                </button>
-              ))}
+        {(close) => (
+          <>
+            <div className="inboxTop">
+              <strong>{tr("消息中心")}</strong>
+              <button
+                className="plain"
+                disabled={!unread || save.busy}
+                onClick={() => seen()}
+              >
+                {tr("全部已读")}
+              </button>
+              <button
+                className="dismissInbox"
+                aria-label={tr("关闭")}
+                onClick={close}
+              >
+                ×
+              </button>
             </div>
-          ) : panel === "修改密码" ? (
-            <Credentials mode="password" close={close} />
-          ) : (
-            <div className="teamBody">
-              <p>
-                {user.name}　@{user.username}
+            <small className="inboxCount">
+              {unread} {tr("条未读 · 最近 100 条")}
+            </small>
+            {(save.error || error) && (
+              <p role="alert">{save.error || error?.message}</p>
+            )}
+            {!data.length && (
+              <p className="inboxEmpty">
+                <Icon name="bell" />
+                {tr("暂无消息")}
               </p>
-              <nav>
-                <button onClick={() => show("修改密码")}>
-                  {tr("修改密码")}
-                </button>
-                <button onClick={logout}>{tr("退出登录")}</button>
-              </nav>
+            )}
+            {data.map((n) => (
+              <button
+                key={n.id}
+                disabled={save.busy}
+                onClick={() => seen(n)}
+                className={"noticeItem" + (!n.seen ? " fresh" : "")}
+              >
+                <small>
+                  <span title={n.project}>{n.project}</span>
+                  <time
+                    dateTime={n.created}
+                    title={new Date(n.created).toLocaleString(locale())}
+                  >
+                    {new Date(n.created).toLocaleString(locale(), {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                </small>
+                {notification(n.body, n.url)}
+              </button>
+            ))}
+          </>
+        )}
+      </Flyout>
+      <Flyout
+        className="account"
+        label={tr("我的账号") + " · " + user.name}
+        onOpen={onOpen}
+        trigger={
+          <>
+            <span className="avatarMark">{initial}</span>
+            <span className="accountName">{user.name}</span>
+            <Icon name="down" />
+          </>
+        }
+      >
+        {(close) => (
+          <>
+            <div className="accountInfo">
+              <strong>{user.name}</strong>
+              <small>
+                @{user.username}
+                {role && " · " + tr(role)}
+              </small>
             </div>
-          )}
+            {admin && !home && (
+              <>
+                <a href={teamUrl(project)}>
+                  <Icon name="team" />
+                  {tr("团队权限")}
+                </a>
+                <a
+                  href={
+                    (project ? homeUrl(project) + "&" : "/?") + "view=storage"
+                  }
+                >
+                  <Icon name="cloud" />
+                  {tr("存储与加速")}
+                </a>
+              </>
+            )}
+            <button
+              onClick={() => {
+                close();
+                setPassword(true);
+              }}
+            >
+              <Icon name="lock" />
+              {tr("修改密码")}
+            </button>
+            <button onClick={logout}>
+              <Icon name="logout" />
+              {tr("退出登录")}
+            </button>
+          </>
+        )}
+      </Flyout>
+      {password && (
+        <Modal title={tr("修改密码")} close={() => setPassword(false)}>
+          <Credentials mode="password" close={() => setPassword(false)} />
         </Modal>
       )}
-    </nav>
+    </div>
   );
 }
 type Member = Person & { roles: Record<string, string> };

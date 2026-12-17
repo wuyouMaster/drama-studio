@@ -551,9 +551,6 @@
   .catalogSearch input {
     width: 100%;
   }
-  .tools a {
-    font-size: 13px;
-  }
   .versionRow {
     flex-wrap: wrap;
   }

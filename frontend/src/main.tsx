@@ -22,6 +22,7 @@ import "./production.css";
 import "./team.css";
 import "./upload.css";
 import "./playback.css";
+import "./navigation.css";
 
 const client = new QueryClient();
 // Manual hash navigation must also work for bookmarks from the standalone viewer.

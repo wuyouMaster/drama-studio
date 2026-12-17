@@ -1,7 +1,8 @@
 import { tr, quantity, episodeLabel, isEnglish } from "./i18n";
+import { Icon } from "./Navigation";
 import { Storage } from "./Storage";
 import { Integrations } from "./Integrations";
-import { useAccess, UserMenu } from "./Identity";
+import { useAccess, UserMenu, teamUrl } from "./Identity";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -299,35 +300,65 @@ export function Home() {
   const newProject = () => open({ mode: "project" });
   return (
     <div className="home">
-      <header>
-        <h1>
-          <svg
-            width="29"
-            height="29"
-            viewBox="0 0 28 28"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            aria-hidden="true"
-          >
-            <rect x="2" y="3" width="24" height="22" rx="4" />
-            <path d="M7 3v22M21 3v22M2 10h5m14 0h5M2 18h5m14 0h5M11 10l6 4-6 4z" />
-          </svg>{" "}
-          {tr("短剧制片台")}
-        </h1>
-        <nav>
+      <header className="studioBar homeBar">
+        <div className="barInner">
+          <h1 className="studioBrand">
+            <svg
+              width="34"
+              height="34"
+              viewBox="0 0 36 36"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect
+                x="1"
+                y="1"
+                width="34"
+                height="34"
+                rx="10"
+                fill="currentColor"
+              />
+              <path
+                d="M6 12h24v2H6zM6 9l5-2 4 4h-5zm10-2h5l4 4h-5zm10 0h2q2 0 2 2v2z"
+                fill="#17372c"
+              />
+              <path
+                d="M14 18a1 1 0 0 1 1.5-.9l8 4.6a1 1 0 0 1 0 1.8l-8 4.6A1 1 0 0 1 14 27.2Z"
+                fill="#17372c"
+              />
+            </svg>
+            {tr("短剧制片台")}
+          </h1>
           {admin && (
-            <button className="plain" onClick={() => showStorage(true)}>
-              {tr("存储与加速")}
-            </button>
+            <nav className="workspaceTabs" aria-label={tr("工作室导航")}>
+              <span aria-current="page">
+                <Icon name="projects" />
+                {tr("项目空间")}
+              </span>
+              <a href={teamUrl(current?.id)}>
+                <Icon name="team" />
+                {tr("团队权限")}
+              </a>
+              <button onClick={() => showStorage(true)}>
+                <Icon name="cloud" />
+                {tr("存储与加速")}
+              </button>
+            </nav>
           )}
-          <UserMenu project={current?.id} />
-          {admin && (
-            <button className="primary" onClick={newProject}>
-              {tr("＋ 新建项目")}
-            </button>
-          )}
-        </nav>
+          <div className="barEnd">
+            {admin && (
+              <button
+                className="primary createAction"
+                aria-label={tr("＋ 新建项目")}
+                onClick={newProject}
+              >
+                <Icon name="plus" />
+                {tr("新建项目")}
+              </button>
+            )}
+            <UserMenu project={current?.id} home />
+          </div>
+        </div>
       </header>
       <div className="library">
         <section className="projects">

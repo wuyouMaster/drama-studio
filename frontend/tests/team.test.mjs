@@ -179,6 +179,16 @@ test(
     );
     await admin.goto(url + "&view=team");
     await role("只读");
+    await member.goto(base + "?board=" + project.episode + "&upload=new");
+    await member.locator(".boardAccess", { hasText: "分镜只读" }).waitFor();
+    assert.equal(
+      await member.locator(".tools, .shotUpload, dialog[open]").count(),
+      0,
+    );
+    await member.locator(".account .flyoutToggle").click();
+    await member.getByRole("button", { name: "修改密码" }).waitFor();
+    assert.equal(await member.getByText("团队权限").count(), 0);
+    await member.keyboard.press("Escape");
     assert.equal(
       (
         await member.request.post(tasks, {

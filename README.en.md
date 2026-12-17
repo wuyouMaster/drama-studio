@@ -10,7 +10,7 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 
 | Goal | Sections |
 | --- | --- |
-| Get started | [Docker quick start](#docker-quick-start) · [Local development](#local-development) · [Accounts and roles](#accounts-and-roles) |
+| Get started | [Interface preview](#interface-preview) · [Docker quick start](#docker-quick-start) · [Local development](#local-development) · [Accounts and roles](#accounts-and-roles) |
 | Produce a series | [Projects and uploads](#projects-and-uploads) · [Storyboards and versions](#storyboards-and-versions) · [Assets and shot links](#assets-and-shot-links) |
 | Work together | [Video review and revisions](#video-review-and-revisions) · [Tasks and progress](#tasks-and-progress) |
 | Manage media | [Resumable uploads and transcoding](#resumable-uploads-and-transcoding) · [HLS playback](#hls-playback) · [Media management](#media-management) · [Storage and CDN](#storage-and-cdn) |
@@ -18,6 +18,14 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 | Develop and maintain | [Data and imports](#data-and-imports) · [Run the backend](#run-the-backend) · [Run the frontend](#run-the-frontend) · [Testing](#testing) · [GitHub Actions](#github-actions) |
 
 **Guides**　[Deployment and backups](deploy/docker.md) · [Environment template](.env.example) · [OSS and CDN](deploy/oss-cdn.md) · [AI integration guide](backend/app/guide.md) (supporting documents in Chinese)
+
+## Interface preview
+
+Switch between projects and check which episodes need artwork or video review. In *Tide Line*, 32 of the 36 shots in episode 1 have both frames ready. Select **Storyboard** to [inspect individual shots and linked assets](#storyboards-and-versions).
+
+![Tide Line workspace with a project list, task progress, pending reviews and two episodes in production](docs/screenshots/workspace-en.png)
+
+*These screenshots show the running app with fictional projects, demo accounts and AI-generated artwork.*
 
 ## Docker quick start
 
@@ -81,6 +89,19 @@ A member can have different roles in different projects. All members can read th
 | Video | MP4, WebM | 1 GiB |
 
 ## Storyboards and versions
+
+Select a scene and shot to see the first and last frames side by side. The top row opens **Assets**, **Video review** and the **Task board**. The toolbar below shows the current shot code and lets you edit the shot, compare versions or upload media.
+
+![Shot B03 in episode 1 with timecodes, both frames and links to Lan Xu and the coastal railway](docs/screenshots/storyboard-en.png)
+
+<details>
+<summary>View the mobile storyboard toolbar</summary>
+
+Tap **…** to link assets or edit the scene. Producers and administrators can also assign tasks here. The upload and **Add shot** buttons stay on the right.
+
+<img src="docs/screenshots/mobile-en.png" width="320" alt="Mobile storyboard with More actions open and the upload and Add shot buttons visible">
+
+</details>
 
 - **Edit shots.** Open **Storyboard**. You can create a scene while adding a shot. Scene and shot codes accept Latin letters, digits, underscores and hyphens. New shots go at the end of a scene. Reorder them within the scene or restore removed shots from **Removed**.
 - **Adjust timing.** Each episode starts at frame zero on a 24 fps timeline. Editing duration or order recalculates in and out points. Changes to dialogue, speakers, timing or sync offsets flag the dialogue for retiming. Changing the design or frames hides outdated trial workflows. Update subtitles, recordings and generated media separately.

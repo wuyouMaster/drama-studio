@@ -27,6 +27,18 @@ test(
     const english = (p) => button(p, "Switch to English").click();
     const chinese = (p) => button(p, "切换到简体中文").click();
     const field = (name) => page.locator('dialog [name="' + name + '"]');
+    const checkWideLayout = async (sidebar) => {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      for (const selector of [".barInner", sidebar]) {
+        assert.equal(
+          (await page.locator(selector).boundingBox()).x,
+          0,
+          selector,
+        );
+      }
+      const main = await page.locator("main").boundingBox();
+      assert.equal(main.x + main.width, 1920);
+    };
     const toFit = async (p) => {
       await p.setViewportSize({ width: 390, height: 844 });
       assert.ok(
@@ -55,7 +67,20 @@ test(
     await page.goto(url);
     await english(page);
     await page.getByRole("heading", { name: "审核", exact: true }).waitFor();
+    await checkWideLayout(".projects");
     await toFit(page);
+    const account = page.locator(".account .flyoutToggle");
+    const inbox = page.locator(".inbox .flyoutToggle");
+    await account.click();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
+    assert.equal(await account.getAttribute("aria-expanded"), "false");
+    assert.ok(await account.evaluate((el) => el === document.activeElement));
+    await account.click();
+    await inbox.click();
+    assert.equal(await account.getAttribute("aria-expanded"), "false");
+    await page.locator(".studioBrand").click();
+    assert.equal(await inbox.getAttribute("aria-expanded"), "false");
     await button(page, "Edit episode 1").click();
     assert.equal(await field("title").inputValue(), "场景");
     const otherTab = await workspace.newPage();
@@ -86,16 +111,38 @@ test(
       .locator("#view")
       .getByText("编辑项目", { exact: true })
       .waitFor();
+    await checkWideLayout("#side");
     await toFit(page);
     await page.locator("#search").fill("归档");
     await chinese(page);
     assert.equal(await page.locator("#search").inputValue(), "归档");
     await button(page, "编辑分镜").waitFor();
     await english(page);
+    assert.equal(await button(page, "Project navigation").count(), 0);
     await button(page, "Edit shot").click();
     assert.equal(await field("动作").inputValue(), "归档");
     assert.equal(await field("台词").inputValue(), "编辑项目");
     await button(page, "Cancel").click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await button(page, "Project navigation").click();
+    await page
+      .locator(".boardJump")
+      .getByRole("link", { name: "Assets" })
+      .waitFor();
+    await button(page, "Project navigation").click();
+    assert.equal(
+      await button(page, "Project navigation").getAttribute("aria-expanded"),
+      "false",
+    );
+    await button(page, "More actions").click();
+    await button(page, "Edit scene").click();
+    await page.getByRole("dialog", { name: "Edit scene" }).waitFor();
+    await button(page, "Cancel").click();
+    assert.equal(
+      await button(page, "More actions").getAttribute("aria-expanded"),
+      "false",
+    );
+    await page.setViewportSize({ width: 1366, height: 860 });
     for (const [view, title] of Object.entries({
       assets: "Assets",
       reviews: "Video review & rework",

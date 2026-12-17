@@ -1,4 +1,4 @@
-import { tr, subtitle, episodeLabel, isEnglish } from "./i18n";
+import { tr, episodeLabel, isEnglish } from "./i18n";
 import { useAccess, LanguageButton } from "./Identity";
 import { Tools } from "./Editor";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -21,11 +21,12 @@ function Header({
   shot?: Shot;
   stop: () => void;
 }) {
+  if (b.project) return <Tools board={b} shot={shot} stop={stop} />;
   return (
     <header>
       <div>
         <h1>
-          {b.title} <span>{b.project ? subtitle(b.subtitle) : b.subtitle}</span>
+          {b.title} <span>{b.subtitle}</span>
         </h1>
         <div id="count">
           {isEnglish()
@@ -33,34 +34,30 @@ function Header({
             : `${b.fps} fps  /  ${b.summary.total}  /  ${b.scenes.length} 场  ·  ${b.rows.length} 镜  ·  ${b.summary.pics} 张原图  ·  ${b.summary.trial} 组试拍候选`}
         </div>
       </div>
-      {b.project ? (
-        <Tools board={b} shot={shot} stop={stop} />
-      ) : (
-        <nav>
-          {!new URLSearchParams(location.search).has("original") && (
-            <LanguageButton />
-          )}
-          {!new URLSearchParams(location.search).has("original") && (
-            <a href={b.sourceProject ? homeUrl(b.sourceProject) : "/"}>
-              {tr("← 项目空间")}
+      <nav>
+        {!new URLSearchParams(location.search).has("original") && (
+          <LanguageButton />
+        )}
+        {!new URLSearchParams(location.search).has("original") && (
+          <a href={b.sourceProject ? homeUrl(b.sourceProject) : "/"}>
+            {tr("← 项目空间")}
+          </a>
+        )}
+        {b.documents.map((d) => (
+          <a key={d.asset} href={assetUrl(d.asset)}>
+            {tr(d.label)}
+          </a>
+        ))}
+        {shot?.draft &&
+          !new URLSearchParams(location.search).has("original") && (
+            <a
+              className="primary"
+              href={boardUrl(shot.draft) + "#" + shot.draftCode}
+            >
+              {tr("编辑工作稿 →")}
             </a>
           )}
-          {b.documents.map((d) => (
-            <a key={d.asset} href={assetUrl(d.asset)}>
-              {tr(d.label)}
-            </a>
-          ))}
-          {shot?.draft &&
-            !new URLSearchParams(location.search).has("original") && (
-              <a
-                className="primary"
-                href={boardUrl(shot.draft) + "#" + shot.draftCode}
-              >
-                {tr("编辑工作稿 →")}
-              </a>
-            )}
-        </nav>
-      )}
+      </nav>
     </header>
   );
 }
@@ -160,7 +157,8 @@ export function Review({ board }: { board: Board }) {
     function key(event: KeyboardEvent) {
       if (
         !(event.target instanceof HTMLElement) ||
-        document.querySelector("dialog[open]") ||
+        document.querySelector("dialog[open], .flyoutPanel") ||
+        event.target.closest(".studioBar") ||
         event.target.matches("input,select,textarea,video,audio") ||
         !list.length
       )

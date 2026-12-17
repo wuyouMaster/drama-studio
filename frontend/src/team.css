@@ -86,27 +86,6 @@ dialog .authForm footer {
 .warn {
   color: var(--rust);
 }
-.userMenu {
-  gap: 14px;
-  font-size: 14px;
-}
-.userMenu .identity {
-  border-radius: 20px;
-  padding: 5px 14px;
-  color: var(--mint);
-  background: #22332b;
-  max-width: 150px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.userMenu b {
-  font: 600 11px system-ui;
-  color: #221d11;
-  background: var(--rust);
-  padding: 2px 6px;
-  border-radius: 10px;
-}
 .teamBody {
   display: grid;
   gap: 16px;
@@ -396,9 +375,6 @@ dialog .authForm footer {
   }
   .taskFilters button {
     padding: 6px 10px;
-  }
-  .identity {
-    font-size: 13px;
   }
   .lane {
     min-height: 0;

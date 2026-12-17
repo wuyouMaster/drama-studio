@@ -1,0 +1,767 @@
+/* Workspace navigation and the episode's local action bar. */
+.studioBar {
+  display: block;
+  padding: 0;
+  background: #111715;
+}
+.barInner,
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  position: relative;
+  padding-inline: clamp(20px, 3vw, 52px);
+}
+/* Keep the original review page's centered layout. */
+.boardBar ~ .wrap {
+  max-width: none;
+}
+@media (min-width: 851px) {
+  .homeBar .barInner {
+    padding-left: 18px;
+  }
+}
+.barInner {
+  min-height: 72px;
+  gap: clamp(20px, 2.5vw, 44px);
+}
+.studioBrand,
+.barEnd,
+.boardHeading,
+.userMenu,
+.secondaryTools,
+.createTools {
+  display: flex;
+  align-items: center;
+}
+.studioBrand {
+  gap: 12px;
+  white-space: nowrap;
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+}
+.studioBrand svg {
+  color: #addcc6;
+}
+.studioBrand::after,
+.barEnd .createAction::after,
+.account::before,
+.currentShot::after {
+  content: "";
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+  flex-shrink: 0;
+}
+.studioBrand::after {
+  margin-left: clamp(4px, 1vw, 16px);
+}
+.studioBrand:has(+ .barEnd)::after {
+  display: none;
+}
+.barEnd {
+  margin-left: auto;
+  gap: 34px;
+}
+.barEnd .createAction {
+  position: relative;
+}
+.barEnd .createAction::after {
+  position: absolute;
+  right: -21px;
+}
+.workspaceTabs {
+  align-items: stretch;
+  align-self: stretch;
+  flex-wrap: nowrap;
+  gap: clamp(14px, 1.9vw, 34px);
+}
+.workspaceTabs > *,
+.tools :is(button, a),
+.userMenu .language,
+.flyoutToggle,
+.backToEpisodes,
+.flyoutPanel > :is(a, button, span) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #bbc7c0;
+  padding: 0 10px;
+  min-height: 36px;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  border-radius: 7px;
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.studioBar svg,
+.userMenu svg {
+  flex: none;
+}
+.workspaceTabs > * {
+  position: relative;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+}
+.workspaceTabs > :hover,
+.workspaceTabs > [aria-current] {
+  color: var(--mint);
+  background: none;
+  text-decoration: none;
+}
+.workspaceTabs > [aria-current]::after {
+  content: "";
+  position: absolute;
+  height: 2px;
+  inset: auto 0 -1px;
+  background: var(--mint);
+  border-radius: 2px;
+}
+.studioBar .createAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  background: #b4dec9;
+  border: 1px solid #b4dec9;
+  color: #12281f;
+  border-radius: 8px;
+  min-height: 36px;
+  font:
+    600 14px/1.4 system-ui,
+    sans-serif;
+  padding: 0 15px;
+}
+.studioBar .createAction:hover {
+  background: #cdf1df;
+  color: #102219;
+}
+.studioBar .createAction svg {
+  stroke-width: 2.2;
+}
+:is(.studioBar, .userMenu) :is(a, button):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.boardHeading {
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
+}
+.backToEpisodes {
+  flex-shrink: 0;
+  padding: 0;
+  width: 36px;
+  border-color: #35433c;
+  color: var(--mint);
+}
+.boardSummary {
+  min-width: 0;
+  flex: 1;
+  container-type: inline-size;
+}
+.boardSummary h1 {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  line-height: 1.35;
+  font-size: 21px;
+}
+.boardSummary h1 :is(b, span),
+.accountName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.boardSummary h1 span {
+  font: 500 14px/1.45 system-ui;
+  letter-spacing: 0;
+  color: #bed0c6;
+}
+.boardMetrics {
+  display: flex;
+  gap: 0 8px;
+  margin-top: 4px;
+  font: 12px/1.4 system-ui;
+  font-variant-numeric: tabular-nums;
+  color: #98aba1;
+  white-space: nowrap;
+}
+.boardMetrics span + span::before {
+  content: "·";
+  margin-right: 8px;
+  color: #75837b;
+}
+.boardBar .userMenu {
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+}
+.actionStrip,
+.boardAccess {
+  border-top: 1px solid #2b3530;
+  background: #161d1a;
+}
+.tools {
+  gap: 3px;
+  min-height: 58px;
+}
+.currentShot,
+.boardAccess {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--mint);
+  font:
+    600 14px/1.4 ui-monospace,
+    monospace;
+}
+.currentShot::after {
+  margin: 0 6px;
+  height: 18px;
+}
+.boardAccess {
+  padding: 8px 3vw;
+  color: #b5bfb8;
+  font: 13px/1.5 system-ui;
+}
+.tools :is(a, button) {
+  color: #d0d9d3;
+  font-size: 13px;
+}
+.tools svg {
+  width: 17px;
+  height: 17px;
+}
+.tools :is(button, a):not(.createAction, .uploadEntry) svg {
+  color: #9bb9ab;
+}
+.tools .versionCount {
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: #baddcd;
+  background: #2a3a32;
+  font: 600 12px/1.4 system-ui;
+}
+.versionDot {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.createTools {
+  gap: 10px;
+  margin-left: auto;
+}
+.tools .uploadEntry {
+  border: 1px solid #465d51;
+  background: #1c2a23;
+  color: var(--mint);
+  padding-inline: 14px;
+}
+.tools .uploadEntry:hover {
+  background: #293f34;
+  border-color: #7aa891;
+}
+.tools .createAction {
+  font-size: 13px;
+}
+.secondaryTools {
+  gap: 3px;
+}
+.tools .moreTools,
+.boardBar .boardJump {
+  display: none;
+}
+
+/* Shared account, language and inbox controls. */
+.userMenu {
+  position: relative;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.userMenu .language {
+  font-size: 13px;
+  gap: 6px;
+  padding-inline: 8px;
+}
+.userMenu .language svg {
+  width: 17px;
+  height: 17px;
+}
+.flyout {
+  display: flex;
+  align-items: center;
+}
+.flyoutToggle {
+  padding: 0 8px;
+}
+.inbox .flyoutToggle {
+  position: relative;
+  width: 36px;
+}
+.inbox .flyoutToggle svg {
+  width: 20px;
+  height: 20px;
+}
+.unreadCount {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  border-radius: 12px;
+  background: #efb579;
+  color: #241708;
+  padding: 1px 4px;
+  min-width: 16px;
+  font: 700 10px/14px system-ui;
+  box-shadow: 0 0 0 2px #111715;
+}
+.account::before {
+  margin: 0 8px;
+  height: 20px;
+}
+.account .flyoutToggle {
+  padding: 3px 5px;
+  gap: 9px;
+  color: #dae4dd;
+}
+.avatarMark {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #577a67;
+  border-radius: 50%;
+  color: #c7e7d6;
+  background: linear-gradient(145deg, #3a5c4a, #203a2f);
+  font: 600 14px/1 system-ui;
+}
+.accountName {
+  max-width: 104px;
+  font-size: 13px;
+}
+.account .flyoutToggle svg,
+.boardJump .flyoutToggle svg {
+  width: 14px;
+  color: #94a79d;
+  transition: transform 0.15s;
+}
+:is(.account, .boardJump) .flyoutToggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.tools :is(button, a):not(.primary, .uploadEntry):hover,
+.userMenu .language:hover,
+.flyoutToggle:hover,
+.flyoutToggle[aria-expanded="true"],
+.tools .flyoutToggle[aria-expanded="true"],
+.backToEpisodes:hover,
+.flyoutPanel > :is(a, button):hover {
+  color: #dbf5e7;
+  background: #25352d;
+  border-color: transparent;
+  text-decoration: none;
+}
+.flyoutPanel {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 12;
+  padding: 6px;
+  width: min(232px, calc(100vw - 32px));
+  max-height: min(65dvh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #18211d;
+  border: 1px solid #39483f;
+  border-radius: 12px;
+  box-shadow:
+    0 12px 36px #0006,
+    0 2px 6px #0003;
+  color: #e8ebe6;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.flyoutPanel > :is(a, button, span),
+.tools .flyoutPanel > :is(button, a) {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  gap: 12px;
+}
+.flyoutPanel svg {
+  color: var(--mint);
+}
+.accountInfo,
+.boardInfo {
+  display: grid;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px 14px;
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+.inbox .flyoutPanel {
+  width: min(370px, calc(100vw - 32px));
+  padding: 8px;
+}
+.inboxTop {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 5px 6px 2px 10px;
+}
+.inboxTop strong {
+  margin-right: auto;
+}
+.inboxCount {
+  display: block;
+  padding: 0 10px 10px;
+}
+.dismissInbox {
+  padding: 0 7px;
+  font-size: 18px;
+  background: none;
+  border: none;
+}
+.inboxEmpty {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  color: #95ab9f;
+  padding: 28px 10px;
+  font-size: 14px;
+}
+.inboxEmpty svg {
+  width: 24px;
+  height: 24px;
+}
+.inbox .noticeItem {
+  display: block;
+  margin-top: 4px;
+  white-space: normal;
+  border-radius: 6px;
+  border-top: 1px solid #2c3932;
+  line-height: 1.55;
+  font-size: 13px;
+}
+.inbox .noticeItem small {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.inbox .noticeItem small::before {
+  flex-shrink: 0;
+}
+.inbox .noticeItem small span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inbox .noticeItem time {
+  color: #a3b4a9;
+  margin-left: auto;
+  padding-left: 8px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.inbox .noticeItem.fresh {
+  background: #203129;
+}
+.inbox .noticeItem:hover {
+  background: #293e33;
+}
+
+.currentShot span {
+  max-width: clamp(88px, 10vw, 180px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flyoutPanel {
+    animation: openPanel 140ms ease-out;
+  }
+  @keyframes openPanel {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}
+.boardInfo .boardMetrics {
+  flex-wrap: wrap;
+}
+.boardJump .flyoutPanel {
+  left: 14px;
+  right: auto;
+  top: calc(100% - 2px);
+  width: min(330px, calc(100vw - 28px));
+}
+.boardJump [aria-current] {
+  color: var(--mint);
+}
+.moreTools {
+  position: relative;
+}
+@container (max-width: 520px) {
+  .boardMetrics:lang(en) span:last-child {
+    display: none;
+  }
+}
+@container (max-width: 430px) {
+  .boardMetrics span:nth-child(n + 5) {
+    display: none;
+  }
+}
+@container (max-width: 310px) {
+  .boardMetrics span:nth-child(-n + 2) {
+    display: none;
+  }
+  .boardMetrics span:nth-child(3)::before {
+    display: none;
+  }
+}
+@media (max-width: 1200px) {
+  .barInner {
+    gap: 20px;
+  }
+  .workspaceTabs {
+    gap: 18px;
+  }
+  .boardBar .userMenu {
+    padding-left: 12px;
+  }
+  .tools :is(button, a) {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+  .boardHeading {
+    gap: 12px;
+  }
+}
+@media (max-width: 1100px) {
+  .accountName,
+  .secondaryTools {
+    display: none;
+  }
+  .tools .moreTools {
+    display: flex;
+  }
+}
+@media (max-width: 1000px) {
+  .boardBar .workspaceTabs {
+    display: none;
+  }
+  .boardBar .boardJump {
+    display: flex;
+  }
+  .boardJump .flyoutToggle {
+    font-size: 13px;
+    gap: 6px;
+    border: 1px solid var(--line);
+  }
+  .boardJump .flyoutToggle svg {
+    width: 18px;
+    color: var(--mint);
+  }
+  .boardBar .userMenu {
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 980px) {
+  .homeBar .barInner {
+    flex-wrap: wrap;
+    gap: 0 10px;
+    padding-top: 12px;
+    min-height: 0;
+  }
+  .studioBrand::after {
+    display: none;
+  }
+  .homeBar .workspaceTabs {
+    order: 3;
+    flex: 1 0 100%;
+    height: 46px;
+    gap: 28px;
+    margin-top: 4px;
+  }
+  .studioBrand:has(+ .barEnd) {
+    margin-block: 4px 16px;
+  }
+  .studioBrand + .barEnd {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .barInner,
+  .tools {
+    padding-inline: 14px;
+  }
+  .barInner {
+    min-height: 64px;
+    gap: 10px;
+  }
+  .barEnd {
+    gap: 12px;
+  }
+  .barEnd .createAction::after,
+  .account::before,
+  .account .flyoutToggle svg {
+    display: none;
+  }
+  .userMenu,
+  .createTools {
+    gap: 5px;
+  }
+  .account .flyoutToggle {
+    padding: 2px;
+  }
+  .userMenu .language {
+    padding-inline: 4px;
+  }
+  .studioBrand {
+    gap: 8px;
+    font-size: 19px;
+  }
+  .studioBrand svg {
+    width: 29px;
+    height: 29px;
+  }
+  .studioBar .createAction {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .boardHeading {
+    gap: 8px;
+  }
+  .boardJump .flyoutToggle {
+    width: 36px;
+  }
+  .boardJump .flyoutToggle span,
+  .boardSummary .boardMetrics {
+    display: none;
+  }
+  .boardSummary h1 {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 17px;
+  }
+  .boardSummary h1 :is(b, span) {
+    max-width: 100%;
+  }
+  .boardSummary h1 span {
+    font-size: 12px;
+  }
+  .tools {
+    min-height: 52px;
+  }
+  .tools .uploadEntry span,
+  .currentShot svg {
+    display: none;
+  }
+  .tools :is(button, a) {
+    min-width: 36px;
+  }
+  .tools .uploadEntry {
+    padding-inline: 8px;
+  }
+  .moreTools {
+    position: static;
+  }
+  .moreTools .flyoutPanel {
+    left: 14px;
+    right: auto;
+    top: calc(100% - 3px);
+  }
+  header nav:has(.userMenu) {
+    flex: 1 0 100%;
+  }
+  .userMenu {
+    margin-left: auto;
+  }
+}
+@media (max-width: 550px) {
+  .homeBar .workspaceTabs {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .workspaceTabs > * {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .workspaceTabs svg {
+    width: 16px;
+  }
+  .currentShot,
+  .tools .versionEntry > span:not(.versionCount) {
+    display: none;
+  }
+  .tools :is(button, a) {
+    min-height: 38px;
+  }
+}
+@media (max-width: 500px) {
+  .barInner,
+  .tools {
+    padding-inline: 10px;
+  }
+  .homeBar .barInner {
+    column-gap: 4px;
+  }
+  .homeBar:lang(en) .language svg {
+    display: none;
+  }
+  .studioBrand:lang(en) {
+    font-size: 15px;
+  }
+  .barEnd {
+    gap: 6px;
+  }
+  .studioBrand {
+    font-size: 16px;
+    letter-spacing: 0;
+    gap: 5px;
+  }
+  .studioBrand svg {
+    width: 25px;
+    height: 25px;
+  }
+  .userMenu {
+    gap: 2px;
+  }
+  .userMenu .language {
+    gap: 3px;
+    font-size: 12px;
+  }
+  .boardHeading {
+    gap: 4px;
+  }
+  .backToEpisodes,
+  .boardJump .flyoutToggle {
+    border: none;
+    width: 36px;
+  }
+  .studioBar .createAction {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 374px) {
+  .homeBar .studioBrand {
+    font-size: 0;
+  }
+  .tools > button > span:not(.versionCount),
+  .workspaceTabs svg {
+    display: none;
+  }
+}

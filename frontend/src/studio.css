@@ -29,23 +29,10 @@ button.plain:hover {
 button.plain:hover {
   text-decoration: underline;
 }
-.home header h1 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.home header svg {
-  color: var(--mint);
-}
-.home header {
-  padding-block: 19px;
-}
 .home .library {
   display: grid;
   grid-template-columns: 244px minmax(0, 1fr);
-  max-width: 1640px;
-  margin: auto;
-  min-height: calc(100dvh - 80px);
+  min-height: calc(100dvh - 73px);
 }
 .projects {
   border-right: 1px solid var(--line);
@@ -89,6 +76,7 @@ button.plain:hover {
   padding: 28px clamp(20px, 3vw, 56px) 60px;
 }
 .cover {
+  --art-width: min(68%, 900px);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -101,7 +89,7 @@ button.plain:hover {
 }
 .cover > img {
   position: absolute;
-  width: 68%;
+  width: var(--art-width);
   height: 100%;
   object-fit: cover;
   right: 0;
@@ -114,11 +102,10 @@ button.plain:hover {
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    90deg,
-    #17211d 0%,
-    #17211d 32%,
-    #17211da6 50%,
-    #17211d09 82%
+    270deg,
+    #17211d09 min(18%, 240px),
+    #17211da6 min(50%, 660px),
+    #17211d var(--art-width)
   );
   z-index: -1;
 }
@@ -273,7 +260,6 @@ button.plain:hover {
   background: #89bfa7;
 }
 .epActions,
-.tools,
 .tabs {
   display: flex;
   align-items: center;
@@ -297,9 +283,6 @@ button.plain:hover {
 }
 .empty p {
   margin: 12px 0 20px;
-}
-.tools a {
-  margin-right: 8px;
 }
 dialog {
   color: #eceae0;
@@ -541,10 +524,6 @@ dialog [role="alert"] {
   .coverBody {
     max-width: 80%;
   }
-  .home header h1 {
-    font-size: 20px;
-    gap: 8px;
-  }
   .upload {
     grid-template-columns: 1fr;
   }
@@ -583,10 +562,6 @@ dialog [role="alert"] {
   .coverBody nav {
     font-size: 13px;
   }
-  .tools {
-    gap: 6px;
-  }
-  .tools button,
   .tabs button,
   dialog button,
   button.primary,

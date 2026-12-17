@@ -1,4 +1,5 @@
-import { tr } from "./i18n";
+import { Flyout, Icon } from "./Navigation";
+import { tr, isEnglish, subtitle, quantity } from "./i18n";
 import { UploadShots } from "./UploadShots";
 import { UserMenu, useAccess } from "./Identity";
 import { LinkPicker } from "./Catalog";
@@ -332,75 +333,228 @@ export function Tools({
     stop();
     open(name);
   };
-  return (
-    <nav className="tools">
-      <a href={homeUrl(board.project!)}>{tr("← 分集管理")}</a>
-      <a href={libraryUrl(board.project!)}>{tr("资产库")}</a>
-      {shot && (
-        <a href={reviewUrl(board.project!, shot.id)}>{tr("回片审核")}</a>
-      )}
-      <a
-        href={
-          homeUrl(board.project!) +
-          "&view=tasks" +
-          (manage && shot && !board.archived
-            ? "&new=1&episode=" + board.id + "&shot=" + shot.id
-            : "")
-        }
-      >
-        {manage && shot && !board.archived ? tr("分配任务") : tr("进度看板")}
+  const project = board.project!;
+  const writable = make && !board.archived;
+  const versions = shot?.versions?.length ?? 0;
+  const nav = (
+    <>
+      <span aria-current="page">
+        <Icon name="scene" />
+        {tr("分镜台")}
+      </span>
+      <a href={libraryUrl(project)}>
+        <Icon name="assets" />
+        {tr("资产库")}
       </a>
-      {!make ? (
-        <span className="badge">{tr("分镜只读")}</span>
-      ) : board.archived ? (
-        <span className="badge">{tr("已归档")}</span>
-      ) : (
-        <>
-          {!!board.removed?.length && (
-            <button onClick={() => edit("removed")}>
-              {tr("已移出")} {board.removed.length}
+      <a href={reviewUrl(project, shot?.id)}>
+        <Icon name="review" />
+        {tr("回片审核")}
+      </a>
+      <a href={homeUrl(project) + "&view=tasks"}>
+        <Icon name="tasks" />
+        {tr("进度看板")}
+      </a>
+    </>
+  );
+  const metrics = (
+    <>
+      <span>{board.fps} fps</span>
+      <span>{board.summary.total}</span>
+      <span>{quantity(board.scenes.length, "场")}</span>
+      <span>{quantity(board.rows.length, "镜")}</span>
+      <span>
+        {isEnglish()
+          ? "Images · " + board.summary.pics
+          : board.summary.pics + " 张原图"}
+      </span>
+      <span>
+        {isEnglish()
+          ? "Test candidates · " + board.summary.trial
+          : board.summary.trial + " 组试拍候选"}
+      </span>
+    </>
+  );
+  const secondaryActions = (dismiss?: () => void) => {
+    const choose = (name: Mode) => {
+      dismiss?.();
+      edit(name);
+    };
+    return (
+      <>
+        {shot && (
+          <>
+            <button onClick={() => choose("links")}>
+              <Icon name="link" />
+              {tr("关联资产")}
             </button>
-          )}
-          {shot && (
-            <>
-              <button onClick={() => edit("scene")}>{tr("编辑场次")}</button>
-              <button onClick={() => edit("edit")}>{tr("编辑分镜")}</button>
-              <button onClick={() => edit("links")}>{tr("关联资产")}</button>
-              <button onClick={() => edit("media")}>
-                {tr("素材版本 ·")} {shot.versions?.length ?? 0}
-              </button>
-            </>
-          )}
-          <button
-            className="uploadEntry"
-            onClick={() => {
-              stop();
-              setUpload(shot ? "已有镜头" : "新建镜头");
-            }}
-          >
-            {tr("上传镜头")}
+            <button onClick={() => choose("scene")}>
+              <Icon name="scene" />
+              {tr("编辑场次")}
+            </button>
+            {manage && (
+              <a
+                href={
+                  homeUrl(project) +
+                  "&view=tasks&new=1&episode=" +
+                  board.id +
+                  "&shot=" +
+                  shot.id
+                }
+              >
+                <Icon name="assign" />
+                {tr("分配任务")}
+              </a>
+            )}
+          </>
+        )}
+        {!!board.removed?.length && (
+          <button onClick={() => choose("removed")}>
+            <Icon name="removed" />
+            {tr("已移出")} {board.removed.length}
           </button>
-          {upload && (
-            <UploadShots
-              board={board}
-              shot={shot}
-              initial={upload}
-              close={() => {
-                setUpload(null);
-                history.replaceState(
-                  null,
-                  "",
-                  boardUrl(board.id) + location.hash,
-                );
-              }}
-            />
-          )}
-          <button className="primary" onClick={() => edit("new")}>
-            {tr("＋ 新增分镜")}
-          </button>
-        </>
+        )}
+      </>
+    );
+  };
+  return (
+    <>
+      <header className="studioBar boardBar">
+        <div className="barInner">
+          <div className="boardHeading">
+            <a
+              className="backToEpisodes"
+              href={homeUrl(project)}
+              title={tr("← 分集管理")}
+              aria-label={tr("← 分集管理")}
+            >
+              <Icon name="back" />
+            </a>
+            <div className="boardSummary">
+              <h1>
+                <b title={board.title}>{board.title}</b>
+                <span title={subtitle(board.subtitle)}>
+                  {subtitle(board.subtitle)}
+                </span>
+              </h1>
+              <div className="boardMetrics">{metrics}</div>
+            </div>
+            <Flyout
+              className="boardJump"
+              onOpen={stop}
+              label={tr("项目导航")}
+              trigger={
+                <>
+                  <span>{tr("项目导航")}</span>
+                  <Icon name="down" />
+                </>
+              }
+            >
+              {() => (
+                <>
+                  <div className="boardInfo">
+                    {board.title} · {subtitle(board.subtitle)}
+                    <div className="boardMetrics">{metrics}</div>
+                  </div>
+                  {nav}
+                </>
+              )}
+            </Flyout>
+          </div>
+          <nav className="workspaceTabs" aria-label={tr("项目导航")}>
+            {nav}
+          </nav>
+          <UserMenu project={project} onOpen={stop} />
+        </div>
+        {writable ? (
+          <div className="actionStrip">
+            <nav className="tools" aria-label={tr("分镜操作")}>
+              {shot && (
+                <>
+                  <span
+                    className="currentShot"
+                    title={tr("当前镜号") + " · " + shot.镜号}
+                  >
+                    <Icon name="shot" />
+                    <span>{shot.镜号}</span>
+                  </span>
+                  <button
+                    onClick={() => edit("edit")}
+                    title={tr("编辑分镜")}
+                    aria-label={tr("编辑分镜")}
+                  >
+                    <Icon name="edit" />
+                    <span>{tr("编辑分镜")}</span>
+                  </button>
+                  <button
+                    className="versionEntry"
+                    onClick={() => edit("media")}
+                    title={tr("素材版本")}
+                    aria-label={tr("素材版本 ·") + " " + versions}
+                  >
+                    <Icon name="versions" />
+                    <span>
+                      {tr("素材版本")}
+                      <span className="versionDot"> · </span>
+                    </span>
+                    <span className="versionCount">{versions}</span>
+                  </button>
+                </>
+              )}
+              {(shot || !!board.removed?.length) && (
+                <>
+                  <div className="secondaryTools">{secondaryActions()}</div>
+                  <Flyout
+                    className="moreTools"
+                    label={tr("更多操作")}
+                    onOpen={stop}
+                    trigger={<Icon name="more" />}
+                  >
+                    {secondaryActions}
+                  </Flyout>
+                </>
+              )}
+              <div className="createTools">
+                <button
+                  className="uploadEntry"
+                  title={tr("上传镜头")}
+                  aria-label={tr("上传镜头")}
+                  onClick={() => {
+                    stop();
+                    setUpload(shot ? "已有镜头" : "新建镜头");
+                  }}
+                >
+                  <Icon name="upload" />
+                  <span>{tr("上传镜头")}</span>
+                </button>
+                <button
+                  className="primary createAction"
+                  aria-label={tr("＋ 新增分镜")}
+                  onClick={() => edit("new")}
+                >
+                  <Icon name="plus" />
+                  {tr("新增分镜")}
+                </button>
+              </div>
+            </nav>
+          </div>
+        ) : (
+          <div className="boardAccess">
+            <Icon name="lock" />
+            {tr(board.archived ? "已归档" : "分镜只读")}
+          </div>
+        )}
+      </header>
+      {writable && upload && (
+        <UploadShots
+          board={board}
+          shot={shot}
+          initial={upload}
+          close={() => {
+            setUpload(null);
+            history.replaceState(null, "", boardUrl(board.id) + location.hash);
+          }}
+        />
       )}
-      <UserMenu project={board.project} />
       {mode === "links" ? (
         shot && <LinkPicker board={board} shot={shot} close={close} />
       ) : mode === "media" && shot ? (
@@ -408,6 +562,6 @@ export function Tools({
       ) : mode && mode !== "media" ? (
         <Sheet board={board} shot={shot} mode={mode} close={close} />
       ) : null}
-    </nav>
+    </>
   );
 }
