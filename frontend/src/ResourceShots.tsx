@@ -1,3 +1,4 @@
+import { tr, quantity, episodeLabel, isEnglish } from "./i18n";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { assetUrl, homeUrl, read, write, type Resource } from "./api";
@@ -61,7 +62,7 @@ export function ResourceShots({
   const add = edits.filter((s) => !s.basis).map((s) => s.id);
   const remove = edits.filter((s) => s.basis).map((s) => s.id);
   const cancel = () => {
-    if (!delta.size || confirm("放弃尚未保存的分镜关联？")) close();
+    if (!delta.size || confirm(tr("放弃尚未保存的分镜关联？"))) close();
   };
   function toggle(list: Target[], on: boolean) {
     const next = new Set(delta);
@@ -72,7 +73,12 @@ export function ResourceShots({
     change(next);
   }
   return (
-    <Modal wide title={"关联分镜 · " + item.name} close={cancel} busy={busy}>
+    <Modal
+      wide
+      title={tr("关联分镜 ·") + " " + item.name}
+      close={cancel}
+      busy={busy}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -93,36 +99,39 @@ export function ResourceShots({
         <fieldset className="resourceTargets" disabled={busy}>
           <div className="targetFilters">
             <select
-              aria-label="选择分集"
+              aria-label={tr("选择分集")}
               value={ep}
               onChange={(e) => {
                 episode(e.target.value);
                 setScene("");
               }}
             >
-              <option value="">全部分集</option>
+              <option value="">{tr("全部分集")}</option>
               {episodes.map((e) => (
                 <option key={e.board} value={e.board}>
-                  第 {e.number} 集 · {e.title}
+                  {episodeLabel(e.number)} · {e.title}
                 </option>
               ))}
             </select>
             <select
-              aria-label="选择场次"
+              aria-label={tr("选择场次")}
               value={scene}
               onChange={(e) => setScene(e.target.value)}
             >
-              <option value="">全部场次</option>
+              <option value="">{tr("全部场次")}</option>
               {scenes.map((s) => (
                 <option key={sceneKey(s)} value={sceneKey(s)}>
-                  {!ep && s.number + " 集 · "}
+                  {!ep &&
+                    (isEnglish() ? episodeLabel(s.number) : s.number + " 集") +
+                      " ·" +
+                      " "}
                   {s.scene} · {s.location}
                 </option>
               ))}
             </select>
             <input
-              aria-label="搜索分镜"
-              placeholder="搜索镜号、场名或画面描述"
+              aria-label={tr("搜索分镜")}
+              placeholder={tr("搜索镜号、场名或画面描述")}
               type="search"
               value={q}
               onChange={(e) => search(e.target.value)}
@@ -135,7 +144,7 @@ export function ResourceShots({
               aria-pressed={only}
               onClick={() => limit(!only)}
             >
-              只看已选 · {rows.filter(linked).length}
+              {tr("只看已选 ·")} {rows.filter(linked).length}
             </button>
             <nav>
               <button
@@ -144,7 +153,7 @@ export function ResourceShots({
                 disabled={!visible.length}
                 onClick={() => toggle(visible, true)}
               >
-                全选当前结果 · {visible.length}
+                {tr("全选当前结果 ·")} {visible.length}
               </button>
               <button
                 type="button"
@@ -152,7 +161,7 @@ export function ResourceShots({
                 disabled={!visible.some(linked)}
                 onClick={() => toggle(visible, false)}
               >
-                取消当前结果
+                {tr("取消当前结果")}
               </button>
             </nav>
           </div>
@@ -171,36 +180,39 @@ export function ResourceShots({
                 )}
                 <span>
                   <b>
-                    {s.number} 集 · {s.code}
+                    {isEnglish() ? episodeLabel(s.number) : s.number + " 集"} ·{" "}
+                    {s.code}
                   </b>
                   <small>
-                    {s.location || s.scene}　{s.action || "暂无画面描述"}
+                    {s.location || s.scene}　{s.action || tr("暂无画面描述")}
                   </small>
-                  {s.basis && <small>{s.basis}</small>}
+                  {s.basis && <small>{tr(s.basis)}</small>}
                 </span>
                 <em>{linked(s) ? "✓" : "＋"}</em>
               </button>
             ))}
           </div>
           {!data ? (
-            <p>{error?.message || "载入分镜…"}</p>
+            <p>{error?.message || tr("载入分镜…")}</p>
           ) : !rows.length ? (
             <p>
-              项目中还没有可用的分镜。
-              <a href={homeUrl(project)}>去分集管理添加镜头 →</a>
+              {tr("项目中还没有可用的分镜。")}
+              <a href={homeUrl(project)}>{tr("去分集管理添加镜头 →")}</a>
             </p>
           ) : (
-            !visible.length && <p>没有匹配的分镜，可调整筛选条件。</p>
+            !visible.length && <p>{tr("没有匹配的分镜，可调整筛选条件。")}</p>
           )}
         </fieldset>
         <Actions
-          label={edits.length ? "保存关联" : "完成"}
+          label={edits.length ? tr("保存关联") : tr("完成")}
           close={cancel}
           busy={busy}
           error={issue}
         >
           <small style={{ marginRight: "auto" }}>
-            新增 {add.length} 镜　解除 {remove.length} 镜
+            {isEnglish()
+              ? `Link ${quantity(add.length, "镜")} · Unlink ${quantity(remove.length, "镜")}`
+              : `新增 ${add.length} 镜　解除 ${remove.length} 镜`}
           </small>
         </Actions>
       </form>

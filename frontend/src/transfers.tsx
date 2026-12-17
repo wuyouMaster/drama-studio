@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { md5 } from "@noble/hashes/legacy.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { useSyncExternalStore } from "react";
@@ -37,21 +38,21 @@ async function ready() {
   while (progress?.paused && !controller.signal.aborted)
     await new Promise((r) => setTimeout(r, 180));
   if (controller.signal.aborted)
-    throw Error("上传已停止，24 小时内重新选择相同文件可继续。");
+    throw Error(tr("上传已停止，24 小时内重新选择相同文件可继续。"));
 }
 export function TransferProgress() {
   const s = useSyncExternalStore(subscribe, () => progress);
   if (!s) return null;
   const percent = Math.floor((100 * s.done) / s.total);
   return createPortal(
-    <section className="partProgress" aria-label="分片上传">
+    <section className="partProgress" aria-label={tr("分片上传")}>
       <div className="row">
         <b>
-          {s.paused ? "已暂停" : s.stage} · {percent}%
+          {s.paused ? tr("已暂停") : tr(s.stage)} · {percent}%
         </b>
         <nav>
           <button type="button" onClick={() => update({ paused: !s.paused })}>
-            {s.paused ? "继续上传" : "暂停上传"}
+            {s.paused ? tr("继续上传") : tr("暂停上传")}
           </button>
           <button
             type="button"
@@ -60,13 +61,15 @@ export function TransferProgress() {
               update({ paused: false });
             }}
           >
-            停止
+            {tr("停止")}
           </button>
         </nav>
       </div>
       <div className="partName">{s.name}</div>
       <progress max={s.total} value={s.done} />
-      <small>{s.detail} · 24 小时内重选同一文件可续传</small>
+      <small>
+        {tr(s.detail)} {tr("· 24 小时内重选同一文件可续传")}
+      </small>
     </section>,
     document.querySelector("dialog[open]") ?? document.body,
   );
@@ -83,8 +86,8 @@ async function post(path: string, body?: object) {
   if (!response.ok)
     throw Error(
       typeof data.detail === "string"
-        ? data.detail
-        : "无法申请分片，请检查类型、大小和权限。",
+        ? tr(data.detail)
+        : tr("无法申请分片，请检查类型、大小和权限。"),
     );
   return data;
 }
@@ -113,7 +116,9 @@ async function send(id: string, p: Part, blob: Blob) {
 async function upload(scope: object, { file, slot }: Entry, position: string) {
   const limit = slot === "video" ? 1024 : slot === "audio" ? 64 : 32;
   if (!file.size || file.size > limit * 1024 ** 2)
-    throw Error(file.name + " 请选择非空文件，最大 " + limit + " MB。");
+    throw Error(
+      file.name + " " + tr("请选择非空文件，最大") + " " + limit + " MB。",
+    );
   const slice = (i: number) => file.slice(i * chunk, (i + 1) * chunk);
   const hashes: string[] = [];
   const total = Math.ceil(file.size / chunk);
@@ -147,7 +152,7 @@ async function upload(scope: object, { file, slot }: Entry, position: string) {
     update({
       stage: "分片上传",
       done: bytes,
-      detail: done + " / " + total + " 片",
+      detail: done + " / " + total + " " + tr("片"),
     });
     for (const p of plan.missing) {
       await ready();
@@ -155,7 +160,7 @@ async function upload(scope: object, { file, slot }: Entry, position: string) {
       retries = 0;
       done++;
       bytes += slice(p.number - 1).size;
-      update({ done: bytes, detail: done + " / " + total + " 片" });
+      update({ done: bytes, detail: done + " / " + total + " " + tr("片") });
     }
     await ready();
     if (done === total) {
@@ -164,7 +169,7 @@ async function upload(scope: object, { file, slot }: Entry, position: string) {
     }
     if (++retries > 2)
       throw Error(
-        "分片上传失败，请检查网络和 OSS 跨域设置后重新提交，可从断点继续。",
+        tr("分片上传失败，请检查网络和 OSS 跨域设置后重新提交，可从断点继续。"),
       );
     update({ stage: "正在重试" });
     await new Promise((r) => setTimeout(r, retries * 700));
@@ -175,7 +180,7 @@ export async function stageParts(
   files: Entry[],
   body: FormData,
 ) {
-  if (progress) throw Error("请等待当前上传结束。");
+  if (progress) throw Error(tr("请等待当前上传结束。"));
   controller = new AbortController();
   const result = new FormData();
   for (const [field, value] of body)
@@ -192,9 +197,9 @@ export async function stageParts(
     return result;
   } catch (e) {
     if (controller.signal.aborted)
-      throw Error("上传已停止，24 小时内重新选择相同文件可继续。");
+      throw Error(tr("上传已停止，24 小时内重新选择相同文件可继续。"));
     if (e instanceof TypeError)
-      throw Error("连接中断，请恢复网络后重新提交，可从断点继续。");
+      throw Error(tr("连接中断，请恢复网络后重新提交，可从断点继续。"));
     throw e;
   } finally {
     update(null);

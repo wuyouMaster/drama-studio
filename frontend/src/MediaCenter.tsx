@@ -1,3 +1,4 @@
+import { tr, quantity, isEnglish, episodeLabel, locale } from "./i18n";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { assetUrl, homeUrl, projects, read, reviewUrl, write } from "./api";
@@ -46,12 +47,33 @@ type Usage = {
   candidates: Candidate[];
   checked: string;
 };
+function jobMessage(message = "") {
+  if (!isEnglish()) return message;
+  const [stage, failure] = message.split("失败 · ");
+  const text = tr(stage)
+    .replace(/^编码 /, "Encoding ")
+    .replace(/^保存 /, "Saving ");
+  return failure ? text + " failed · " + tr(failure) : text;
+}
+function cleanupDetail(detail: string) {
+  if (!isEnglish()) return detail;
+  return tr(detail).replace(
+    /^第 (\d+) 集 · (.+) · (.+) · 未采用$/,
+    (_, ep, code, review) =>
+      [episodeLabel(ep), code, tr(review), "Not selected"].join(" · "),
+  );
+}
+function cleanupName(c: Candidate) {
+  return isEnglish() && c.detail === "已解除版本关联"
+    ? c.name.replace(/^旧播放文件 · /, "Old playback files · ")
+    : c.name;
+}
 const states = ["转码中", "排队中", "转码失败", "已取消", "已完成", "已清理"];
 const active = (j: Job) => states.indexOf(j.status) < 2;
 const order = (j: Job) =>
   states.indexOf(j.status) * 2 + (j.job.priority ? 0 : 1);
 const date = (s: string) =>
-  new Date(s).toLocaleString("zh-CN", {
+  new Date(s).toLocaleString(locale(), {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
@@ -81,8 +103,8 @@ async function post<T>(path: string, data: object) {
   if (!res.ok)
     throw Error(
       typeof content.detail === "string"
-        ? content.detail
-        : "操作失败，请刷新后再试",
+        ? tr(content.detail)
+        : tr("操作失败，请刷新后再试"),
     );
   return content;
 }
@@ -121,7 +143,7 @@ export function MediaCenter({ project }: { project: string }) {
     .filter(
       (j) =>
         (!filter || j.status === filter) &&
-        [j.name, j.code, "第 " + j.episode + " 集"]
+        [j.name, j.code, episodeLabel(j.episode)]
           .join(" ")
           .toLowerCase()
           .includes(query.trim().toLowerCase()),
@@ -147,12 +169,12 @@ export function MediaCenter({ project }: { project: string }) {
             job.version +
             " · " +
             (action === "取消"
-              ? "已取消"
+              ? tr("已取消")
               : action === "优先"
-                ? "已优先排队"
+                ? tr("已优先排队")
                 : action === "恢复顺序"
-                  ? "已恢复顺序"
-                  : "已加入转码队列"),
+                  ? tr("已恢复顺序")
+                  : tr("已加入转码队列")),
         );
       } finally {
         await jobs.refetch();
@@ -171,12 +193,17 @@ export function MediaCenter({ project }: { project: string }) {
           },
         );
         show(
-          "已清理 " +
+          tr("已清理") +
+            " " +
             result.removed +
-            " 个文件" +
+            " " +
+            tr("个文件") +
             (result.failed
-              ? "，" + result.failed + " 个文件删除失败，请检查存储权限后重试"
-              : "，原片和审核记录已保留。"),
+              ? (isEnglish() ? ". " : "，") +
+                result.failed +
+                " " +
+                tr("个文件删除失败，请检查存储权限后重试")
+              : tr("，原片和审核记录已保留。")),
         );
       } finally {
         ask(null);
@@ -203,12 +230,12 @@ export function MediaCenter({ project }: { project: string }) {
     <>
       <header>
         <h1>
-          媒体管理{" "}
+          {tr("媒体管理")}{" "}
           <span>{library.data?.find((p) => p.id === project)?.title}</span>
         </h1>
         <nav>
-          <a href={homeUrl(project)}>← 分集管理</a>
-          <a href={reviewUrl(project)}>回片审核</a>
+          <a href={homeUrl(project)}>{tr("← 分集管理")}</a>
+          <a href={reviewUrl(project)}>{tr("回片审核")}</a>
           <UserMenu project={project} />
         </nav>
       </header>
@@ -216,7 +243,7 @@ export function MediaCenter({ project }: { project: string }) {
         <div className="mcStats">
           {stats.map(([label, value]) => (
             <div key={label}>
-              <small>{label}</small>
+              <small>{tr(String(label))}</small>
               <strong>{value}</strong>
             </div>
           ))}
@@ -233,14 +260,14 @@ export function MediaCenter({ project }: { project: string }) {
                   if (i) void usage.refetch();
                 }}
               >
-                {name}
+                {tr(name)}
               </button>
             ))}
           </nav>
           <nav>
             {library.data && (
               <select
-                aria-label="切换项目"
+                aria-label={tr("切换项目")}
                 value={project}
                 onChange={(e) =>
                   location.assign(homeUrl(e.target.value) + "&view=media")
@@ -257,7 +284,7 @@ export function MediaCenter({ project }: { project: string }) {
               onClick={() => void refresh()}
               disabled={busy || jobs.isFetching || usage.isFetching}
             >
-              刷新
+              {tr("刷新")}
             </button>
           </nav>
         </div>
@@ -272,23 +299,25 @@ export function MediaCenter({ project }: { project: string }) {
             <div className="row mcTools">
               <nav>
                 <input
-                  placeholder="搜索镜号、分集或文件名"
-                  aria-label="搜索转码任务"
+                  placeholder={tr("搜索镜号、分集或文件名")}
+                  aria-label={tr("搜索转码任务")}
                   value={query}
                   onChange={(e) => search(e.target.value)}
                 />
                 <select
-                  aria-label="转码状态"
+                  aria-label={tr("转码状态")}
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                 >
-                  <option value="">全部状态</option>
+                  <option value="">{tr("全部状态")}</option>
                   {states.map((x) => (
-                    <option key={x}>{x}</option>
+                    <option key={x} value={x}>
+                      {tr(x)}
+                    </option>
                   ))}
                 </select>
               </nav>
-              <small>按队列顺序处理 · 自动更新</small>
+              <small>{tr("按队列顺序处理 · 自动更新")}</small>
             </div>
             {rows.map((j) => (
               <article className="mcJob" key={j.id}>
@@ -300,7 +329,7 @@ export function MediaCenter({ project }: { project: string }) {
                   )}
                   <div>
                     <b>
-                      第 {j.episode} 集　{j.code} / V{j.version}
+                      {episodeLabel(j.episode)}　{j.code} / V{j.version}
                     </b>
                     <small title={j.name}>{j.name}</small>
                   </div>
@@ -309,19 +338,23 @@ export function MediaCenter({ project }: { project: string }) {
                   <span
                     className={j.status === "转码失败" ? "mcWarn" : "mcState"}
                   >
-                    {j.job.priority ? "优先 · " : ""}
-                    {j.status}
+                    {j.job.priority ? tr("优先 ·") + " " : ""}
+                    {tr(j.status)}
                   </span>
                   <small>
                     {date(j.job.finished || j.job.started || j.created)}
-                    {j.job.attempts ? " · 第 " + j.job.attempts + " 次" : ""}
+                    {j.job.attempts
+                      ? isEnglish()
+                        ? " · Attempt " + j.job.attempts
+                        : " · 第 " + j.job.attempts + " 次"
+                      : ""}
                   </small>
                 </div>
                 <div>
                   {j.status === "转码中" ? (
                     <>
                       <small>
-                        {j.job.stage} · {j.job.progress}%
+                        {jobMessage(j.job.stage)} · {j.job.progress}%
                       </small>
                       <progress value={j.job.progress} max={100} />
                     </>
@@ -329,18 +362,18 @@ export function MediaCenter({ project }: { project: string }) {
                     <>
                       <b>
                         {j.adaptive
-                          ? "HLS 自适应"
+                          ? tr("HLS 自适应")
                           : j.levels.length
-                            ? "手动选档"
-                            : "原片"}{" "}
-                        · {j.active ? "已采用" : j.review}
+                            ? tr("手动选档")
+                            : tr("原片")}{" "}
+                        · {j.active ? tr("已采用") : tr(j.review)}
                       </b>
                       <small className={j.job.error ? "mcWarn" : ""}>
-                        {j.job.error ||
+                        {jobMessage(j.job.error) ||
                           j.levels.join(" / ") ||
                           (j.status === "已清理"
-                            ? "可从原片重新生成"
-                            : "保留原片")}
+                            ? tr("可从原片重新生成")
+                            : tr("保留原片"))}
                       </small>
                     </>
                   )}
@@ -355,7 +388,7 @@ export function MediaCenter({ project }: { project: string }) {
                             change(j, j.job.priority ? "恢复顺序" : "优先")
                           }
                         >
-                          {j.job.priority ? "恢复顺序" : "优先"}
+                          {j.job.priority ? tr("恢复顺序") : tr("优先")}
                         </button>
                       )}
                       {active(j) && (
@@ -363,7 +396,7 @@ export function MediaCenter({ project }: { project: string }) {
                           disabled={busy}
                           onClick={() => change(j, "取消")}
                         >
-                          取消
+                          {tr("取消")}
                         </button>
                       )}
                       {["已取消", "转码失败"].includes(j.status) && (
@@ -371,7 +404,7 @@ export function MediaCenter({ project }: { project: string }) {
                           disabled={busy}
                           onClick={() => change(j, "重试")}
                         >
-                          重试
+                          {tr("重试")}
                         </button>
                       )}
                       {j.status === "已完成" && !j.adaptive && (
@@ -379,7 +412,7 @@ export function MediaCenter({ project }: { project: string }) {
                           disabled={busy}
                           onClick={() => change(j, "生成 HLS")}
                         >
-                          生成 HLS
+                          {tr("生成 HLS")}
                         </button>
                       )}
                       {j.status === "已清理" && (
@@ -387,13 +420,15 @@ export function MediaCenter({ project }: { project: string }) {
                           disabled={busy}
                           onClick={() => change(j, "重新生成")}
                         >
-                          重新生成
+                          {tr("重新生成")}
                         </button>
                       )}
                     </>
                   )}
                   {!j.archived && (
-                    <a href={reviewUrl(project, j.shot, j.id)}>审片 ↗</a>
+                    <a href={reviewUrl(project, j.shot, j.id)}>
+                      {tr("审片 ↗")}
+                    </a>
                   )}
                 </nav>
               </article>
@@ -401,10 +436,10 @@ export function MediaCenter({ project }: { project: string }) {
             {!rows.length && (
               <div className="mcEmpty">
                 {jobs.isPending
-                  ? "正在载入…"
+                  ? tr("正在载入…")
                   : all.length
-                    ? "没有匹配的任务"
-                    : "暂无转码任务，上传回片后自动加入队列。"}
+                    ? tr("没有匹配的任务")
+                    : tr("暂无转码任务，上传回片后自动加入队列。")}
               </div>
             )}
           </section>
@@ -412,9 +447,11 @@ export function MediaCenter({ project }: { project: string }) {
         {tab === 1 && data && (
           <section>
             <div className="row mcTools">
-              <h2>存储分布</h2>
+              <h2>{tr("存储分布")}</h2>
               <nav>
-                <small>统计于 {date(data.checked)}</small>
+                <small>
+                  {tr("统计于")} {date(data.checked)}
+                </small>
                 {manage && (
                   <button
                     disabled={busy}
@@ -423,13 +460,15 @@ export function MediaCenter({ project }: { project: string }) {
                         const result = await post<Usage>(root + "/verify", {});
                         cache.setQueryData(["usage", project], result);
                         show(
-                          "已核对登记文件。" +
-                            (result.unknown ? "部分文件无法读取大小。" : ""),
+                          tr("已核对登记文件。") +
+                            (result.unknown
+                              ? tr("部分文件无法读取大小。")
+                              : ""),
                         );
                       })
                     }
                   >
-                    {busy ? "正在核对…" : "核对文件大小"}
+                    {busy ? tr("正在核对…") : tr("核对文件大小")}
                   </button>
                 )}
               </nav>
@@ -437,7 +476,7 @@ export function MediaCenter({ project }: { project: string }) {
             <div className="mcStores">
               {["本地", "OSS", "外部引用"].map((label) => (
                 <div key={label}>
-                  <small>{label}</small>
+                  <small>{tr(String(label))}</small>
                   <b>{size(data.stores[label])}</b>
                 </div>
               ))}
@@ -445,14 +484,22 @@ export function MediaCenter({ project }: { project: string }) {
             {!!Object.keys(data.free).length && (
               <p className="mcHint">
                 {Object.entries(data.free)
-                  .map(([key, free]) => key + "可用 " + size(free))
+                  .map(
+                    ([key, free]) =>
+                      tr(key) +
+                      (isEnglish() ? " " : "") +
+                      tr("可用") +
+                      " " +
+                      size(free),
+                  )
                   .join("　·　")}
                 {Object.values(data.free).some(
                   (free) => free < 5 * 1024 ** 3,
                 ) && (
                   <small className="mcWarn">
-                    磁盘可用空间不足 5
-                    GB。转码需要临时存放视频，上传大文件前请检查空间。
+                    {tr(
+                      "磁盘可用空间不足 5 GB。转码需要临时存放视频，上传大文件前请检查空间。",
+                    )}
                   </small>
                 )}
               </p>
@@ -462,7 +509,7 @@ export function MediaCenter({ project }: { project: string }) {
               .map((c) => (
                 <div className="mcBar" key={c.name}>
                   <div>
-                    {c.name} <small>{c.count} 份</small>
+                    {tr(c.name)} <small>{quantity(c.count, "份")}</small>
                   </div>
                   <div>
                     <div
@@ -476,22 +523,25 @@ export function MediaCenter({ project }: { project: string }) {
                 </div>
               ))}
             <p className="mcHint">
-              按项目登记文件去重，含归档内容。外部引用单独列出，不计入项目存储。上传暂存按已收分片统计，24
-              小时过期后自动回收。OSS 用量以登记大小为准，核对会向云端查询。
+              {tr(
+                "按项目登记文件去重，含归档内容。外部引用单独列出，不计入项目存储。上传暂存按已收分片统计，24 小时过期后自动回收。OSS 用量以登记大小为准，核对会向云端查询。",
+              )}
             </p>
           </section>
         )}
         {tab === 2 && data && (
           <section>
             <div className="row mcTools">
-              <h2>可清理的文件</h2>
+              <h2>{tr("可清理的文件")}</h2>
               <small>
-                {candidates.length} 组 · {size(total(candidates))}
+                {candidates.length} {tr("组 ·")} {size(total(candidates))}
               </small>
             </div>
             <p className="mcHint">
-              仅列出未采用的播放文件、旧转码副本和已经保存正式文件的网页上传暂存。原片、封面、外部引用、参考图和审核记录都会保留。播放文件可重新生成。
-              {!manage && "清理需要制片或管理员权限。"}
+              {tr(
+                "仅列出未采用的播放文件、旧转码副本和已经保存正式文件的网页上传暂存。原片、封面、外部引用、参考图和审核记录都会保留。播放文件可重新生成。",
+              )}
+              {!manage && tr("清理需要制片或管理员权限。")}
             </p>
             {candidates.map((c) => (
               <label key={c.id} className="mcChoice">
@@ -512,17 +562,17 @@ export function MediaCenter({ project }: { project: string }) {
                   }
                 />
                 <div>
-                  <b>{c.name}</b>
-                  <small>{c.detail}</small>
+                  <b>{cleanupName(c)}</b>
+                  <small>{cleanupDetail(c.detail)}</small>
                 </div>
                 <span>
-                  {c.assets.length} 份 · {size(c.bytes)}
-                  {c.unknown ? " + 未知" : ""}
+                  {quantity(c.assets.length, "份")} · {size(c.bytes)}
+                  {c.unknown ? " " + tr("+ 未知") : ""}
                 </span>
               </label>
             ))}
             {!candidates.length && (
-              <div className="mcEmpty">当前没有可清理的文件。</div>
+              <div className="mcEmpty">{tr("当前没有可清理的文件。")}</div>
             )}
             {manage && !!candidates.length && (
               <div className="row mcTools">
@@ -536,17 +586,17 @@ export function MediaCenter({ project }: { project: string }) {
                   }
                 >
                   {picked.length
-                    ? "取消选择"
+                    ? tr("取消选择")
                     : candidates.length > 100
-                      ? "选择前 100 组"
-                      : "全选"}
+                      ? tr("选择前 100 组")
+                      : tr("全选")}
                 </button>
                 <button
                   disabled={busy || !picked.length}
                   className="reject"
                   onClick={() => ask(picked)}
                 >
-                  清理所选 · {size(total(picked))}
+                  {tr("清理所选 ·")} {size(total(picked))}
                 </button>
               </div>
             )}
@@ -554,27 +604,35 @@ export function MediaCenter({ project }: { project: string }) {
         )}
         {tab !== 0 && !!data?.unknown && (
           <p className="mcWarn">
-            {data.unknown} 份文件大小未知，未计入用量。请核对文件或存储权限。
+            {data.unknown}{" "}
+            {tr("份文件大小未知，未计入用量。请核对文件或存储权限。")}
           </p>
         )}
         {confirm && (
-          <Modal title="确认清理所选素材" busy={busy} close={() => ask(null)}>
+          <Modal
+            title={tr("确认清理所选素材")}
+            busy={busy}
+            close={() => ask(null)}
+          >
             <div className="mcConfirm">
-              将删除 {confirm.length} 组文件，预计释放 {size(total(confirm))}
-              。正在观看这些版本的成员可能需要切回原片。清理上传暂存后，重复上传相同文件需要重新传输。
+              {tr("将删除")} {confirm.length} {tr("组文件，预计释放")}{" "}
+              {size(total(confirm))}
+              {tr(
+                "。正在观看这些版本的成员可能需要切回原片。清理上传暂存后，重复上传相同文件需要重新传输。",
+              )}
               {confirm.map((c) => (
                 <small key={c.id}>
-                  {c.detail}　{c.name}
+                  {cleanupDetail(c.detail)}　{cleanupName(c)}
                 </small>
               ))}
             </div>
             <footer>
               <nav>
                 <button disabled={busy} onClick={() => ask(null)}>
-                  取消
+                  {tr("取消")}
                 </button>
                 <button disabled={busy} className="reject" onClick={clean}>
-                  确认清理
+                  {tr("确认清理")}
                 </button>
               </nav>
             </footer>

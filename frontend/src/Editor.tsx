@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { UploadShots } from "./UploadShots";
 import { UserMenu, useAccess } from "./Identity";
 import { LinkPicker } from "./Catalog";
@@ -43,20 +44,20 @@ function Sheet({
   const suffix = "?revision=" + board.revision;
   const [dirty, setDirty] = useState(false);
   const cancel = () => {
-    if (!dirty || confirm("放弃尚未保存的修改？")) close();
+    if (!dirty || confirm(tr("放弃尚未保存的修改？"))) close();
   };
   const names = {
-    edit: "编辑分镜 · " + shot?.镜号,
-    new: "新增分镜",
-    scene: "编辑场次 · " + scene?.k,
-    removed: "已移出的分镜",
+    edit: tr("编辑分镜 ·") + " " + shot?.镜号,
+    new: tr("新增分镜"),
+    scene: tr("编辑场次 ·") + " " + scene?.k,
+    removed: tr("已移出的分镜"),
   };
   const group = board.rows.filter((r) => r.场 === x?.场);
   const position = (id: string, action: string) =>
     run(async () => {
       if (
         action === "remove" &&
-        !confirm("从本集移出这条分镜？可以在「已移出」中恢复。")
+        !confirm(tr("从本集移出这条分镜？可以在「已移出」中恢复。"))
       )
         return;
       const result = await write(
@@ -72,7 +73,7 @@ function Sheet({
   const sceneFields = (current = mode === "scene" ? scene : undefined) => (
     <>
       <label className="full">
-        场名
+        {tr("场名")}
         <input
           required
           name="title"
@@ -81,15 +82,15 @@ function Sheet({
         />
       </label>
       <label className="full">
-        场次目标
+        {tr("场次目标")}
         <textarea name="aim" defaultValue={current?.aim} />
       </label>
       <label>
-        轴线
+        {tr("轴线")}
         <textarea name="axis" defaultValue={current?.axis} />
       </label>
       <label>
-        连戏
+        {tr("连戏")}
         <textarea name="state" defaultValue={current?.state} />
       </label>
     </>
@@ -110,7 +111,7 @@ function Sheet({
                 {s.code}　{s.action}
               </span>
               <button disabled={busy} onClick={() => position(s.id, "restore")}>
-                恢复
+                {tr("恢复")}
               </button>
             </div>
           ))}
@@ -156,7 +157,7 @@ function Sheet({
               <>
                 {!x && (
                   <label className="full">
-                    所属场次
+                    {tr("所属场次")}
                     <select
                       value={target}
                       onChange={(e) => choose(e.target.value)}
@@ -166,39 +167,39 @@ function Sheet({
                           {s.k}　{s.title}
                         </option>
                       ))}
-                      <option value="">＋ 新建场次</option>
+                      <option value="">{tr("＋ 新建场次")}</option>
                     </select>
                   </label>
                 )}
                 {!target && (
                   <>
                     <label>
-                      场号
+                      {tr("场号")}
                       <input
                         name="场"
                         required
                         pattern="[a-zA-Z0-9_\-]+"
                         maxLength={32}
-                        placeholder="例如 1A"
+                        placeholder={tr("例如 1A")}
                       />
                     </label>
                     {sceneFields()}
                   </>
                 )}
                 <label>
-                  镜号
+                  {tr("镜号")}
                   <input
                     name="镜号"
                     required
                     pattern="[a-zA-Z0-9_\-]+"
-                    title="可输入字母、数字、下划线或短横线"
+                    title={tr("可输入字母、数字、下划线或短横线")}
                     maxLength={32}
                     defaultValue={x?.镜号}
-                    placeholder="例如 A01"
+                    placeholder={tr("例如 A01")}
                   />
                 </label>
                 <label>
-                  净帧 · {(frames / 24).toFixed(2)} 秒
+                  {tr("净帧 ·")} {(frames / 24).toFixed(2)} {tr("秒")}
                   <input
                     name="净帧"
                     type="number"
@@ -217,7 +218,7 @@ function Sheet({
                       className={tab === i ? "on" : ""}
                       onClick={() => show(i)}
                     >
-                      {name}
+                      {tr(name)}
                     </button>
                   ))}
                 </div>
@@ -231,7 +232,7 @@ function Sheet({
                           className={prompt || f === "动作" ? "full" : ""}
                           key={f}
                         >
-                          {f}
+                          {tr(f)}
                           {numeric ? (
                             <input
                               name={f}
@@ -263,7 +264,9 @@ function Sheet({
                 ))}
                 {x?.工作流 && (
                   <small className="full">
-                    修改画面、生成参数、台词、时长或镜号后，本稿将取消原试拍工作流关联。原版不受影响。
+                    {tr(
+                      "修改画面、生成参数、台词、时长或镜号后，本稿将取消原试拍工作流关联。原版不受影响。",
+                    )}
                   </small>
                 )}
               </>
@@ -273,7 +276,7 @@ function Sheet({
             close={cancel}
             busy={busy}
             error={error}
-            label={mode === "new" ? "添加分镜" : "保存修改"}
+            label={mode === "new" ? tr("添加分镜") : tr("保存修改")}
           >
             {x && (
               <>
@@ -283,23 +286,23 @@ function Sheet({
                   disabled={busy}
                   onClick={() => position(x.id, "remove")}
                 >
-                  移出
+                  {tr("移出")}
                 </button>
                 <button
                   type="button"
-                  title="在本场内前移"
+                  title={tr("在本场内前移")}
                   disabled={dirty || busy || group[0] === x}
                   onClick={() => position(x.id, "earlier")}
                 >
-                  前移
+                  {tr("前移")}
                 </button>
                 <button
                   type="button"
-                  title="在本场内后移"
+                  title={tr("在本场内后移")}
                   disabled={dirty || busy || group.at(-1) === x}
                   onClick={() => position(x.id, "later")}
                 >
-                  后移
+                  {tr("后移")}
                 </button>
               </>
             )}
@@ -331,9 +334,11 @@ export function Tools({
   };
   return (
     <nav className="tools">
-      <a href={homeUrl(board.project!)}>← 分集管理</a>
-      <a href={libraryUrl(board.project!)}>资产库</a>
-      {shot && <a href={reviewUrl(board.project!, shot.id)}>回片审核</a>}
+      <a href={homeUrl(board.project!)}>{tr("← 分集管理")}</a>
+      <a href={libraryUrl(board.project!)}>{tr("资产库")}</a>
+      {shot && (
+        <a href={reviewUrl(board.project!, shot.id)}>{tr("回片审核")}</a>
+      )}
       <a
         href={
           homeUrl(board.project!) +
@@ -343,26 +348,26 @@ export function Tools({
             : "")
         }
       >
-        {manage && shot && !board.archived ? "分配任务" : "进度看板"}
+        {manage && shot && !board.archived ? tr("分配任务") : tr("进度看板")}
       </a>
       {!make ? (
-        <span className="badge">分镜只读</span>
+        <span className="badge">{tr("分镜只读")}</span>
       ) : board.archived ? (
-        <span className="badge">已归档</span>
+        <span className="badge">{tr("已归档")}</span>
       ) : (
         <>
           {!!board.removed?.length && (
             <button onClick={() => edit("removed")}>
-              已移出 {board.removed.length}
+              {tr("已移出")} {board.removed.length}
             </button>
           )}
           {shot && (
             <>
-              <button onClick={() => edit("scene")}>编辑场次</button>
-              <button onClick={() => edit("edit")}>编辑分镜</button>
-              <button onClick={() => edit("links")}>关联资产</button>
+              <button onClick={() => edit("scene")}>{tr("编辑场次")}</button>
+              <button onClick={() => edit("edit")}>{tr("编辑分镜")}</button>
+              <button onClick={() => edit("links")}>{tr("关联资产")}</button>
               <button onClick={() => edit("media")}>
-                素材版本 · {shot.versions?.length ?? 0}
+                {tr("素材版本 ·")} {shot.versions?.length ?? 0}
               </button>
             </>
           )}
@@ -373,7 +378,7 @@ export function Tools({
               setUpload(shot ? "已有镜头" : "新建镜头");
             }}
           >
-            上传镜头
+            {tr("上传镜头")}
           </button>
           {upload && (
             <UploadShots
@@ -391,7 +396,7 @@ export function Tools({
             />
           )}
           <button className="primary" onClick={() => edit("new")}>
-            ＋ 新增分镜
+            {tr("＋ 新增分镜")}
           </button>
         </>
       )}

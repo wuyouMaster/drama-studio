@@ -1,3 +1,4 @@
+import { tr, subscribe, locale } from "./i18n";
 import { MediaCenter } from "./MediaCenter";
 import { TransferProgress } from "./transfers";
 import { Gate, Team, useAccess } from "./Identity";
@@ -6,7 +7,7 @@ import { Tasks } from "./Tasks";
 import { Library } from "./Catalog";
 import { Screening } from "./Screening";
 import { Home } from "./Home";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   QueryClient,
@@ -36,10 +37,10 @@ function Viewer({ id }: { id: string | null }) {
     return (
       <main className="status" role="alert">
         <p>{error.message}</p>
-        <button onClick={() => refetch()}>重新加载</button>
+        <button onClick={() => refetch()}>{tr("重新加载")}</button>
       </main>
     );
-  if (!data) return <main className="status">正在载入分镜…</main>;
+  if (!data) return <main className="status">{tr("正在载入分镜…")}</main>;
   return data.rows.length ? (
     <Review board={data} />
   ) : (
@@ -63,7 +64,7 @@ function App() {
   if (project && !role)
     return (
       <main className="status">
-        无权访问此项目。 <a href="/">返回项目空间</a>
+        {tr("无权访问此项目。")} <a href="/">{tr("返回项目空间")}</a>
       </main>
     );
   if (params.get("view") === "team") return <Team initial={project} />;
@@ -78,10 +79,15 @@ function App() {
   const id = params.get("board");
   return id || location.hash ? <Viewer id={id} /> : <Home />;
 }
-createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={client}>
-    <Gate>
-      <Workspace />
-    </Gate>
-  </QueryClientProvider>,
-);
+// Re-render the same tree so changing languages keeps drafts, filters and playback.
+function Root() {
+  useSyncExternalStore(subscribe, locale);
+  return (
+    <QueryClientProvider client={client}>
+      <Gate>
+        <Workspace />
+      </Gate>
+    </QueryClientProvider>
+  );
+}
+createRoot(document.getElementById("root")!).render(<Root />);

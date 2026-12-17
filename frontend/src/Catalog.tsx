@@ -1,3 +1,4 @@
+import { tr, episodeLabel, isEnglish } from "./i18n";
 import { useAccess, UserMenu } from "./Identity";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -76,13 +77,13 @@ function ResourceDetail({
     <section className="resourceDetail">
       <div className="row">
         <span className="label">
-          {r.kind}　/　{r.code}
+          {tr(r.kind)}　/　{r.code}
         </span>
         {!readonly && (
           <nav>
             {!r.archived && (
               <button className="plain" onClick={edit}>
-                编辑资产
+                {tr("编辑资产")}
               </button>
             )}
             <button
@@ -93,7 +94,7 @@ function ResourceDetail({
                   if (
                     !r.archived &&
                     !confirm(
-                      "归档后保留已有镜头关联，不能再添加新关联。继续吗？",
+                      tr("归档后保留已有镜头关联，不能再添加新关联。继续吗？"),
                     )
                   )
                     return;
@@ -108,7 +109,7 @@ function ResourceDetail({
                 })
               }
             >
-              {r.archived ? "恢复" : "归档"}
+              {r.archived ? tr("恢复") : tr("归档")}
             </button>
           </nav>
         )}
@@ -117,9 +118,9 @@ function ResourceDetail({
       {!readonly && !r.archived && (
         <div className="resourceActions">
           <button className="uploadEntry" onClick={() => show("photos")}>
-            上传参考图
+            {tr("上传参考图")}
           </button>
-          <button onClick={() => show("shots")}>关联分镜</button>
+          <button onClick={() => show("shots")}>{tr("关联分镜")}</button>
         </div>
       )}
       {dialog === "photos" && (
@@ -143,7 +144,7 @@ function ResourceDetail({
           refresh={refresh}
         />
       )}
-      {!selected && <div className="noReference">尚未添加参考图</div>}
+      {!selected && <div className="noReference">{tr("尚未添加参考图")}</div>}
       {selected && (
         <>
           <a
@@ -159,12 +160,12 @@ function ResourceDetail({
               <button
                 key={p.id}
                 title={p.name}
-                aria-label={"查看参考图 " + (i + 1)}
+                aria-label={tr("查看参考图") + " " + (i + 1)}
                 aria-pressed={p.id === picked}
                 onClick={() => pick(p.id)}
               >
                 <img src={photo(r, p.id) + "?thumb=1"} loading="lazy" alt="" />
-                {!i && <small>封面</small>}
+                {!i && <small>{tr("封面")}</small>}
               </button>
             ))}
           </div>
@@ -186,7 +187,7 @@ function ResourceDetail({
                   })
                 }
               >
-                设为封面
+                {tr("设为封面")}
               </button>
             )}
           </div>
@@ -196,28 +197,30 @@ function ResourceDetail({
       {r.description && <p>{r.description}</p>}
       {r.continuity && (
         <p>
-          <span className="label">连戏要求　</span>
+          <span className="label">{tr("连戏要求")}　</span>
           {r.continuity}
         </p>
       )}
       <div className="row usageHeading">
-        <h3>关联分镜 · {r.uses.length}</h3>
+        <h3>
+          {tr("关联分镜 ·")} {r.uses.length}
+        </h3>
         {episodes.length > 1 && (
           <select
-            aria-label="筛选关联分集"
+            aria-label={tr("筛选关联分集")}
             value={ep}
             onChange={(e) => filter(e.target.value)}
           >
-            <option value="">全部分集</option>
+            <option value="">{tr("全部分集")}</option>
             {episodes.map((n) => (
               <option key={n} value={n}>
-                第 {n} 集
+                {episodeLabel(n)}
               </option>
             ))}
           </select>
         )}
       </div>
-      {!r.uses.length && <small>尚未关联分镜</small>}
+      {!r.uses.length && <small>{tr("尚未关联分镜")}</small>}
       <div className="usages">
         {r.uses
           .filter((u) => !ep || String(u.number) === ep)
@@ -225,11 +228,12 @@ function ResourceDetail({
             <a
               key={u.board + u.code}
               href={boardUrl(u.board) + "#" + u.code}
-              title={u.basis}
+              title={tr(u.basis)}
               className={u.basis.endsWith("待核") ? "check" : ""}
             >
-              {u.number} 集 · {u.code}
-              {u.basis.endsWith("待核") ? " 待核" : ""}
+              {isEnglish() ? episodeLabel(u.number) : u.number + " 集"} ·{" "}
+              {u.code}
+              {u.basis.endsWith("待核") ? " " + tr("待核") : ""}
             </a>
           ))}
       </div>
@@ -246,7 +250,9 @@ export function Library({ project }: { project: string }) {
   const [form, open] = useState<Resource | "new" | "batch">();
   const [showArchive, setArchived] = useState<boolean>();
   if (!data)
-    return <main className="status">{error?.message || "正在加载资产…"}</main>;
+    return (
+      <main className="status">{error?.message || tr("正在加载资产…")}</main>
+    );
   const archive =
     showArchive ?? data.items.some((r) => r.id === initial && r.archived);
   const pool = data.items.filter(
@@ -270,19 +276,19 @@ export function Library({ project }: { project: string }) {
     <>
       <header>
         <h1>
-          {data.title} <span>资产库</span>
+          {data.title} <span>{tr("资产库")}</span>
         </h1>
         <nav>
-          <a href={homeUrl(project)}>← 分集管理</a>
-          <a href={reviewUrl(project)}>回片审核</a>
+          <a href={homeUrl(project)}>{tr("← 分集管理")}</a>
+          <a href={reviewUrl(project)}>{tr("回片审核")}</a>
           <UserMenu project={project} />
           {make && !data.archived && (
             <>
               <button className="uploadEntry" onClick={() => open("batch")}>
-                批量建档
+                {tr("批量建档")}
               </button>
               <button className="primary" onClick={() => open("new")}>
-                ＋ 新增资产
+                {tr("＋ 新增资产")}
               </button>
             </>
           )}
@@ -292,11 +298,11 @@ export function Library({ project }: { project: string }) {
         <section>
           <div className="row catalogTitle">
             <h2>
-              {archive ? "已归档" : "项目资产"}{" "}
+              {archive ? tr("已归档") : tr("项目资产")}{" "}
               <span className="label">{items.length}</span>
             </h2>
             <button className="plain" onClick={() => setArchived(!archive)}>
-              {archive ? "返回资产库" : "查看归档"}
+              {archive ? tr("返回资产库") : tr("查看归档")}
             </button>
           </div>
           <div className="tabs catalogSearch">
@@ -306,30 +312,35 @@ export function Library({ project }: { project: string }) {
                 className={kind === t ? "on" : ""}
                 onClick={() => choose(t)}
               >
-                {t} {pool.filter((r) => t === "全部" || r.kind === t).length}
+                {tr(t)}{" "}
+                {pool.filter((r) => t === "全部" || r.kind === t).length}
               </button>
             ))}
             <input
-              aria-label="搜索资产"
+              aria-label={tr("搜索资产")}
               value={q}
               onChange={(e) => search(e.target.value)}
-              placeholder="搜索名称、编号或镜号"
+              placeholder={tr("搜索名称、编号或镜号")}
             />
           </div>
           {!items.length && (
             <div className="empty">
               {q ? (
-                "没有匹配的资产"
+                tr("没有匹配的资产")
               ) : archive ? (
-                "暂无归档资产"
+                tr("暂无归档资产")
               ) : !make || data.archived ? (
-                "暂无资产"
+                tr("暂无资产")
               ) : (
                 <>
-                  <h3>先建立人物、场景或道具档案</h3>
-                  <p>一项资产可以添加多张参考图，保存后可直接关联分镜。</p>
+                  <h3>{tr("先建立人物、场景或道具档案")}</h3>
+                  <p>
+                    {tr("一项资产可以添加多张参考图，保存后可直接关联分镜。")}
+                  </p>
                   <button className="uploadEntry" onClick={() => open("new")}>
-                    手动创建{kind === "全部" ? "资产" : kind}
+                    {tr("手动创建")}
+                    {isEnglish() ? " " : ""}
+                    {tr(kind === "全部" ? "资产" : kind)}
                   </button>
                 </>
               )}
@@ -345,13 +356,14 @@ export function Library({ project }: { project: string }) {
                 <Thumb item={r} />
                 <div>
                   <span className="label">
-                    {r.kind}　{r.code}
+                    {tr(r.kind)}　{r.code}
                   </span>
                   <h3>{r.name}</h3>
                   <small>
-                    {r.photos.length} 张图 · {r.uses.length} 镜关联
+                    {r.photos.length} {tr("张图 ·")} {r.uses.length}{" "}
+                    {tr("镜关联")}
                     {r.uses.some((u) => u.basis.endsWith("待核"))
-                      ? " · 有待核"
+                      ? " " + tr("· 有待核")
                       : ""}
                   </small>
                 </div>
@@ -425,7 +437,12 @@ export function LinkPicker({
           (kind === "已选" && ids.includes(r.id))),
     ) ?? [];
   return (
-    <Modal wide title={"关联资产 · " + shot.镜号} close={close} busy={busy}>
+    <Modal
+      wide
+      title={tr("关联资产 ·") + " " + shot.镜号}
+      close={close}
+      busy={busy}
+    >
       <section className="mediaPanel">
         <div className="tabs catalogSearch">
           {["全部", ...kinds, "已选"].map((t) => (
@@ -434,17 +451,17 @@ export function LinkPicker({
               className={kind === t ? "on" : ""}
               onClick={() => choose(t)}
             >
-              {t}
+              {tr(t)}
             </button>
           ))}
           <input
-            aria-label="搜索关联资产"
+            aria-label={tr("搜索关联资产")}
             value={q}
             onChange={(e) => search(e.target.value)}
-            placeholder="名称或编号"
+            placeholder={tr("名称或编号")}
           />
           <button className="plain" onClick={() => add(true)}>
-            ＋ 新增资产
+            {tr("＋ 新增资产")}
           </button>
         </div>
         <div className="picker">
@@ -467,13 +484,13 @@ export function LinkPicker({
                   <div>
                     <b>{r.name}</b>
                     <small>
-                      {r.kind} · {r.code} {r.archived ? "已归档" : ""}
+                      {tr(r.kind)} · {r.code} {r.archived ? tr("已归档") : ""}
                     </small>
                     {active && (
                       <small>
                         {confirmed.includes(r.id)
-                          ? "已确认"
-                          : existing.get(r.id) || "新增关联"}
+                          ? tr("已确认")
+                          : existing.get(r.id) || tr("新增关联")}
                       </small>
                     )}
                   </div>
@@ -490,7 +507,7 @@ export function LinkPicker({
                       )
                     }
                   >
-                    {confirmed.includes(r.id) ? "撤销确认" : "确认关联"}
+                    {confirmed.includes(r.id) ? tr("撤销确认") : tr("确认关联")}
                   </button>
                 )}
               </div>
@@ -498,7 +515,9 @@ export function LinkPicker({
           })}
         </div>
         {!items.length && (
-          <p className="empty">{!data ? "正在载入…" : "暂无匹配资产"}</p>
+          <p className="empty">
+            {!data ? tr("正在载入…") : tr("暂无匹配资产")}
+          </p>
         )}
       </section>
       <footer>
@@ -507,10 +526,10 @@ export function LinkPicker({
         )}
         <div className="row">
           <a href={libraryUrl(project)} target="_blank" rel="noreferrer">
-            打开资产库 ↗
+            {tr("打开资产库 ↗")}
           </a>
           <button onClick={close} className="cancel">
-            取消
+            {tr("取消")}
           </button>
           <button
             disabled={busy || !data}
@@ -530,7 +549,7 @@ export function LinkPicker({
               })
             }
           >
-            保存关联 · {ids.length}
+            {tr("保存关联 ·")} {ids.length}
           </button>
         </div>
       </footer>
@@ -561,11 +580,11 @@ export function LinkedAssets({
 }) {
   return (
     <div className="linked">
-      <span className="label">关联资产</span>
+      <span className="label">{tr("关联资产")}</span>
       {shot.resources?.map((r) => (
         <a
           key={r.id}
-          title={r.kind + " · " + r.code + " · " + r.basis}
+          title={tr(r.kind) + " · " + r.code + " · " + tr(r.basis ?? "")}
           href={libraryUrl(project, r.id)}
           target="_blank"
           rel="noreferrer"
@@ -573,15 +592,17 @@ export function LinkedAssets({
           <Thumb item={r} />
           {r.name}
           {r.archived ? (
-            "（归档）"
+            tr("（归档）")
           ) : r.basis?.endsWith("待核") ? (
-            <small>待核</small>
+            <small>{tr("待核")}</small>
           ) : (
             ""
           )}
         </a>
       ))}
-      {!shot.resources?.length && <small>尚未关联人物、场景或道具</small>}
+      {!shot.resources?.length && (
+        <small>{tr("尚未关联人物、场景或道具")}</small>
+      )}
     </div>
   );
 }

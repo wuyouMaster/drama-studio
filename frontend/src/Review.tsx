@@ -1,4 +1,5 @@
-import { useAccess } from "./Identity";
+import { tr, subtitle, episodeLabel, isEnglish } from "./i18n";
+import { useAccess, LanguageButton } from "./Identity";
 import { Tools } from "./Editor";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { boardUrl, homeUrl, assetUrl, type Board, type Shot } from "./api";
@@ -24,22 +25,29 @@ function Header({
     <header>
       <div>
         <h1>
-          {b.title} <span>{b.subtitle}</span>
+          {b.title} <span>{b.project ? subtitle(b.subtitle) : b.subtitle}</span>
         </h1>
-        <div id="count">{`${b.fps} fps  /  ${b.summary.total}  /  ${b.scenes.length} 场  ·  ${b.rows.length} 镜  ·  ${b.summary.pics} 张原图  ·  ${b.summary.trial} 组试拍候选`}</div>
+        <div id="count">
+          {isEnglish()
+            ? `${b.fps} fps  /  ${b.summary.total}  /  Scenes · ${b.scenes.length}  /  Shots · ${b.rows.length}  /  Images · ${b.summary.pics}  /  Test candidates · ${b.summary.trial}`
+            : `${b.fps} fps  /  ${b.summary.total}  /  ${b.scenes.length} 场  ·  ${b.rows.length} 镜  ·  ${b.summary.pics} 张原图  ·  ${b.summary.trial} 组试拍候选`}
+        </div>
       </div>
       {b.project ? (
         <Tools board={b} shot={shot} stop={stop} />
       ) : (
         <nav>
           {!new URLSearchParams(location.search).has("original") && (
+            <LanguageButton />
+          )}
+          {!new URLSearchParams(location.search).has("original") && (
             <a href={b.sourceProject ? homeUrl(b.sourceProject) : "/"}>
-              ← 项目空间
+              {tr("← 项目空间")}
             </a>
           )}
           {b.documents.map((d) => (
             <a key={d.asset} href={assetUrl(d.asset)}>
-              {d.label}
+              {tr(d.label)}
             </a>
           ))}
           {shot?.draft &&
@@ -48,7 +56,7 @@ function Header({
                 className="primary"
                 href={boardUrl(shot.draft) + "#" + shot.draftCode}
               >
-                编辑工作稿 →
+                {tr("编辑工作稿 →")}
               </a>
             )}
         </nav>
@@ -63,14 +71,16 @@ export function EmptyEpisode({ board }: { board: Board }) {
     <>
       <Header board={board} stop={() => {}} />
       <div className="empty">
-        <h2>本集暂无分镜</h2>
+        <h2>{tr("本集暂无分镜")}</h2>
         {make && !board.archived && (
           <>
             <p>
-              已有视频或图片，可以直接上传建镜。也可从「新增分镜」开始写画面和台词。
+              {tr(
+                "已有视频或图片，可以直接上传建镜。也可从「新增分镜」开始写画面和台词。",
+              )}
             </p>
             <a className="primary" href={boardUrl(board.id) + "&upload=new"}>
-              上传第一个镜头
+              {tr("上传第一个镜头")}
             </a>
           </>
         )}
@@ -179,7 +189,15 @@ export function Review({ board }: { board: Board }) {
           {scenes.map((scene, i) => (
             <Fragment key={scene.k}>
               {chapters[i].章 !== chapters[i - 1]?.章 && (
-                <h3>{`第${chapters[i].章}${board.project ? "集" : "章"}  ${chapters[i].章名}`}</h3>
+                <h3>
+                  {isEnglish()
+                    ? (board.project
+                        ? episodeLabel(chapters[i].章)
+                        : "Chapter " + chapters[i].章) +
+                      "  " +
+                      chapters[i].章名
+                    : `第${chapters[i].章}${board.project ? "集" : "章"}  ${chapters[i].章名}`}
+                </h3>
               )}
               <button
                 id={"s" + scene.k}
@@ -197,7 +215,7 @@ export function Review({ board }: { board: Board }) {
           <div id="top" className="row">
             <h2 id="title">{`${s.k}  ${s.title}`}</h2>
             <span className="meta" id="time">
-              {`${s.first} — ${s.last}  ·  ${s.secs} 秒`}
+              {`${s.first} — ${s.last}  ·  ${s.secs} ${tr("秒")}`}
             </span>
           </div>
           <p className="brief" id="brief">
@@ -206,7 +224,7 @@ export function Review({ board }: { board: Board }) {
           <div className="controls">
             <select
               id="scene"
-              aria-label="场次"
+              aria-label={tr("场次")}
               value={s.k}
               onChange={(e) => chooseScene(e.target.value)}
             >
@@ -218,14 +236,14 @@ export function Review({ board }: { board: Board }) {
             </select>
             <select
               id="filter"
-              aria-label="筛选"
+              aria-label={tr("筛选")}
               value={filter}
               onChange={(e) => changeFilter(e.target.value as Filter, query)}
             >
               {Object.entries(board.project ? draftFilters : filters).map(
                 ([id, label]) => (
                   <option key={id} value={id}>
-                    {label}
+                    {tr(label)}
                   </option>
                 ),
               )}
@@ -233,9 +251,11 @@ export function Review({ board }: { board: Board }) {
             <input
               id="search"
               placeholder={
-                board.project ? "查镜号、台词或素材" : "查镜号、人物或台词"
+                board.project
+                  ? tr("查镜号、台词或素材")
+                  : tr("查镜号、人物或台词")
               }
-              aria-label="搜索"
+              aria-label={tr("搜索")}
               value={query}
               onChange={(e) => changeFilter(filter, e.target.value)}
             />
@@ -244,20 +264,20 @@ export function Review({ board }: { board: Board }) {
               disabled={index <= 0}
               onClick={() => go(list[index - 1])}
             >
-              ← 上镜
+              {tr("← 上镜")}
             </button>
             <button
               id="next"
               disabled={index < 0 || index >= list.length - 1}
               onClick={() => go(list[index + 1])}
             >
-              下镜 →
+              {tr("下镜 →")}
             </button>
             <button id="play" disabled={!list.length} onClick={toggle}>
-              {playing ? "暂停" : "连看"}
+              {playing ? tr("暂停") : tr("连看")}
             </button>
             <span className="sub" id="pos">
-              {list.length ? index + 1 + " / " + list.length : "0 镜"}
+              {list.length ? index + 1 + " / " + list.length : tr("0 镜")}
             </span>
           </div>
           <div id="chips">
@@ -266,7 +286,7 @@ export function Review({ board }: { board: Board }) {
               .map((x) => (
                 <button
                   key={x.id}
-                  title={x.首尾图 + " · " + x.首帧}
+                  title={tr(x.首尾图) + " · " + x.首帧}
                   className={
                     (x.工作流 ? "yes" : hasPair(x) ? "warn" : "") +
                     (selected === x ? " on" : "")
@@ -287,11 +307,15 @@ export function Review({ board }: { board: Board }) {
                 light={playing ? (tail ? "E" : "S") : null}
               />
             ) : (
-              <p>没有符合条件的镜头。换个关键词，或用场次菜单重新选择。</p>
+              <p>
+                {tr("没有符合条件的镜头。换个关键词，或用场次菜单重新选择。")}
+              </p>
             )}
           </div>
           <p className="foot">
-            {`用 ← → 切镜，空格连看。按净秒依次标亮首图和尾图，不插帧。所有时码为 ${board.fps} 帧试排${board.project ? "，从本集起点计时" : "，未配音"}。点图打开原尺寸文件。`}
+            {isEnglish()
+              ? `Use ← and → to switch shots and Space to play. The first and last frames light up in sequence without interpolation. Timing uses ${board.fps} fps${board.project ? ", starting at the beginning of this episode" : ", without dubbing"}. Select an image to open the full-size file.`
+              : `用 ← → 切镜，空格连看。按净秒依次标亮首图和尾图，不插帧。所有时码为 ${board.fps} 帧试排${board.project ? tr("，从本集起点计时") : tr("，未配音")}。点图打开原尺寸文件。`}
           </p>
         </main>
       </div>

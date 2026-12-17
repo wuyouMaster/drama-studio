@@ -1,3 +1,4 @@
+import { tr, notification, toggleLanguage, isEnglish, locale } from "./i18n";
 import {
   useEffect,
   createContext,
@@ -52,7 +53,7 @@ function Secret({
         required
         minLength={current ? 1 : 10}
         maxLength={128}
-        placeholder={current ? "请输入密码" : "至少 10 位"}
+        placeholder={current ? tr("请输入密码") : tr("至少 10 位")}
         autoComplete={current ? "current-password" : "new-password"}
       />
     </label>
@@ -62,6 +63,35 @@ async function logout() {
   await write("/logout", {}, "POST");
   new BroadcastChannel("studio-auth").postMessage("logout");
   location.replace("/");
+}
+export function LanguageButton() {
+  const en = isEnglish();
+  const label = en ? "切换到简体中文" : "Switch to English";
+  return (
+    <button
+      className="language"
+      type="button"
+      lang={en ? "zh-CN" : "en"}
+      title={label}
+      aria-label={label}
+      onClick={toggleLanguage}
+    >
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <ellipse cx="12" cy="12" rx="4" ry="10" />
+        <path d="M2 12h20" />
+      </svg>
+      {en ? "中文" : "EN"}
+    </button>
+  );
 }
 function Credentials({
   mode,
@@ -79,11 +109,11 @@ function Credentials({
   const name = mode === "setup" || mode === "accounts";
   const login = mode === "login";
   const action = {
-    setup: "创建管理员并进入",
-    login: "登录",
-    password: "修改密码",
-    accounts: "创建账号",
-    reset: "重置密码",
+    setup: tr("创建管理员并进入"),
+    login: tr("登录"),
+    password: tr("修改密码"),
+    accounts: tr("创建账号"),
+    reset: tr("重置密码"),
   }[mode];
   return (
     <form
@@ -93,7 +123,7 @@ function Credentials({
         const f = new FormData(e.currentTarget);
         run(async () => {
           if (f.has("repeat") && f.get("password") !== f.get("repeat"))
-            throw Error("两次密码不一致");
+            throw Error(tr("两次密码不一致"));
           f.delete("repeat");
           if (mode === "reset") {
             done?.(String(f.get("password")));
@@ -110,31 +140,31 @@ function Credentials({
     >
       {mode === "setup" && needsToken && (
         <label>
-          初始化码
+          {tr("初始化码")}
           <input
             type="password"
             name="setup_token"
             required
             autoComplete="off"
-            placeholder="部署配置中的 STUDIO_SETUP_TOKEN"
+            placeholder={tr("部署配置中的 STUDIO_SETUP_TOKEN")}
           />
         </label>
       )}
       {name && (
         <label>
-          姓名
+          {tr("姓名")}
           <input
             name="name"
             required
             maxLength={40}
             autoComplete="name"
-            placeholder="在项目中显示的名字"
+            placeholder={tr("在项目中显示的名字")}
           />
         </label>
       )}
       {(login || name) && (
         <label>
-          登录名
+          {tr("登录名")}
           <input
             name="username"
             required
@@ -142,35 +172,35 @@ function Credentials({
             maxLength={40}
             pattern="[a-zA-Z0-9_\-]+"
             autoComplete="username"
-            placeholder="字母、数字、下划线或短横线"
+            placeholder={tr("字母、数字、下划线或短横线")}
           />
         </label>
       )}
-      {change && <Secret current name="previous" label="原密码" />}
+      {change && <Secret current name="previous" label={tr("原密码")} />}
       <Secret
         current={login}
         label={
           login
-            ? "密码"
+            ? tr("密码")
             : change
-              ? "新密码"
+              ? tr("新密码")
               : mode === "setup"
-                ? "管理员密码"
-                : "临时密码"
+                ? tr("管理员密码")
+                : tr("临时密码")
         }
       />
-      {!login && <Secret name="repeat" label="确认密码" />}
+      {!login && <Secret name="repeat" label={tr("确认密码")} />}
       {close ? (
         <Actions label={action} close={close} busy={busy} error={error} />
       ) : (
         <>
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{tr(error)}</p>}
           <button className="primary" disabled={busy}>
-            {busy ? "处理中…" : action}
+            {busy ? tr("处理中…") : action}
           </button>
           {change && (
             <button type="button" onClick={logout}>
-              退出登录
+              {tr("退出登录")}
             </button>
           )}
         </>
@@ -195,7 +225,7 @@ export function Gate({ children }: { children: ReactNode }) {
   }, [refetch]);
   if (!data)
     return (
-      <main className="status">{error?.message || "正在进入制片台…"}</main>
+      <main className="status">{error?.message || tr("正在进入制片台…")}</main>
     );
   if (data.user && !data.user.temporary)
     return (
@@ -247,25 +277,30 @@ export function Gate({ children }: { children: ReactNode }) {
               strokeWidth="2"
             />
           </svg>
+          <LanguageButton />
           <div>
-            <small>DRAMA STUDIO</small>
-            <h1>短剧制片台</h1>
+            <small>
+              {isEnglish() ? "PRODUCTION WORKSPACE" : "DRAMA STUDIO"}
+            </small>
+            <h1>{tr("短剧制片台")}</h1>
           </div>
         </div>
         <div className="entryBody">
           <h2>
             {data.setup
-              ? "设置首位管理员"
+              ? tr("设置首位管理员")
               : data.user
-                ? "更新临时密码"
-                : "欢迎回来"}
+                ? tr("更新临时密码")
+                : tr("欢迎回来")}
           </h2>
           <p className="sub">
             {data.setup
-              ? "完成设置后即可新建项目、添加分集和上传镜头。已有项目会保留。"
+              ? tr(
+                  "完成设置后即可新建项目、添加分集和上传镜头。已有项目会保留。",
+                )
               : data.user
-                ? "首次登录，请先设置自己的密码。"
-                : "使用制片团队分配的账号登录。"}
+                ? tr("首次登录，请先设置自己的密码。")
+                : tr("使用制片团队分配的账号登录。")}
           </p>
           <Credentials
             key={mode}
@@ -309,9 +344,10 @@ export function UserMenu({ project }: { project?: string }) {
     });
   return (
     <nav className="userMenu">
+      <LanguageButton />
       {admin && (
         <a href={(project ? homeUrl(project) : "/?") + "&view=team"}>
-          团队权限
+          {tr("团队权限")}
         </a>
       )}
       <button
@@ -321,25 +357,27 @@ export function UserMenu({ project }: { project?: string }) {
           refetch();
         }}
       >
-        消息 {unread > 0 && <b>{unread >= 100 ? "99+" : unread}</b>}
+        {tr("消息")} {unread > 0 && <b>{unread >= 100 ? "99+" : unread}</b>}
       </button>
       <button className="identity" onClick={() => show("我的账号")}>
         {user.name}
       </button>
       {panel && (
-        <Modal title={panel} close={close} busy={save.busy}>
+        <Modal title={tr(panel)} close={close} busy={save.busy}>
           {panel === "消息中心" ? (
             <div className="teamBody">
               <div className="row">
-                <small>{unread} 条未读 · 最近 100 条</small>
+                <small>
+                  {unread} {tr("条未读 · 最近 100 条")}
+                </small>
                 <button disabled={!unread || save.busy} onClick={() => seen()}>
-                  全部已读
+                  {tr("全部已读")}
                 </button>
               </div>
               {(save.error || error) && (
                 <p role="alert">{save.error || error?.message}</p>
               )}
-              {!data.length && <p className="empty">暂无消息</p>}
+              {!data.length && <p className="empty">{tr("暂无消息")}</p>}
               {data.map((n) => (
                 <button
                   key={n.id}
@@ -348,9 +386,9 @@ export function UserMenu({ project }: { project?: string }) {
                   className={"noticeItem" + (!n.seen ? " fresh" : "")}
                 >
                   <small>
-                    {n.project}　{new Date(n.created).toLocaleString("zh-CN")}
+                    {n.project}　{new Date(n.created).toLocaleString(locale())}
                   </small>
-                  {n.body}
+                  {notification(n.body, n.url)}
                 </button>
               ))}
             </div>
@@ -362,8 +400,10 @@ export function UserMenu({ project }: { project?: string }) {
                 {user.name}　@{user.username}
               </p>
               <nav>
-                <button onClick={() => show("修改密码")}>修改密码</button>
-                <button onClick={logout}>退出登录</button>
+                <button onClick={() => show("修改密码")}>
+                  {tr("修改密码")}
+                </button>
+                <button onClick={logout}>{tr("退出登录")}</button>
               </nav>
             </div>
           )}
@@ -391,11 +431,11 @@ export function Team({ initial }: { initial: string | null }) {
   if (!admin)
     return (
       <main className="status">
-        <a href="/">返回项目空间</a> · 需要管理员权限
+        <a href="/">{tr("返回项目空间")}</a> {tr("· 需要管理员权限")}
       </main>
     );
   if (!data)
-    return <main className="status">{error?.message || "载入团队…"}</main>;
+    return <main className="status">{error?.message || tr("载入团队…")}</main>;
   const project = data.projects.find((p) => p.id === pid) ?? data.projects[0];
   const close = () => open(undefined);
   const change = (id: string, body: object) =>
@@ -407,22 +447,25 @@ export function Team({ initial }: { initial: string | null }) {
   return (
     <>
       <header>
-        <h1>团队与权限</h1>
+        <h1>{tr("团队与权限")}</h1>
         <nav>
-          <a href={project ? homeUrl(project.id) : "/"}>← 项目空间</a>
+          <a href={project ? homeUrl(project.id) : "/"}>{tr("← 项目空间")}</a>
           <UserMenu project={project?.id} />
         </nav>
       </header>
       <main className="teamPage">
         <div className="teamHeading row">
           <h2>
-            成员账号 <small>{data.members.length} 人</small>
+            {tr("成员账号")}{" "}
+            <small>
+              {data.members.length} {tr("人")}
+            </small>
           </h2>
           {project && (
             <label>
-              项目　
+              {tr("项目")}　
               <select
-                aria-label="选择项目"
+                aria-label={tr("选择项目")}
                 value={project.id}
                 onChange={(e) => set(e.target.value)}
               >
@@ -435,7 +478,7 @@ export function Team({ initial }: { initial: string | null }) {
             </label>
           )}
           <button className="primary" onClick={() => open("accounts")}>
-            ＋ 新增成员
+            {tr("＋ 新增成员")}
           </button>
         </div>
         <div className="roleNotes">
@@ -445,11 +488,13 @@ export function Team({ initial }: { initial: string | null }) {
             "审核 · 记录意见、退回或通过",
             "只读 · 查看项目和素材",
           ].map((x) => (
-            <span key={x}>{x}</span>
+            <span key={x}>{tr(x)}</span>
           ))}
         </div>
         <p className="sub">
-          账号在工作室内通用，角色只对所选项目生效。新成员需要分配项目角色。停用账号会结束该成员的全部会话。
+          {tr(
+            "账号在工作室内通用，角色只对所选项目生效。新成员需要分配项目角色。停用账号会结束该成员的全部会话。",
+          )}
         </p>
         {save.error && <p role="alert">{save.error}</p>}
         {data.members.map((m) => (
@@ -463,15 +508,19 @@ export function Team({ initial }: { initial: string | null }) {
               <small>@{m.username}</small>
             </div>
             <span className="sub">
-              {!m.enabled ? "已停用" : m.temporary ? "待改密" : "已启用"}
+              {!m.enabled
+                ? tr("已停用")
+                : m.temporary
+                  ? tr("待改密")
+                  : tr("已启用")}
             </span>
             {m.role === "管理员" ? (
-              <span className="label">管理员 · 全部项目</span>
+              <span className="label">{tr("管理员 · 全部项目")}</span>
             ) : (
               <>
                 {project && (
                   <select
-                    aria-label={m.username + " 项目角色"}
+                    aria-label={m.username + " " + tr("项目角色")}
                     disabled={save.busy}
                     value={m.roles[project.id] || ""}
                     onChange={(e) => {
@@ -486,24 +535,33 @@ export function Team({ initial }: { initial: string | null }) {
                       });
                     }}
                   >
-                    <option value="">无访问权限</option>
+                    <option value="">{tr("无访问权限")}</option>
                     {roles.map((r) => (
-                      <option key={r}>{r}</option>
+                      <option key={r} value={r}>
+                        {tr(r)}
+                      </option>
                     ))}
                   </select>
                 )}
                 <nav>
                   <button className="plain" onClick={() => open(m)}>
-                    重置密码
+                    {tr("重置密码")}
                   </button>
                   <button
                     disabled={save.busy}
                     onClick={() => {
-                      if (!m.enabled || confirm("停用 " + m.name + " 的账号？"))
+                      if (
+                        !m.enabled ||
+                        confirm(
+                          isEnglish()
+                            ? "Disable the account for " + m.name + "?"
+                            : tr("停用") + " " + m.name + " " + tr("的账号？"),
+                        )
+                      )
                         change(m.id, { enabled: !m.enabled });
                     }}
                   >
-                    {m.enabled ? "停用" : "启用"}
+                    {m.enabled ? tr("停用") : tr("启用")}
                   </button>
                 </nav>
               </>
@@ -512,7 +570,11 @@ export function Team({ initial }: { initial: string | null }) {
         ))}
         {mode && (
           <Modal
-            title={mode === "accounts" ? "新增成员" : "重置密码 · " + mode.name}
+            title={
+              mode === "accounts"
+                ? tr("新增成员")
+                : tr("重置密码 ·") + " " + mode.name
+            }
             busy={save.busy}
             close={close}
           >

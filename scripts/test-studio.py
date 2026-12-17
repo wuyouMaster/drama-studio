@@ -140,7 +140,7 @@ with TemporaryDirectory(dir=root / ".local") as working:
                 env=env,
                 check=True,
             )
-            files = ["tests/studio.test.mjs", "tests/team.test.mjs"]
+            files = ["tests/studio.test.mjs", "tests/team.test.mjs", "tests/language.test.mjs"]
             if (Path(env["V10_ROOT"]) / "制作/锁定数据.json").is_file():
                 files += ["tests/review.test.mjs", "tests/visual.test.mjs"]
             else:

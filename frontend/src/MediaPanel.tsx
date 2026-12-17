@@ -1,3 +1,4 @@
+import { tr, isEnglish, locale } from "./i18n";
 import { VideoPlayer } from "./VideoPlayer";
 import { useState } from "react";
 import {
@@ -74,7 +75,12 @@ export function MediaPanel({
       ? ".mp4,.webm"
       : ".mp3,.wav,.m4a,.ogg";
   return (
-    <Modal title={"素材版本 · " + shot.镜号} close={exit} busy={busy} wide>
+    <Modal
+      title={tr("素材版本 ·") + " " + shot.镜号}
+      close={exit}
+      busy={busy}
+      wide
+    >
       <section className="mediaPanel">
         <div className="tabs">
           {(Object.keys(names) as Slot[]).map((k) => (
@@ -87,7 +93,7 @@ export function MediaPanel({
                 pick(undefined);
               }}
             >
-              {names[k]} · {all.filter((v) => v.slot === k).length}
+              {tr(names[k])} · {all.filter((v) => v.slot === k).length}
             </button>
           ))}
         </div>
@@ -102,9 +108,10 @@ export function MediaPanel({
                 v && (
                   <figure key={v.id}>
                     <figcaption>
-                      {v.active ? "当前采用" : "候选对比"} · V{v.number}　
+                      {v.active ? tr("当前采用") : tr("候选对比")} · V{v.number}
+                      　
                       <a href={assetUrl(v.asset)} download={v.name}>
-                        下载
+                        {tr("下载")}
                       </a>
                     </figcaption>
                     <Preview item={v} />
@@ -123,33 +130,39 @@ export function MediaPanel({
             <button type="button" className="plain" onClick={() => pick(v.id)}>
               <span className="mono">V{v.number}</span>　{v.name}
               <small>
-                {new Date(v.created).toLocaleString("zh-CN")}　{v.note}
+                {new Date(v.created).toLocaleString(locale())}　{v.note}
               </small>
             </button>
             {v.active ? (
-              <span className="label">已采用</span>
+              <span className="label">{tr("已采用")}</span>
             ) : (
               <button onClick={() => pick(v.id)} disabled={busy}>
-                {selected === v ? "预览中" : "对比"}
+                {selected === v ? tr("预览中") : tr("对比")}
               </button>
             )}
             {slot === "video" && (
               <a href={reviewUrl(board.project!, shot.id, v.id)}>
-                {v.review} ↗
+                {tr(v.review ?? "")} ↗
               </a>
             )}
             {(slot !== "video" || v.review === "已通过" || v.active) && (
               <button disabled={busy} onClick={() => adopt(v)}>
-                {v.active ? "取消采用" : "采用"}
+                {v.active ? tr("取消采用") : tr("采用")}
               </button>
             )}
           </div>
         ))}
-        {!versions.length && <p className="empty">还没有{names[slot]}版本</p>}
+        {!versions.length && (
+          <p className="empty">
+            {tr("还没有")}
+            {tr(names[slot])}
+            {tr("版本")}
+          </p>
+        )}
         {slot === "video" &&
         versions.some((v) => v.review === "待返工" || v.review === "返工中") ? (
           <p className="notice">
-            此镜有未完成的返工，请点击上方返工版本进入审核页重交。
+            {tr("此镜有未完成的返工，请点击上方返工版本进入审核页重交。")}
           </p>
         ) : (
           <form
@@ -171,28 +184,30 @@ export function MediaPanel({
             }}
           >
             <label>
-              添加{names[slot]}版本
+              {tr("添加")}
+              {tr(names[slot])}
+              {isEnglish() ? " version" : "版本"}
               <input type="file" name="file" required accept={formats} />
             </label>
             <label>
-              版本备注
+              {tr("版本备注")}
               <input
                 name="note"
                 maxLength={500}
-                placeholder="模型、修改点或拍摄说明"
+                placeholder={tr("模型、修改点或拍摄说明")}
               />
             </label>
             <button className="primary" disabled={busy}>
-              {busy ? "处理中…" : "上传新版本"}
+              {busy ? tr("处理中…") : tr("上传新版本")}
             </button>
           </form>
         )}
         <small>
-          {formats.replaceAll(",", " / ")} · 最大{" "}
+          {formats.replaceAll(",", " / ")} {tr("· 最大")}{" "}
           {image ? 32 : slot === "video" ? 1024 : 64} MB。
           {slot === "video"
-            ? "视频先送审，审核通过后可采用。"
-            : "首版自动采用，后续版本可对比后手动采用。"}
+            ? tr("视频先送审，审核通过后可采用。")
+            : tr("首版自动采用，后续版本可对比后手动采用。")}
         </small>
         {error && <p role="alert">{error}</p>}
       </section>

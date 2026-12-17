@@ -4,7 +4,7 @@
 
 Drama Studio is a self-hosted workspace for short-form video series. Organize storyboards, references and video takes by episode and shot. Leave timecoded notes, track revisions and choose the final take. AI tools can deliver media through OpenAPI or MCP for your team to review.
 
-The application interface is in Simplified Chinese. This guide includes the Chinese labels for key controls.
+The interface starts in Simplified Chinese. Select **EN** on the sign-in page or in the workspace header to use English. Select **中文** to switch back. Your browser remembers the choice and applies it to other tabs on the same site. Titles, dialogue, prompts and review notes stay in their original language.
 
 ## Contents
 
@@ -53,7 +53,7 @@ The script reuses an existing service when available. Close the terminal or pres
 
 On first launch, set an administrator name, username and password of at least 10 characters on the host machine. Docker also requires the setup code. Save these credentials before opening access to your team. There is no preset password, public registration or email recovery.
 
-An administrator can open **Team permissions → Add member** (团队权限 → 新增成员), set a temporary password and assign a role per project. New accounts start without project access. Members must change their password on first login and after a reset. Sessions last 12 hours and are shared across tabs in the same browser profile. Disabling an account or resetting its password invalidates existing sessions.
+An administrator can open **Team → Add member** (团队权限 → 新增成员), set a temporary password and assign a role per project. New accounts start without project access. Members must change their password on first login and after a reset. Sessions last 12 hours and are shared across tabs in the same browser profile. Disabling an account or resetting its password invalidates existing sessions.
 
 | Role | Permissions |
 | --- | --- |
@@ -69,10 +69,10 @@ A member can have different roles in different projects. All members can read th
 
 ## Projects and uploads
 
-1. **Create a project.** As an administrator, select ＋ 新建项目. Enter a first episode title to open the upload screen immediately. You can also create episodes later under 分集管理 → 新建分集. Episode numbers stay reserved after archiving.
-2. **Add a shot.** Choose 上传镜头 → 新建镜头 beside an episode. Enter the scene and shot codes, then select or drop a start frame, end frame, video or audio file. Submit files separately or together. A failed submission leaves no partial shot. To start with a script, choose 新增分镜.
-3. **Add a version.** From a shot, 上传镜头 defaults to adding a version and keeps previous files. Submit revisions for an open request through 回片审核.
-4. **Create shots in bulk.** 批量建镜 creates one shot per video in selection order. Review the suggested unique codes and durations. The app estimates duration at 24 fps and defaults to 96 frames if it cannot read a valid duration. If a file fails, remove it and continue. Completed shots remain saved.
+1. **Create a project.** As an administrator, select **New project**. Enter a first episode title to open the upload screen immediately. You can also create episodes later under **Episodes** → **New episode**. Episode numbers stay reserved after archiving.
+2. **Add a shot.** Choose **Upload shots** → **New shot** beside an episode. Enter the scene and shot codes, then select or drop a start frame, end frame, video or audio file. Submit files separately or together. A failed submission leaves no partial shot. To start with a script, choose **Add shot**.
+3. **Add a version.** From a shot, **Upload shots** defaults to adding a version and keeps previous files. Submit revisions for an open request through **Video review**.
+4. **Create shots in bulk.** **Batch upload** creates one shot per video in selection order. Review the suggested unique codes and durations. The app estimates duration at 24 fps and defaults to 96 frames if it cannot read a valid duration. If a file fails, remove it and continue. Completed shots remain saved.
 
 | Media | Supported formats | Limit per file |
 | --- | --- | --- |
@@ -82,10 +82,10 @@ A member can have different roles in different projects. All members can read th
 
 ## Storyboards and versions
 
-- **Edit shots.** Open 进入分镜. You can create a scene while adding a shot. Scene and shot codes accept Latin letters, digits, underscores and hyphens. New shots go at the end of a scene. Reorder them within the scene or restore removed shots from 已移出.
+- **Edit shots.** Open **Storyboard**. You can create a scene while adding a shot. Scene and shot codes accept Latin letters, digits, underscores and hyphens. New shots go at the end of a scene. Reorder them within the scene or restore removed shots from **Removed**.
 - **Adjust timing.** Each episode starts at frame zero on a 24 fps timeline. Editing duration or order recalculates in and out points. Changes to dialogue, speakers, timing or sync offsets flag the dialogue for retiming. Changing the design or frames hides outdated trial workflows. Update subtitles, recordings and generated media separately.
-- **Compare versions.** Open 素材版本 to compare, download and select files by type. The first start frame, end frame and audio file become active automatically. Video requires approval. Project totals exclude removed shots. On a revision conflict, keep your edits and check the latest changes before resubmitting.
-- **Review the original.** [Importing a V10 delivery](#data-and-imports) creates editable episodes by chapter and retains the original board and documents as read-only references. Select 编辑工作稿 to open the corresponding draft. Add `original=1` to the original board’s query string for a review-only layout.
+- **Compare versions.** Open **Versions** to compare, download and select files by type. The first start frame, end frame and audio file become active automatically. Video requires approval. Project totals exclude removed shots. On a revision conflict, keep your edits and check the latest changes before resubmitting.
+- **Review the original.** [Importing a V10 delivery](#data-and-imports) creates editable episodes by chapter and retains the original board and documents as read-only references. Select **Edit draft** to open the corresponding draft. Add `original=1` to the original board’s query string for a review-only layout.
 
 Use **← / →** to step through shots and **Space** to play or pause the storyboard. Playback highlights the start and end frames in sequence for each shot’s duration. Start video and audio manually. Search by shot code, character, dialogue, scene or description. Changing scenes clears the search and filters. Click a thumbnail to open its original. Blocking references count as missing artwork, and reused images count once.
 
@@ -95,23 +95,23 @@ Administrators, producers and creators can build a library of characters, locati
 
 | Goal | How to do it |
 | --- | --- |
-| Give one asset several references | Choose 新增资产, enter a name, description and continuity notes, then select or drop images under 上传参考图. You can add images later. Adding more images preserves the current cover. |
-| Create one asset per image | Use 批量建档. Edit the suggested names, types and codes before submitting. Each batch supports up to 50 images and 256 MiB total. A validation error prevents the entire batch from being saved. |
-| Link one asset to many shots | Choose 关联分镜 in the asset details. Filter by episode, scene, code or description. Select all applies only to the current results. |
-| Link several assets to a shot | Open 关联资产 in the draft, choose or create records, then click 保存关联. Links survive shot renaming and asset archiving and restoration. |
+| Give one asset several references | Choose **Add asset**, enter a name, description and continuity notes, then select or drop images under **Upload references**. You can add images later. Adding more images preserves the current cover. |
+| Create one asset per image | Use **Batch create**. Edit the suggested names, types and codes before submitting. Each batch supports up to 50 images and 256 MiB total. A validation error prevents the entire batch from being saved. |
+| Link one asset to many shots | Choose **Link shots** in the asset details. Filter by episode, scene, code or description. Select all applies only to the current results. |
+| Link several assets to a shot | Open **Linked assets** in the draft, choose or create records, then click **Save links**. Links survive shot renaming and asset archiving and restoration. |
 
-Leave the code blank to generate a unique project code starting with `P`, `L` or `D`. Custom codes accept Latin letters, digits, underscores and hyphens. V10 imports flag inferred props as 待核. Confirm or remove these links in the draft. Manual decisions survive restarts.
+Leave the code blank to generate a unique project code starting with `P`, `L` or `D`. Custom codes accept Latin letters, digits, underscores and hyphens. V10 imports flag inferred props as **Unverified**. Confirm or remove these links in the draft. Manual decisions survive restarts.
 
 ## Video review and revisions
 
 1. Open **Video review** (回片审核) and choose an episode and shot. New takes await review while the selected version stays active. The queue counts submissions by version and missing submissions by shot.
-2. Compare the take with the storyboard and references. Select 标记当前时间, choose a category, write a note and click 添加意见. Notes show the signed-in author. Click a timestamp to jump to that point in the take.
-3. **Approve** (通过) keeps a take as a candidate. **Approve and select** (通过并采用) makes it active. **Request revision** (退回返工) requires a reason and lets you set an owner and priority. Returning the active take clears its selection.
-4. In 返工管理, start, reassign or withdraw a revision request. Upload the replacement to the original task with a description of the changes. The previous version keeps its notes. Review the replacement using 与旧版对比 and 查看原意见.
+2. Compare the take with the storyboard and references. Select **Mark current time**, choose a category, write a note and click **Add note**. Notes show the signed-in author. Click a timestamp to jump to that point in the take.
+3. **Approve** (通过) keeps a take as a candidate. **Approve & select** (通过并采用) makes it active. **Request rework** (退回返工) requires a reason and lets you set an owner and priority. Returning the active take clears its selection.
+4. In **Rework**, start, reassign or withdraw a revision request. Upload the replacement to the original task with a description of the changes. The previous version keeps its notes. Review the replacement using **Compare versions** and **Original notes**.
 
 ## Tasks and progress
 
-Open 进度看板 to assign work for a project, episode or shot. Set the stage, owner, priority, due date and requirements. Starting from a shot preselects it.
+Open **Task board** to assign work for a project, episode or shot. Set the stage, owner, priority, due date and requirements. Starting from a shot preselects it.
 
 - Assignees start work and submit delivery notes for acceptance. Producers can accept, return, cancel or reopen tasks. Requesting a video revision creates a task automatically. It moves to acceptance on resubmission and closes on approval.
 - The board refreshes every 20 seconds. Progress is the number of completed tasks divided by all non-cancelled tasks, including revisions. Filter by assignee, overdue status, episode or stage. Due dates follow the browser’s local date.
@@ -135,11 +135,11 @@ Newly transcoded videos default to automatic quality using [hls.js](https://gith
 
 Project permissions protect the master and variant playlists. Automatic and manual playback share fragmented MP4 files. HTTP Range requests retrieve the initialization segment and media segments of roughly two seconds. Bitrates use measured sizes and durations. The proxy, OSS and CDN must support byte ranges.
 
-For older videos, choose 生成 HLS in the transcoding queue. Existing renditions stay available until the new ones are saved. See the [HLS verification steps](deploy/oss-cdn.md#hls-自适应播放验收).
+For older videos, choose **Generate HLS** in the transcoding queue. Existing renditions stay available until the new ones are saved. See the [HLS verification steps](deploy/oss-cdn.md#hls-自适应播放验收).
 
 ## Media management
 
-Open 媒体管理 from a project or the review screen. Media operations stay within the selected project and preserve review notes, active versions and episode revisions.
+Open **Media** from a project or the review screen. Media operations stay within the selected project and preserve review notes, active versions and episode revisions.
 
 | Feature | Behavior |
 | --- | --- |
@@ -151,7 +151,7 @@ Totals exclude the database, MCP exchange folders, unregistered files, OSS versi
 
 ## Storage and CDN
 
-Local disk is the default. In 存储与加速, administrators can select a private Alibaba Cloud OSS bucket and enable direct uploads and CDN downloads independently. Changes apply to new uploads across the site. Existing media still uses its original location.
+Local disk is the default. In **Storage & CDN**, administrators can select a private Alibaba Cloud OSS bucket and enable direct uploads and CDN downloads independently. Changes apply to new uploads across the site. Existing media still uses its original location.
 
 The server stores credentials entered through the web interface in a plain-text settings file. For production, use `OSS_ACCESS_KEY_ID`, `OSS_ACCESS_KEY_SECRET` and `STUDIO_CDN_KEY`. Configure CORS and temporary object expiration before enabling direct uploads. Follow the [OSS and CDN guide](deploy/oss-cdn.md) to test uploads, private downloads and seeking.
 
@@ -196,7 +196,7 @@ Read-only keys expose eight tools. Delivery keys expose all thirteen. MCP `reque
 
 ### Codex example
 
-In AI 接入, choose 复制 Codex 配置. Add the snippet to your client configuration and make `STUDIO_TOKEN` available to the client process. This example uses Docker’s default port.
+In **AI integration**, choose **Copy Codex config**. Add the snippet to your client configuration and make `STUDIO_TOKEN` available to the client process. This example uses Docker’s default port.
 
 ```toml
 [mcp_servers.drama_studio]

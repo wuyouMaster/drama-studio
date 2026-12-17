@@ -1,3 +1,4 @@
+import { tr, quantity } from "./i18n";
 import { useEffect, useState } from "react";
 import { type Kind, type Resource, write } from "./api";
 import { Actions, Modal, useSave } from "./ui";
@@ -41,15 +42,15 @@ export function ResourceForm({
   const [warning, warn] = useState("");
   const url = "/projects/" + project + "/resources";
   const title = batch
-    ? "批量建档"
+    ? tr("批量建档")
     : photosOnly
-      ? "上传参考图 · " + item!.name
+      ? tr("上传参考图 ·") + " " + item!.name
       : item
-        ? "编辑资产"
-        : "新增资产";
+        ? tr("编辑资产")
+        : tr("新增资产");
   const chosen = cover ?? (!item?.cover ? entries[0]?.file : null);
   const cancel = () => {
-    if (!entries.length || confirm("放弃本次选择的参考图？")) close();
+    if (!entries.length || confirm(tr("放弃本次选择的参考图？"))) close();
   };
   function add(files: File[]) {
     if (!files.length) return;
@@ -60,7 +61,7 @@ export function ResourceForm({
         !/[.](png|jpe?g|webp)$/i.test(f.name),
     );
     if (invalid) {
-      warn(invalid.name + " 格式或大小不符合要求，请重新选择。");
+      warn(invalid.name + " " + tr("格式或大小不符合要求，请重新选择。"));
       return;
     }
     const all = [
@@ -76,7 +77,7 @@ export function ResourceForm({
       all.length > 50 ||
       all.reduce((sum, x) => sum + x.file.size, 0) > 256 * 1024 ** 2
     ) {
-      warn("一次最多 50 张，共计不超过 256 MB。请分批添加。");
+      warn(tr("一次最多 50 张，共计不超过 256 MB。请分批添加。"));
       return;
     }
     warn("");
@@ -95,7 +96,7 @@ export function ResourceForm({
           warn("");
           run(async () => {
             if ((photosOnly || batch) && !entries.length)
-              throw Error("请先选择参考图。");
+              throw Error(tr("请先选择参考图。"));
             const body = new FormData();
             const data = batch
               ? entries.map((x) => ({
@@ -135,7 +136,7 @@ export function ResourceForm({
           {batch ? (
             <div className="batchHeader">
               <label>
-                默认类型
+                {tr("默认类型")}
                 <select
                   value={type}
                   onChange={(e) => {
@@ -145,15 +146,19 @@ export function ResourceForm({
                   }}
                 >
                   {kinds.map((k) => (
-                    <option key={k}>{k}</option>
+                    <option key={k} value={k}>
+                      {tr(k)}
+                    </option>
                   ))}
                 </select>
               </label>
               <p>
-                每张图创建一项资产，名称和类型可逐项调整。
+                {tr("每张图创建一项资产，名称和类型可逐项调整。")}
                 <br />
                 <small>
-                  同一人物、场景或道具的多张图，请用「新增资产」或「上传参考图」。
+                  {tr(
+                    "同一人物、场景或道具的多张图，请用「新增资产」或「上传参考图」。",
+                  )}
                 </small>
               </p>
             </div>
@@ -162,45 +167,47 @@ export function ResourceForm({
               <>
                 <div className="resourceBasics">
                   <label>
-                    类型
+                    {tr("类型")}
                     <select
                       name="kind"
                       value={type}
                       onChange={(e) => changeKind(e.target.value as Kind)}
                     >
                       {kinds.map((k) => (
-                        <option key={k}>{k}</option>
+                        <option key={k} value={k}>
+                          {tr(k)}
+                        </option>
                       ))}
                     </select>
                   </label>
                   <label>
-                    名称
+                    {tr("名称")}
                     <input
                       name="name"
                       maxLength={100}
                       required
                       defaultValue={item?.name}
-                      placeholder={placeholder[type]}
+                      placeholder={tr(placeholder[type])}
                     />
                   </label>
                   <label>
-                    资产编号
+                    {tr("资产编号")}
                     <input
                       name="code"
                       maxLength={32}
                       required={!!item}
                       defaultValue={item?.code}
-                      placeholder="留空自动编号"
+                      placeholder={tr("留空自动编号")}
                     />
                   </label>
                 </div>
                 <div className="resourceNotes">
                   <label>
                     {type === "人物"
-                      ? "人物设定与声音"
+                      ? tr("人物设定与声音")
                       : type === "场景"
-                        ? "空间、光线与气氛"
-                        : "外观、材质与用途"}
+                        ? tr("空间、光线与气氛")
+                        : tr("外观、材质与用途")}
                     <textarea
                       name="description"
                       rows={3}
@@ -209,7 +216,7 @@ export function ResourceForm({
                     />
                   </label>
                   <label>
-                    连戏要求
+                    {tr("连戏要求")}
                     <textarea
                       name="continuity"
                       rows={3}
@@ -223,12 +230,12 @@ export function ResourceForm({
           )}
           <div className="row">
             <h3>
-              {batch ? "批量选择图片" : "参考图"}{" "}
+              {batch ? tr("批量选择图片") : tr("参考图")}{" "}
               <small>
                 {entries.length
-                  ? "已选 " + entries.length + " 张"
+                  ? tr("已选") + " " + quantity(entries.length, "张")
                   : !batch && !photosOnly
-                    ? "可稍后添加"
+                    ? tr("可稍后添加")
                     : ""}
               </small>
             </h3>
@@ -242,7 +249,7 @@ export function ResourceForm({
                   warn("");
                 }}
               >
-                清空本次选择
+                {tr("清空本次选择")}
               </button>
             )}
           </div>
@@ -262,7 +269,7 @@ export function ResourceForm({
             <input
               multiple
               type="file"
-              aria-label="选择参考图"
+              aria-label={tr("选择参考图")}
               accept=".jpg,.jpeg,.webp,.png"
               onChange={(e) => {
                 add(Array.from(e.target.files ?? []));
@@ -270,18 +277,23 @@ export function ResourceForm({
               }}
             />
             <b>
-              ↑　{entries.length ? "继续添加参考图" : "点击选择或拖入多张图片"}
+              ↑　
+              {entries.length
+                ? tr("继续添加参考图")
+                : tr("点击选择或拖入多张图片")}
             </b>
             <small>
-              PNG、JPEG、WebP · 单张 ≤ 32 MB · 每次 ≤ 50 张，共计 ≤ 256 MB
+              {tr(
+                "PNG、JPEG、WebP · 单张 ≤ 32 MB · 每次 ≤ 50 张，共计 ≤ 256 MB",
+              )}
             </small>
           </label>
           {!batch && (
             <div className="row">
               <small>
                 {item?.cover
-                  ? "默认保留原封面，点击新图可改选。"
-                  : "多张图片归入同一资产，点击缩略图可选封面。"}
+                  ? tr("默认保留原封面，点击新图可改选。")
+                  : tr("多张图片归入同一资产，点击缩略图可选封面。")}
               </small>
               {item?.cover && chosen && (
                 <button
@@ -289,7 +301,7 @@ export function ResourceForm({
                   className="plain"
                   onClick={() => choose(null)}
                 >
-                  保留原封面
+                  {tr("保留原封面")}
                 </button>
               )}
             </div>
@@ -301,7 +313,7 @@ export function ResourceForm({
                   <>
                     <LocalPhoto file={file} />
                     <label>
-                      类型
+                      {tr("类型")}
                       <select
                         value={kind}
                         onChange={(e) =>
@@ -309,12 +321,14 @@ export function ResourceForm({
                         }
                       >
                         {kinds.map((k) => (
-                          <option key={k}>{k}</option>
+                          <option key={k} value={k}>
+                            {tr(k)}
+                          </option>
                         ))}
                       </select>
                     </label>
                     <label>
-                      名称
+                      {tr("名称")}
                       <input
                         value={name}
                         maxLength={100}
@@ -323,11 +337,11 @@ export function ResourceForm({
                       />
                     </label>
                     <label>
-                      编号
+                      {tr("编号")}
                       <input
                         maxLength={32}
                         value={code}
-                        placeholder="自动编号"
+                        placeholder={tr("自动编号")}
                         onChange={(e) => edit(i, { code: e.target.value })}
                       />
                     </label>
@@ -335,19 +349,19 @@ export function ResourceForm({
                 ) : (
                   <button
                     type="button"
-                    aria-label={"选择封面 " + file.name}
+                    aria-label={tr("选择封面") + " " + file.name}
                     aria-pressed={chosen === file}
                     onClick={() => choose(file)}
                   >
                     <LocalPhoto file={file} />
-                    {chosen === file && <b>封面</b>}
+                    {chosen === file && <b>{tr("封面")}</b>}
                     <small title={file.name}>{file.name}</small>
                   </button>
                 )}
                 <button
                   type="button"
                   className="removePending"
-                  aria-label={"移除 " + file.name}
+                  aria-label={tr("移除") + " " + file.name}
                   onClick={() => {
                     if (cover === file) choose(null);
                     set(entries.filter((_, j) => i !== j));
@@ -366,12 +380,12 @@ export function ResourceForm({
           close={cancel}
           label={
             batch
-              ? "创建 " + entries.length + " 项资产"
+              ? tr("创建") + " " + quantity(entries.length, "项资产")
               : photosOnly
-                ? "上传 " + entries.length + " 张参考图"
+                ? tr("上传") + " " + quantity(entries.length, "张参考图")
                 : item
-                  ? "保存修改"
-                  : "创建资产"
+                  ? tr("保存修改")
+                  : tr("创建资产")
           }
         />
       </form>

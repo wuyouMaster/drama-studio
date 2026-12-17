@@ -1,3 +1,4 @@
+import { tr, quantity, episodeLabel, isEnglish } from "./i18n";
 import { Storage } from "./Storage";
 import { Integrations } from "./Integrations";
 import { useAccess, UserMenu } from "./Identity";
@@ -25,7 +26,13 @@ function LibraryEditor({ panel, close }: { panel: Panel; close: () => void }) {
   const { project: p, episode: e } = panel;
   const isProject = panel.mode === "project";
   const item = isProject ? p : e;
-  const title = (item ? "编辑" : "新建") + (isProject ? "项目" : "分集");
+  const title = isProject
+    ? item
+      ? tr("编辑项目")
+      : tr("新建项目")
+    : item
+      ? tr("编辑分集")
+      : tr("新建分集");
   const { run, busy, error } = useSave();
   const url = isProject ? "/projects" : "/projects/" + p!.id + "/episodes";
   const path = (isProject ? "/projects/" : "/episodes/") + item?.id;
@@ -34,8 +41,8 @@ function LibraryEditor({ panel, close }: { panel: Panel; close: () => void }) {
       !item ||
       !window.confirm(
         item.archived
-          ? "恢复到制作列表？"
-          : "归档后可随时恢复，全部分镜和素材都会保留。",
+          ? tr("恢复到制作列表？")
+          : tr("归档后可随时恢复，全部分镜和素材都会保留。"),
       )
     )
       return;
@@ -81,7 +88,7 @@ function LibraryEditor({ panel, close }: { panel: Panel; close: () => void }) {
           {!isProject && (
             <>
               <label>
-                集号
+                {tr("集号")}
                 <input
                   name="number"
                   type="number"
@@ -95,27 +102,29 @@ function LibraryEditor({ panel, close }: { panel: Panel; close: () => void }) {
                 />
               </label>
               <label>
-                制作状态
+                {tr("制作状态")}
                 <select name="status" defaultValue={e?.status}>
                   {["分镜中", "制作中", "待审核", "已完成"].map((x) => (
-                    <option key={x}>{x}</option>
+                    <option key={x} value={x}>
+                      {tr(x)}
+                    </option>
                   ))}
                 </select>
               </label>
             </>
           )}
           <label className="full">
-            {isProject ? "项目名称" : "分集名称"}
+            {isProject ? tr("项目名称") : tr("分集名称")}
             <input
               required
               maxLength={100}
               name="title"
               defaultValue={item?.title}
-              placeholder={isProject ? "短剧片名" : "本集标题"}
+              placeholder={isProject ? tr("短剧片名") : tr("本集标题")}
             />
           </label>
           <label className="full">
-            {isProject ? "项目简介" : "本集梗概"}
+            {isProject ? tr("项目简介") : tr("本集梗概")}
             <textarea
               name={isProject ? "description" : "synopsis"}
               rows={4}
@@ -125,13 +134,13 @@ function LibraryEditor({ panel, close }: { panel: Panel; close: () => void }) {
           </label>
           {isProject && !item && (
             <label className="full">
-              第一集名称（选填）
+              {tr("第一集名称（选填）")}
               <input
                 name="first_episode"
                 maxLength={100}
-                placeholder="填写后同时创建第 1 集并打开上传镜头"
+                placeholder={tr("填写后同时创建第 1 集并打开上传镜头")}
               />
-              <small>留空可先建项目，稍后添加分集。</small>
+              <small>{tr("留空可先建项目，稍后添加分集。")}</small>
             </label>
           )}
         </section>
@@ -139,7 +148,7 @@ function LibraryEditor({ panel, close }: { panel: Panel; close: () => void }) {
           busy={busy}
           error={error}
           close={close}
-          label={item ? "保存" : title}
+          label={item ? tr("保存") : title}
         >
           {item && (
             <button
@@ -148,8 +157,9 @@ function LibraryEditor({ panel, close }: { panel: Panel; close: () => void }) {
               disabled={busy}
               onClick={archive}
             >
-              {item.archived ? "恢复" : "归档"}
-              {isProject ? "项目" : "分集"}
+              {item.archived ? tr("恢复") : tr("归档")}
+              {isEnglish() ? " " : ""}
+              {isProject ? tr("项目") : tr("分集")}
             </button>
           )}
         </Actions>
@@ -178,22 +188,28 @@ function EpisodeRow({
           {e.cover ? (
             <img src={assetUrl(e.cover)} alt="" />
           ) : (
-            <span>未出图</span>
+            <span>{tr("未出图")}</span>
           )}
           <time>{duration(e.frames)}</time>
         </div>
         <div>
           <div className="sub">
-            {`第 ${String(e.number).padStart(2, "0")} 集 · ${e.scenes} 场 · ${e.shots} 镜`}
+            {isEnglish()
+              ? [
+                  episodeLabel(String(e.number).padStart(2, "0")),
+                  quantity(e.scenes, "场"),
+                  quantity(e.shots, "镜"),
+                ].join(" · ")
+              : `第 ${String(e.number).padStart(2, "0")} 集 · ${e.scenes} 场 · ${e.shots} 镜`}
           </div>
           <h3>{e.title}</h3>
           {e.synopsis && <p className="sub">{e.synopsis}</p>}
         </div>
       </a>
-      <span className="phase">{e.archived ? "已归档" : e.status}</span>
+      <span className="phase">{e.archived ? tr("已归档") : tr(e.status)}</span>
       <div className="progress">
         <div className="row">
-          <span>双帧</span>
+          <span>{tr("双帧")}</span>
           <b>
             {e.pairs} / {e.shots}
           </b>
@@ -203,21 +219,30 @@ function EpisodeRow({
             style={{ width: (e.pairs / Math.max(1, e.shots)) * 100 + "%" }}
           />
         </div>
-        <small>已采用视频　{e.videos} 镜</small>
+        <small>
+          {tr("已采用视频")}　{quantity(e.videos, "镜")}
+        </small>
       </div>
       <div className="epActions">
         {manage && !archived && (
-          <button onClick={edit} aria-label={"编辑第" + e.number + "集"}>
-            {e.archived ? "恢复" : "编辑"}
+          <button
+            onClick={edit}
+            aria-label={
+              isEnglish()
+                ? "Edit episode " + e.number
+                : "编辑第" + e.number + "集"
+            }
+          >
+            {e.archived ? tr("恢复") : tr("编辑")}
           </button>
         )}
         {make && !archived && !e.archived && (
           <a className="uploadEntry" href={boardUrl(e.id) + "&upload=new"}>
-            上传镜头
+            {tr("上传镜头")}
           </a>
         )}
         <a href={boardUrl(e.id)}>
-          {archived || e.archived || !make ? "查看" : "进入分镜"} →
+          {archived || e.archived || !make ? tr("查看") : tr("进入分镜")} →
         </a>
       </div>
     </article>
@@ -249,10 +274,11 @@ export function Home() {
   if (error)
     return (
       <main className="status">
-        {error.message} <button onClick={() => refetch()}>重新加载</button>
+        {error.message}{" "}
+        <button onClick={() => refetch()}>{tr("重新加载")}</button>
       </main>
     );
-  if (!data) return <main className="status">正在载入项目…</main>;
+  if (!data) return <main className="status">{tr("正在载入项目…")}</main>;
   const current =
     data.find((p) => p.id === requested) ?? data.find((p) => !p.archived);
   const manage = admin || permissions[current?.id ?? ""] === "制片";
@@ -287,18 +313,18 @@ export function Home() {
             <rect x="2" y="3" width="24" height="22" rx="4" />
             <path d="M7 3v22M21 3v22M2 10h5m14 0h5M2 18h5m14 0h5M11 10l6 4-6 4z" />
           </svg>{" "}
-          短剧制片台
+          {tr("短剧制片台")}
         </h1>
         <nav>
           {admin && (
             <button className="plain" onClick={() => showStorage(true)}>
-              存储与加速
+              {tr("存储与加速")}
             </button>
           )}
           <UserMenu project={current?.id} />
           {admin && (
             <button className="primary" onClick={newProject}>
-              ＋ 新建项目
+              {tr("＋ 新建项目")}
             </button>
           )}
         </nav>
@@ -306,14 +332,14 @@ export function Home() {
       <div className="library">
         <section className="projects">
           <div className="row">
-            <h3>项目空间</h3>
+            <h3>{tr("项目空间")}</h3>
             <button className="plain" onClick={() => setArchive(!archived)}>
-              {archived ? "返回项目" : "归档项目"}
+              {archived ? tr("返回项目") : tr("归档项目")}
             </button>
           </div>
           <input
-            aria-label="搜索项目"
-            placeholder="搜索项目"
+            aria-label={tr("搜索项目")}
+            placeholder={tr("搜索项目")}
             value={q}
             onChange={(e) => search(e.target.value)}
           />
@@ -325,12 +351,18 @@ export function Home() {
                 className={p === current ? "active" : ""}
               >
                 <span>{p.title}</span>
-                <small>{p.episodes.filter((e) => !e.archived).length} 集</small>
+                <small>
+                  {quantity(p.episodes.filter((e) => !e.archived).length, "集")}
+                </small>
               </a>
             ))}
             {!items.length && (
               <small>
-                {q ? "未找到匹配项目" : archived ? "暂无归档项目" : "暂无项目"}
+                {q
+                  ? tr("未找到匹配项目")
+                  : archived
+                    ? tr("暂无归档项目")
+                    : tr("暂无项目")}
               </small>
             )}
           </div>
@@ -338,16 +370,16 @@ export function Home() {
         <main>
           {!current ? (
             <div className="empty">
-              <h2>项目空间</h2>
+              <h2>{tr("项目空间")}</h2>
               {admin ? (
                 <>
-                  <p>新建项目后，从第一集的第一个镜头开始。</p>
+                  <p>{tr("新建项目后，从第一集的第一个镜头开始。")}</p>
                   <button className="primary" onClick={newProject}>
-                    ＋ 新建项目
+                    {tr("＋ 新建项目")}
                   </button>
                 </>
               ) : (
-                <p>暂无可访问的项目，请联系管理员分配角色。</p>
+                <p>{tr("暂无可访问的项目，请联系管理员分配角色。")}</p>
               )}
             </div>
           ) : (
@@ -356,13 +388,15 @@ export function Home() {
                 {banner && <img src={assetUrl(banner)} alt="" />}
                 <div className="coverBody">
                   <div className="label">
-                    {current.archived ? "已归档" : "项目概览"}　 /　24 FPS
+                    {current.archived ? tr("已归档") : tr("项目概览")}　 /　24
+                    FPS
                   </div>
                   <h2>{current.title}</h2>
                   {current.description && <p>{current.description}</p>}
                   <div className="metrics">
-                    {episodes.length} 集　·　{sum("scenes")} 场　·　
-                    {sum("shots")} 镜　·　{duration(sum("frames"))}
+                    {quantity(episodes.length, "集")}　·　
+                    {quantity(sum("scenes"), "场")}　·　
+                    {quantity(sum("shots"), "镜")}　·　{duration(sum("frames"))}
                   </div>
                   <nav>
                     {manage && (
@@ -371,56 +405,62 @@ export function Home() {
                           open({ mode: "project", project: current })
                         }
                       >
-                        {current.archived ? "恢复项目" : "编辑项目"}
+                        {current.archived ? tr("恢复项目") : tr("编辑项目")}
                       </button>
                     )}
                     {make && (
                       <button onClick={() => setConnecting(true)}>
-                        AI 接入
+                        {tr("AI 接入")}
                       </button>
                     )}
-                    <a href={homeUrl(current.id) + "&view=media"}>媒体管理</a>
+                    <a href={homeUrl(current.id) + "&view=media"}>
+                      {tr("媒体管理")}
+                    </a>
                     {current.original && (
-                      <a href={boardUrl(current.original)}>V10 原版审片台 ↗</a>
+                      <a href={boardUrl(current.original)}>
+                        {tr("V10 原版审片台 ↗")}
+                      </a>
                     )}
                   </nav>
                 </div>
               </section>
               <nav className="productionNav">
                 <a href={homeUrl(current.id) + "&view=tasks"}>
-                  进度看板{" "}
+                  {tr("进度看板")}{" "}
                   <b>
-                    {current.finished} / {current.tasks} 完成
+                    {current.finished} / {current.tasks} {tr("完成")}
                   </b>
                 </a>
                 <a href={libraryUrl(current.id)}>
-                  资产库 <b>{current.resources}</b>
+                  {tr("资产库")} <b>{current.resources}</b>
                 </a>
                 <a href={reviewUrl(current.id)}>
-                  回片审核{" "}
+                  {tr("回片审核")}{" "}
                   <b>
                     {(current.reviews["待审核"] || 0) +
                       (current.reviews["待复审"] || 0)}{" "}
-                    待审
+                    {tr("待审")}
                   </b>
                 </a>
                 <a href={reviewUrl(current.id) + "&filter=rework"}>
-                  返工管理{" "}
+                  {tr("返工管理")}{" "}
                   <b>
                     {(current.reviews["待返工"] || 0) +
                       (current.reviews["返工中"] || 0)}{" "}
-                    待处理
+                    {tr("待处理")}
                   </b>
                 </a>
               </nav>
               <div className="row sectionHead">
-                <h2>分集管理</h2>
+                <h2>{tr("分集管理")}</h2>
                 {archivedCount > 0 && (
                   <button
                     className="plain"
                     onClick={() => setRemoved(!removed)}
                   >
-                    {removed ? "返回分集" : "已归档 (" + archivedCount + ")"}
+                    {removed
+                      ? tr("返回分集")
+                      : tr("已归档 (") + archivedCount + ")"}
                   </button>
                 )}
                 {manage && !current.archived && (
@@ -428,7 +468,7 @@ export function Home() {
                     className="primary"
                     onClick={() => open({ mode: "episode", project: current })}
                   >
-                    ＋ 新建分集
+                    {tr("＋ 新建分集")}
                   </button>
                 )}
               </div>
@@ -446,8 +486,10 @@ export function Home() {
               ))}
               {!visible.length && (
                 <div className="empty">
-                  还没有分集。
-                  {manage && !current.archived && "点击「新建分集」开始制作。"}
+                  {tr("还没有分集。")}
+                  {manage &&
+                    !current.archived &&
+                    tr("点击「新建分集」开始制作。")}
                 </div>
               )}
             </>

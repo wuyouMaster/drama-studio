@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import {
   useEffect,
   useRef,
@@ -152,20 +153,21 @@ export function VideoPlayer({
       <div className="playbackBar">
         <span>
           {failed
-            ? "浏览器无法播放，请切换清晰度或下载原片"
+            ? tr("浏览器无法播放，请切换清晰度或下载原片")
             : fallback
-              ? "播放出错，已切回原片"
+              ? tr("播放出错，已切回原片")
               : pending(info)
-                ? info.processing + " · 可先审原片"
+                ? tr(info.processing ?? "") + " " + tr("· 可先审原片")
                 : info.processing === "转码失败"
-                  ? "转码失败 · 原片已保留"
+                  ? tr("转码失败 · 原片已保留")
                   : info.processing === "已清理"
-                    ? "播放文件已清理 · 原片可用"
+                    ? tr("播放文件已清理 · 原片可用")
                     : info.processing === "已取消"
-                      ? "转码已取消 · 原片可用"
+                      ? tr("转码已取消 · 原片可用")
                       : source === "auto"
-                        ? "HLS 自适应" + (autoLabel ? " · " + autoLabel : "")
-                        : levels.length + " 档清晰度"}
+                        ? tr("HLS 自适应") +
+                          (autoLabel ? " · " + autoLabel : "")
+                        : levels.length + " " + tr("档清晰度")}
         </span>
         {info.processing === "转码失败" && info.can_retry && (
           <button
@@ -178,16 +180,16 @@ export function VideoPlayer({
               })
             }
           >
-            重新转码
+            {tr("重新转码")}
           </button>
         )}
         <select
-          aria-label="播放清晰度"
+          aria-label={tr("播放清晰度")}
           value={source}
           onChange={(e) => select(e.target.value)}
         >
-          {hasHls && <option value="auto">自动</option>}
-          <option value={item.asset}>原片</option>
+          {hasHls && <option value="auto">{tr("自动")}</option>}
+          <option value={item.asset}>{tr("原片")}</option>
           {[...levels].reverse().map((x) => (
             <option key={x.asset} value={x.asset}>
               {x.label}

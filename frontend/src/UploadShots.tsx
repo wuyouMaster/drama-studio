@@ -1,3 +1,4 @@
+import { tr, quantity, subtitle, isEnglish } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { Actions, Modal, useSave } from "./ui";
 import {
@@ -37,7 +38,8 @@ function Picker({
   multiple?: boolean;
   select: (files: File[]) => void;
 }) {
-  const [title, accept, size] = specs[slot];
+  const [label, accept, size] = specs[slot];
+  const title = tr(label);
   const [over, hover] = useState(false);
   const [url, preview] = useState("");
   useEffect(() => {
@@ -66,7 +68,7 @@ function Picker({
       >
         <input
           type="file"
-          aria-label={multiple ? "选择多个视频" : "选择" + title}
+          aria-label={multiple ? tr("选择多个视频") : tr("选择") + title}
           accept={accept}
           multiple={multiple}
           onChange={(e) => {
@@ -81,7 +83,11 @@ function Picker({
         )}
         <span>
           <b>
-            {multiple ? "拖入或选择多个视频" : file ? title : "选择" + title}
+            {multiple
+              ? tr("拖入或选择多个视频")
+              : file
+                ? title
+                : tr("选择") + title}
           </b>
           <small>
             {file
@@ -100,7 +106,7 @@ function Picker({
         <button
           type="button"
           className="clearFile"
-          aria-label={"移除" + title}
+          aria-label={tr("移除") + (isEnglish() ? " " : "") + title}
           onClick={() => select([])}
         >
           ×
@@ -148,7 +154,9 @@ export function UploadShots({
   const selected = board.rows.find((r) => r.id === uid);
   const [scene, setScene] = useState(shot?.场 ?? board.allScenes?.[0]?.k ?? "");
   const [newScene, create] = useState(board.allScenes?.length ? "" : "A");
-  const [title, setTitle] = useState(board.allScenes?.length ? "" : "第一场");
+  const [title, setTitle] = useState(
+    board.allScenes?.length ? "" : tr("第一场"),
+  );
   const prefix = scene || newScene;
   const used = new Set([
     ...board.rows.map((s) => s.镜号),
@@ -179,7 +187,7 @@ export function UploadShots({
   function cancel() {
     if (
       (pending.length || Object.keys(files).length) &&
-      !confirm("放弃未上传的文件选择？已经上传的镜头会保留。")
+      !confirm(tr("放弃未上传的文件选择？已经上传的镜头会保留。"))
     )
       return;
     if (done.length) go(done[0].code);
@@ -201,7 +209,7 @@ export function UploadShots({
   function attach(slot: Slot, items: File[]) {
     warn("");
     if (!batch && items.length > 1) {
-      warn("每个位置只能放一个文件。多个视频请用「批量建镜」。");
+      warn(tr("每个位置只能放一个文件。多个视频请用「批量建镜」。"));
       return;
     }
     const [label, extensions, limit] = specs[slot];
@@ -211,7 +219,7 @@ export function UploadShots({
         !f.size ||
         f.size > limit * 1048576
       ) {
-        warn(f.name + " 不符合" + label + "格式或大小限制。");
+        warn(f.name + " " + tr("不符合") + tr(label) + tr("格式或大小限制。"));
         return;
       }
     }
@@ -255,13 +263,13 @@ export function UploadShots({
   }
   async function submit() {
     if (reading > 0) return;
-    if (existing && !selected) throw Error("请选择已有镜头");
+    if (existing && !selected) throw Error(tr("请选择已有镜头"));
     if (existing && files.video && rework)
-      throw Error("本镜有返工任务，请从回片审核页重交视频。");
+      throw Error(tr("本镜有返工任务，请从回片审核页重交视频。"));
     if (!existing && (!validCode.test(prefix) || (!scene && !title.trim())))
-      throw Error("请填写有效的场号和场名。");
+      throw Error(tr("请填写有效的场号和场名。"));
     if (!existing && !scene && board.allScenes?.some((s) => s.k === newScene))
-      throw Error("这个场号已存在，请选择已有场次。");
+      throw Error(tr("这个场号已存在，请选择已有场次。"));
     const rows = batch
       ? pending.map((c) => ({
           code: c.code,
@@ -270,13 +278,15 @@ export function UploadShots({
         }))
       : [{ code: existing ? selected!.镜号 : nextCode, frames, assets: files }];
     if (!rows.length || !Object.keys(rows[0].assets).length)
-      throw Error("请先选择要上传的文件。");
+      throw Error(tr("请先选择要上传的文件。"));
     const reserved = new Set([...used, ...done.map((c) => c.code)]);
     for (const row of rows) {
       if (!validCode.test(row.code))
-        throw Error("镜号为 1 至 32 位字母、数字、下划线或短横线。");
+        throw Error(tr("镜号为 1 至 32 位字母、数字、下划线或短横线。"));
       if (!existing && reserved.has(row.code))
-        throw Error(row.code + " 镜号重复，请换一个镜号或选择「已有镜头」。");
+        throw Error(
+          row.code + " " + tr("镜号重复，请换一个镜号或选择「已有镜头」。"),
+        );
       reserved.add(row.code);
     }
     let rev = revision;
@@ -295,7 +305,7 @@ export function UploadShots({
           };
       form.append("metadata", JSON.stringify({ ...info, note }));
       for (const [k, f] of Object.entries(row.assets)) form.append(k, f);
-      show("上传 " + row.code + " · " + (i + 1) + " / " + rows.length);
+      show(tr("上传") + " " + row.code + " · " + (i + 1) + " / " + rows.length);
       try {
         const result = await write(
           "/episodes/" + board.id + "/uploads?revision=" + rev,
@@ -307,7 +317,7 @@ export function UploadShots({
         if (batch) modify(row.assets.video!, { done: true });
       } catch (e) {
         throw Error(
-          row.code + " · " + (e instanceof Error ? e.message : "上传失败"),
+          row.code + " · " + (e instanceof Error ? e.message : tr("上传失败")),
         );
       }
     }
@@ -316,7 +326,7 @@ export function UploadShots({
   return (
     <Modal
       wide
-      title={"上传镜头 · " + board.subtitle}
+      title={tr("上传镜头 ·") + " " + subtitle(board.subtitle)}
       close={cancel}
       busy={busy}
     >
@@ -343,13 +353,13 @@ export function UploadShots({
                   warn("");
                 }}
               >
-                {m}
+                {tr(m)}
               </button>
             ))}
           </div>
           {existing ? (
             <label>
-              上传到
+              {tr("上传到")}
               <select value={uid} onChange={(e) => pick(e.target.value)}>
                 {board.rows.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -362,7 +372,7 @@ export function UploadShots({
             <>
               <div className="uploadFields">
                 <label>
-                  所属场次
+                  {tr("所属场次")}
                   <select
                     disabled={!!done.length}
                     value={scene}
@@ -373,13 +383,13 @@ export function UploadShots({
                         {s.k} · {s.title}
                       </option>
                     ))}
-                    <option value="">＋ 新建场次</option>
+                    <option value="">{tr("＋ 新建场次")}</option>
                   </select>
                 </label>
                 {!scene && (
                   <>
                     <label>
-                      场号
+                      {tr("场号")}
                       <input
                         required
                         value={newScene}
@@ -389,7 +399,7 @@ export function UploadShots({
                       />
                     </label>
                     <label>
-                      场名
+                      {tr("场名")}
                       <input
                         required
                         value={title}
@@ -404,7 +414,7 @@ export function UploadShots({
               {!batch && (
                 <div className="uploadFields">
                   <label>
-                    镜号
+                    {tr("镜号")}
                     <input
                       name="code"
                       maxLength={32}
@@ -413,7 +423,7 @@ export function UploadShots({
                     />
                   </label>
                   <label>
-                    净帧 · {(frames / 24).toFixed(2)} 秒
+                    {tr("净帧 ·")} {(frames / 24).toFixed(2)} {tr("秒")}
                     <input
                       type="number"
                       name="frames"
@@ -428,12 +438,12 @@ export function UploadShots({
                     />
                   </label>
                   <label>
-                    画面描述
+                    {tr("画面描述")}
                     <input
                       value={description}
                       onChange={(e) => describe(e.target.value)}
                       maxLength={12000}
-                      placeholder="选填，可稍后编辑分镜"
+                      placeholder={tr("选填，可稍后编辑分镜")}
                     />
                   </label>
                 </div>
@@ -443,7 +453,9 @@ export function UploadShots({
           {batch ? (
             <>
               <p className="sub">
-                一个视频新建一镜，依次上传。可修改建议镜号和时长，已成功的镜头会保留。
+                {tr(
+                  "一个视频新建一镜，依次上传。可修改建议镜号和时长，已成功的镜头会保留。",
+                )}
               </p>
               <Picker
                 slot="video"
@@ -454,7 +466,7 @@ export function UploadShots({
                 <div className="clipLine" key={i}>
                   <span>{c.file.name}</span>
                   <label>
-                    镜号
+                    {tr("镜号")}
                     <input
                       maxLength={32}
                       value={c.code}
@@ -463,7 +475,7 @@ export function UploadShots({
                     />
                   </label>
                   <label>
-                    净帧
+                    {tr("净帧")}
                     <input
                       type="number"
                       required
@@ -477,7 +489,7 @@ export function UploadShots({
                     />
                   </label>
                   {c.done ? (
-                    <small>已上传</small>
+                    <small>{tr("已上传")}</small>
                   ) : (
                     <button
                       type="button"
@@ -485,7 +497,7 @@ export function UploadShots({
                         setClips((list) => list.filter((x) => x !== c))
                       }
                     >
-                      移除
+                      {tr("移除")}
                     </button>
                   )}
                 </div>
@@ -494,14 +506,14 @@ export function UploadShots({
           ) : (
             <>
               <p className="sub">
-                选择或拖入至少一个文件。
+                {tr("选择或拖入至少一个文件。")}
                 {existing
-                  ? "上传后保留历史版本。"
-                  : "各类素材都可单独上传，场次和镜头随文件一起保存。"}
+                  ? tr("上传后保留历史版本。")
+                  : tr("各类素材都可单独上传，场次和镜头随文件一起保存。")}
               </p>
               {rework && (
                 <a href={reviewUrl(board.project!, uid, "") + "&filter=rework"}>
-                  此镜有返工任务，前往回片审核重交视频 →
+                  {tr("此镜有返工任务，前往回片审核重交视频 →")}
                 </a>
               )}
               <div className="fileGrid">
@@ -517,19 +529,19 @@ export function UploadShots({
             </>
           )}
           <label>
-            版本备注
+            {tr("版本备注")}
             <input
               name="note"
               value={note}
               onChange={(e) => remark(e.target.value)}
               maxLength={500}
-              placeholder="选填，如拍摄日期、版本差异"
+              placeholder={tr("选填，如拍摄日期、版本差异")}
             />
           </label>
           <small>
-            视频上传后进入待审核。
+            {tr("视频上传后进入待审核。")}
             {!existing &&
-              "时长按 24 帧/秒换算，无法读取时默认 96 帧，可手动修改。"}
+              tr("时长按 24 帧/秒换算，无法读取时默认 96 帧，可手动修改。")}
           </small>
         </fieldset>
         <Actions
@@ -538,13 +550,15 @@ export function UploadShots({
           close={cancel}
           label={
             batch
-              ? "上传 " + pending.length + " 镜"
+              ? tr("上传") + " " + quantity(pending.length, "镜")
               : existing
-                ? "上传新版本"
-                : "创建并上传"
+                ? tr("上传新版本")
+                : tr("创建并上传")
           }
         >
-          {reading > 0 && <small role="status">正在读取视频时长…</small>}
+          {reading > 0 && (
+            <small role="status">{tr("正在读取视频时长…")}</small>
+          )}
           {busy && <small role="status">{progress}</small>}
         </Actions>
       </form>

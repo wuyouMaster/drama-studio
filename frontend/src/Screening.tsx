@@ -1,3 +1,4 @@
+import { tr, episodeLabel, isEnglish, locale } from "./i18n";
 import { VideoPlayer, pending } from "./VideoPlayer";
 import { useAccess, UserMenu, type Person } from "./Identity";
 import { useState, useRef, useEffect } from "react";
@@ -86,7 +87,7 @@ export function Screening({ project }: { project: string }) {
   const [version, setVersion] = useState(params.get("version"));
   if (!data)
     return (
-      <main className="status">{error?.message || "正在打开审片室…"}</main>
+      <main className="status">{error?.message || tr("正在打开审片室…")}</main>
     );
   const rows = data.shots.flatMap((s) =>
     (s.videos.length ? s.videos : [undefined]).map((v) => ({ s, v })),
@@ -107,6 +108,8 @@ export function Screening({ project }: { project: string }) {
           e.reviewer,
           e.category,
           e.priority,
+          tr(e.category),
+          tr(e.priority),
         ]) ?? []),
       ]
         .join(" ")
@@ -159,13 +162,13 @@ export function Screening({ project }: { project: string }) {
     <>
       <header>
         <h1>
-          {data.title} <span>回片审核与返工</span>
+          {data.title} <span>{tr("回片审核与返工")}</span>
         </h1>
         <nav>
-          <a href={homeUrl(project)}>← 分集管理</a>
-          <a href={libraryUrl(project)}>资产库</a>
-          <a href={homeUrl(project) + "&view=media"}>媒体管理</a>
-          <a href={homeUrl(project) + "&view=tasks"}>进度看板</a>
+          <a href={homeUrl(project)}>{tr("← 分集管理")}</a>
+          <a href={libraryUrl(project)}>{tr("资产库")}</a>
+          <a href={homeUrl(project) + "&view=media"}>{tr("媒体管理")}</a>
+          <a href={homeUrl(project) + "&view=tasks"}>{tr("进度看板")}</a>
           <UserMenu project={project} />
         </nav>
       </header>
@@ -184,7 +187,7 @@ export function Screening({ project }: { project: string }) {
               className={filter === k ? "on" : ""}
               onClick={() => setFilter(k)}
             >
-              {name} {matching.filter((x) => fits(x.v, k)).length}
+              {tr(name)} {matching.filter((x) => fits(x.v, k)).length}
             </button>
           ))}
         </div>
@@ -192,35 +195,37 @@ export function Screening({ project }: { project: string }) {
           <section className="queue">
             <div className="queueControls">
               <select
-                aria-label="分集"
+                aria-label={tr("分集")}
                 value={episode}
                 onChange={(e) => setEpisode(e.target.value)}
               >
-                <option value="">全部分集</option>
+                <option value="">{tr("全部分集")}</option>
                 {[...new Map(data.shots.map((s) => [s.board, s])).values()].map(
                   (s) => (
                     <option key={s.board} value={s.board}>
-                      第 {s.number} 集 · {s.title}
+                      {episodeLabel(s.number)} · {s.title}
                     </option>
                   ),
                 )}
               </select>
               <select
-                aria-label="审核状态"
+                aria-label={tr("审核状态")}
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
               >
-                <option value="all">全部状态</option>
-                <option value="rework">返工管理</option>
+                <option value="all">{tr("全部状态")}</option>
+                <option value="rework">{tr("返工管理")}</option>
                 {statuses.map((x) => (
-                  <option key={x}>{x}</option>
+                  <option key={x} value={x}>
+                    {tr(x)}
+                  </option>
                 ))}
               </select>
               <input
                 value={query}
                 onChange={(e) => search(e.target.value)}
-                aria-label="查回片"
-                placeholder="查镜号、资产、意见、负责人或优先级"
+                aria-label={tr("查回片")}
+                placeholder={tr("查镜号、资产、意见、负责人或优先级")}
               />
             </div>
             <div className="queueItems">
@@ -242,18 +247,23 @@ export function Screening({ project }: { project: string }) {
                     )}
                     <div className="row">
                       <b>
-                        {s.number} 集 · {s.code} {v && " / V" + v.number}
+                        {isEnglish()
+                          ? episodeLabel(s.number)
+                          : s.number + " 集"}{" "}
+                        · {s.code} {v && " / V" + v.number}
                       </b>
                       <span
                         className={v?.review === "已通过" ? "label" : "badge"}
                       >
-                        {statusLabel(v)}
+                        {tr(statusLabel(v))}
                       </span>
                     </div>
                     <small>
-                      {task && task.priority === "紧急" ? "紧急 · " : ""}
+                      {task && task.priority === "紧急"
+                        ? tr("紧急 ·") + " "
+                        : ""}
                       {task && task.owner ? task.owner + "　" : ""}
-                      {v?.name || s.action || "待上传视频"}
+                      {v?.name || s.action || tr("待上传视频")}
                     </small>
                   </button>
                 );
@@ -274,8 +284,8 @@ export function Screening({ project }: { project: string }) {
           ) : (
             <div className="empty">
               {data.shots.length
-                ? "没有符合条件的回片。"
-                : "请先在项目中创建分集和镜头。"}
+                ? tr("没有符合条件的回片。")
+                : tr("请先在项目中创建分集和镜头。")}
             </div>
           )}
         </div>
@@ -340,7 +350,7 @@ function Screen({
         <h2>
           {s.code}　{s.title}
         </h2>
-        <a href={boardUrl(s.board) + "#" + s.code}>查看分镜 ↗</a>
+        <a href={boardUrl(s.board) + "#" + s.code}>{tr("查看分镜 ↗")}</a>
       </div>
       <p className="brief">
         {s.action} {s.dialogue && "　「" + s.dialogue + "」"}
@@ -352,13 +362,13 @@ function Screen({
             className={x === v ? "on" : ""}
             onClick={() => switchTo(x)}
           >
-            V{x.number} · {x.review}
-            {x.active ? " · 采用" : ""}
+            V{x.number} · {tr(x.review ?? "")}
+            {x.active ? " " + tr("· 采用") : ""}
           </button>
         ))}
         {!readonly && make && v && !task && (
           <button className="plain" onClick={() => setControls(!controls)}>
-            {controls ? "收起上传" : "＋ 上传回片"}
+            {controls ? tr("收起上传") : tr("＋ 上传回片")}
           </button>
         )}
       </div>
@@ -369,36 +379,47 @@ function Screen({
             <figcaption>
               {v.name}　{v.note}{" "}
               <a href={assetUrl(v.asset)} download={v.name}>
-                下载
+                {tr("下载")}
               </a>
             </figcaption>
           </figure>
         ) : (
           <div className="noFilm">
-            {s.poster && <img alt="分镜首帧" src={assetUrl(s.poster)} />}
-            <span>{s.poster ? "首帧参考 · " : ""}尚未上传回片</span>
+            {s.poster && <img alt={tr("分镜首帧")} src={assetUrl(s.poster)} />}
+            <span>
+              {s.poster ? tr("首帧参考 ·") + " " : ""}
+              {tr("尚未上传回片")}
+            </span>
           </div>
         )}
         {compare && old && (
           <figure>
             <VideoPlayer key={old.id} item={old} />
             <figcaption>
-              返工前 · V{old.number}　{old.name}
+              {tr("返工前 · V")}
+              {old.number}　{old.name}
             </figcaption>
           </figure>
         )}
       </div>
       {!!s.resources.length && <LinkedAssets project={project} shot={s} />}
-      {s.check && <p className="notice">核对　{s.check}</p>}
+      {s.check && (
+        <p className="notice">
+          {tr("核对")}　{s.check}
+        </p>
+      )}
       {old && (
         <div className="block">
           <div className="row">
-            <b>返工来源 · V{old.number}</b>
+            <b>
+              {tr("返工来源 · V")}
+              {old.number}
+            </b>
             <nav>
               <button onClick={() => toggle(!compare)}>
-                {compare ? "关闭对比" : "与旧版对比"}
+                {compare ? tr("关闭对比") : tr("与旧版对比")}
               </button>
-              <button onClick={() => switchTo(old)}>查看原意见</button>
+              <button onClick={() => switchTo(old)}>{tr("查看原意见")}</button>
             </nav>
           </div>
           <p>{old.events.find((e) => e.action === "退回返工")?.message}</p>
@@ -406,7 +427,8 @@ function Screen({
       )}
       {replacement && (
         <button onClick={() => switchTo(replacement)}>
-          查看重交版 V{replacement.number} →
+          {tr("查看重交版 V")}
+          {replacement.number} →
         </button>
       )}
       {(!v || controls || task) && !readonly && canReturn && (
@@ -431,15 +453,16 @@ function Screen({
           }}
         >
           <label>
-            {task ? "重交返工版" : "上传回片"} · MP4 / WebM，最大 1024 MB
+            {task ? tr("重交返工版") : tr("上传回片")}{" "}
+            {tr("· MP4 / WebM，最大 1024 MB")}
             <input type="file" required name="file" accept=".mp4,.webm" />
           </label>
           <label>
-            {task ? "修改说明" : "版本备注"}
+            {task ? tr("修改说明") : tr("版本备注")}
             <input name="note" maxLength={500} required={!!task} />
           </label>
           <button className="primary" disabled={busy}>
-            {task ? "重交复审" : "提交审核"}
+            {task ? tr("重交复审") : tr("提交审核")}
           </button>
         </form>
       )}
@@ -448,7 +471,8 @@ function Screen({
         <>
           {task && (
             <p className="notice">
-              {v.review}　{assigned?.priority} · {assigned?.owner || "未分配"}　
+              {tr(v.review ?? "")}　{tr(assigned?.priority || "")} ·{" "}
+              {assigned?.owner || tr("未分配")}　
               {v.events.find((e) => e.action === "退回返工")?.message}
             </p>
           )}
@@ -481,7 +505,7 @@ function Screen({
               }}
             >
               <div className="row">
-                <h3>审核意见</h3>
+                <h3>{tr("审核意见")}</h3>
                 <nav>
                   {marker !== null && (
                     <button type="button" onClick={() => mark(null)}>
@@ -499,20 +523,22 @@ function Screen({
                       );
                     }}
                   >
-                    标记当前时间
+                    {tr("标记当前时间")}
                   </button>
                 </nav>
               </div>
               <textarea
-                aria-label="审核意见"
+                aria-label={tr("审核意见")}
                 name="message"
                 rows={3}
                 maxLength={4000}
-                placeholder="记录问题位置、修改要求或通过理由。退回和撤回时需填写原因。"
+                placeholder={tr(
+                  "记录问题位置、修改要求或通过理由。退回和撤回时需填写原因。",
+                )}
               />
               <div className="decisionFields">
                 <label>
-                  问题分类
+                  {tr("问题分类")}
                   <select
                     name="category"
                     defaultValue={task ? assigned?.category : "综合"}
@@ -527,23 +553,25 @@ function Screen({
                       "声音",
                       "画面",
                     ].map((x) => (
-                      <option key={x}>{x}</option>
+                      <option key={x} value={x}>
+                        {tr(x)}
+                      </option>
                     ))}
                   </select>
                 </label>
                 <label>
-                  记录人
+                  {tr("记录人")}
                   <input value={reviewer} readOnly />
                 </label>
                 {!replacement && check && (
                   <>
                     <label>
-                      返工负责人
+                      {tr("返工负责人")}
                       <select
                         name="owner_id"
                         defaultValue={task ? v.owner_id || "" : ""}
                       >
-                        <option value="">暂不分配</option>
+                        <option value="">{tr("暂不分配")}</option>
                         {members
                           .filter((m) =>
                             ["管理员", "制片", "制作"].includes(m.role || ""),
@@ -556,43 +584,47 @@ function Screen({
                       </select>
                     </label>
                     <label>
-                      优先级
+                      {tr("优先级")}
                       <select
                         name="priority"
                         defaultValue={task ? assigned?.priority : "普通"}
                       >
-                        <option>普通</option>
-                        <option>紧急</option>
+                        <option value="普通">{tr("普通")}</option>
+                        <option value="紧急">{tr("紧急")}</option>
                       </select>
                     </label>
                   </>
                 )}
               </div>
               <fieldset disabled={busy}>
-                <button value="意见">添加意见</button>
+                <button value="意见">{tr("添加意见")}</button>
                 {!replacement &&
                   (task ? (
                     <>
-                      {check && <button value="撤回返工">撤回返工</button>}
+                      {check && (
+                        <button value="撤回返工">{tr("撤回返工")}</button>
+                      )}
                       {v.review === "待返工" && (check || canReturn) && (
                         <button value="开始返工" className="primary">
-                          开始返工
+                          {tr("开始返工")}
                         </button>
                       )}
-                      {check && <button value="更新返工">更新返工</button>}
+                      {check && (
+                        <button value="更新返工">{tr("更新返工")}</button>
+                      )}
                     </>
                   ) : (
                     check && (
                       <>
                         <button className="reject" value="退回返工">
-                          退回返工
+                          {tr("退回返工")}
                         </button>
                         {v.review !== "已通过" && (
-                          <button value="通过">通过</button>
+                          <button value="通过">{tr("通过")}</button>
                         )}
                         {!v.active && (
                           <button className="primary" value="通过并采用">
-                            通过并采用
+                            {tr("通过并采用")}
                           </button>
                         )}
                       </>
@@ -602,12 +634,14 @@ function Screen({
             </form>
           )}
           <section className="history">
-            <h3>审核与返工记录 · {v.events.length}</h3>
+            <h3>
+              {tr("审核与返工记录 ·")} {v.events.length}
+            </h3>
             {v.events.map((ev) => (
               <article key={ev.id}>
                 <div className="row">
                   <b>
-                    {ev.action} · {ev.category}
+                    {tr(ev.action)} · {tr(ev.category)}
                   </b>
                   {ev.time_ms !== null && (
                     <button onClick={() => jump(ev.time_ms!)}>
@@ -615,14 +649,14 @@ function Screen({
                     </button>
                   )}
                   <small>
-                    {ev.reviewer || "本机"}　
-                    {new Date(ev.created).toLocaleString("zh-CN")}
+                    {ev.reviewer || tr("本机")}　
+                    {new Date(ev.created).toLocaleString(locale())}
                   </small>
                 </div>
                 {ev.message && <p>{ev.message}</p>}
                 {["开始返工", "退回返工", "更新返工"].includes(ev.action) && (
                   <small>
-                    {ev.priority} · {ev.owner || "未分配"}
+                    {tr(ev.priority)} · {ev.owner || tr("未分配")}
                   </small>
                 )}
               </article>

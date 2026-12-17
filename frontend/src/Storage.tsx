@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { read, write } from "./api";
@@ -32,7 +33,7 @@ function StorageForm({
   function secret(k: Key, label: string) {
     return (
       <label>
-        {label}
+        {tr(label)}
         <input
           type="password"
           autoComplete="new-password"
@@ -40,17 +41,17 @@ function StorageForm({
           disabled={managed.includes(k)}
           placeholder={
             managed.includes(k)
-              ? "已由环境变量提供"
+              ? tr("已由环境变量提供")
               : configured[k]
-                ? "已配置，留空保留"
-                : "请输入凭据"
+                ? tr("已配置，留空保留")
+                : tr("请输入凭据")
           }
         />
       </label>
     );
   }
   return (
-    <Modal title="存储与加速" close={close} wide busy={busy}>
+    <Modal title={tr("存储与加速")} close={close} wide busy={busy}>
       <form
         autoComplete="off"
         onChange={() => check("")}
@@ -78,10 +79,10 @@ function StorageForm({
       >
         <fieldset disabled={busy} className="storePanel">
           <div className="row">
-            <h3>新上传的素材</h3>
+            <h3>{tr("新上传的素材")}</h3>
             <small>
-              全站设置　·　当前使用
-              {initial.mode === "oss" ? "阿里云 OSS" : "本地磁盘"}
+              {tr("全站设置 · 当前使用")}
+              {initial.mode === "oss" ? tr("阿里云 OSS") : tr("本地磁盘")}
             </small>
           </div>
           <div className="storeChoice">
@@ -95,25 +96,27 @@ function StorageForm({
                   check("");
                 }}
               >
-                <b>{mode === "oss" ? "阿里云 OSS" : "本地磁盘"}</b>
+                <b>{mode === "oss" ? tr("阿里云 OSS") : tr("本地磁盘")}</b>
                 <small>
                   {mode === "oss"
-                    ? "私有对象存储，可开启直传和 CDN 加速"
-                    : "由制片台保存和分发，适合本机制作"}
+                    ? tr("私有对象存储，可开启直传和 CDN 加速")
+                    : tr("由制片台保存和分发，适合本机制作")}
                 </small>
               </button>
             ))}
           </div>
           <p>
-            适用于分镜图、参考图、视频、音频和缩略图。切换只影响新文件，已有素材保留原位置。
+            {tr(
+              "适用于分镜图、参考图、视频、音频和缩略图。切换只影响新文件，已有素材保留原位置。",
+            )}
           </p>
           {cloud && (
             <>
               <section>
-                <h3>私有存储空间</h3>
+                <h3>{tr("私有存储空间")}</h3>
                 <div className="storeGrid">
                   <label>
-                    Bucket 名称
+                    {tr("Bucket 名称")}
                     <input
                       required
                       value={draft.bucket}
@@ -124,7 +127,7 @@ function StorageForm({
                     />
                   </label>
                   <label>
-                    地域 ID
+                    {tr("地域 ID")}
                     <input
                       required
                       value={draft.region}
@@ -135,7 +138,7 @@ function StorageForm({
                     />
                   </label>
                   <label>
-                    目录前缀
+                    {tr("目录前缀")}
                     <input
                       required
                       value={draft.prefix}
@@ -145,7 +148,7 @@ function StorageForm({
                     />
                   </label>
                   <label>
-                    OSS 下载链接有效期（秒）
+                    {tr("OSS 下载链接有效期（秒）")}
                     <input
                       type="number"
                       min="60"
@@ -161,7 +164,9 @@ function StorageForm({
                   {secret("access_secret", "AccessKey Secret")}
                 </div>
                 <small>
-                  优先使用服务端环境变量。手填凭据会明文存入服务端仅当前系统用户可读的配置文件，保存后不会回显。
+                  {tr(
+                    "优先使用服务端环境变量。手填凭据会明文存入服务端仅当前系统用户可读的配置文件，保存后不会回显。",
+                  )}
                 </small>
               </section>
               <section>
@@ -173,13 +178,16 @@ function StorageForm({
                       set({ ...draft, direct: e.target.checked })
                     }
                   />
-                  浏览器和 MCP 直传 OSS
+                  {tr("浏览器和 MCP 直传 OSS")}
                 </label>
                 <p>
-                  开启后请为 Bucket 放行本站来源 <code>{location.origin}</code>{" "}
-                  的 POST、PUT 请求和 Content-MD5 请求头。大于 4 MB
-                  的文件会分片直传。请为 <code>{draft.prefix}/staging/</code>{" "}
-                  设置临时对象和未合并分片的过期规则。
+                  {tr("开启后请为 Bucket 放行本站来源")}{" "}
+                  <code>{location.origin}</code>{" "}
+                  {tr(
+                    "的 POST、PUT 请求和 Content-MD5 请求头。大于 4 MB 的文件会分片直传。请为",
+                  )}{" "}
+                  <code>{draft.prefix}/staging/</code>{" "}
+                  {tr("设置临时对象和未合并分片的过期规则。")}
                 </p>
               </section>
               <section>
@@ -189,13 +197,13 @@ function StorageForm({
                     checked={draft.cdn}
                     onChange={(e) => set({ ...draft, cdn: e.target.checked })}
                   />
-                  启用 CDN 下载与播放加速
+                  {tr("启用 CDN 下载与播放加速")}
                 </label>
                 {draft.cdn ? (
                   <>
                     <div className="storeGrid">
                       <label>
-                        HTTPS 加速域名
+                        {tr("HTTPS 加速域名")}
                         <input
                           required
                           value={draft.domain}
@@ -211,13 +219,13 @@ function StorageForm({
                       {secret("cdn_key", "A 类 URL 鉴权密钥")}
                     </div>
                     <p>
-                      请先在 CDN 控制台启用私有 OSS 回源、A 类鉴权和 Range
-                      回源。HLS 播放需要 CDN 允许本站跨域 GET、HEAD 和
-                      Range。CDN 链接有效期由控制台设置。
+                      {tr(
+                        "请先在 CDN 控制台启用私有 OSS 回源、A 类鉴权和 Range 回源。HLS 播放需要 CDN 允许本站跨域 GET、HEAD 和 Range。CDN 链接有效期由控制台设置。",
+                      )}
                     </p>
                   </>
                 ) : (
-                  <p>关闭时使用 OSS 临时签名链接。</p>
+                  <p>{tr("关闭时使用 OSS 临时签名链接。")}</p>
                 )}
               </section>
             </>
@@ -227,17 +235,17 @@ function StorageForm({
           {error && <p role="alert">{error}</p>}
           {checked && (
             <p className="storeCheck" role="status">
-              {checked}
+              {tr(checked)}
             </p>
           )}
           <div className="row">
             {cloud && (
               <button type="submit" value="probe" disabled={busy}>
-                测试 OSS 读写
+                {tr("测试 OSS 读写")}
               </button>
             )}
             <button type="button" disabled={busy} onClick={close}>
-              取消
+              {tr("取消")}
             </button>
             <button
               className="primary"
@@ -245,7 +253,7 @@ function StorageForm({
               type="submit"
               value="save"
             >
-              {busy ? "处理中…" : "保存配置"}
+              {busy ? tr("处理中…") : tr("保存配置")}
             </button>
           </div>
         </footer>
@@ -263,8 +271,8 @@ export function Storage({ close }: { close: () => void }) {
   });
   if (!data)
     return (
-      <Modal title="存储与加速" close={close}>
-        <p className="storePanel">{error?.message || "正在读取配置…"}</p>
+      <Modal title={tr("存储与加速")} close={close}>
+        <p className="storePanel">{error?.message || tr("正在读取配置…")}</p>
       </Modal>
     );
   return <StorageForm close={close} initial={data} />;

@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { chunk, stageParts } from "./transfers";
 export interface Scene {
   k: string;
@@ -75,14 +76,16 @@ export const assetUrl = (id: string) =>
 export async function loadBoard(id: string | null): Promise<Board> {
   if (!id) {
     const index = await fetch("/api/v1/boards");
-    if (!index.ok) throw new Error("审片服务不可用");
+    if (!index.ok) throw new Error(tr("审片服务不可用"));
     id = (await index.json())[0]?.id;
-    if (!id) throw new Error("还没有导入分镜数据。");
+    if (!id) throw new Error(tr("还没有导入分镜数据。"));
   }
   const response = await fetch("/api/v1/boards/" + encodeURIComponent(id));
   if (!response.ok)
     throw new Error(
-      response.status === 404 ? "未找到该审片版本。" : "读取审片数据失败。",
+      response.status === 404
+        ? tr("未找到该审片版本。")
+        : tr("读取审片数据失败。"),
     );
   return response.json();
 }
@@ -147,7 +150,7 @@ export const homeUrl = (id: string) => "/?project=" + encodeURIComponent(id);
 
 export async function projects(): Promise<Project[]> {
   const res = await fetch("/api/v1/projects");
-  if (!res.ok) throw Error("无法载入项目，请检查后端服务。");
+  if (!res.ok) throw Error(tr("无法载入项目，请检查后端服务。"));
   return res.json();
 }
 export async function write(
@@ -170,8 +173,8 @@ export async function write(
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     if (Array.isArray(data.detail))
-      throw Error("请检查填写内容、字段长度和数值范围。");
-    throw Error(data.detail || "保存失败，请检查服务后重试。");
+      throw Error(tr("请检查填写内容、字段长度和数值范围。"));
+    throw Error(tr(data.detail || "保存失败，请检查服务后重试。"));
   }
   return res.json();
 }
@@ -209,7 +212,7 @@ export const reviewUrl = (project: string, shot?: string, version?: string) =>
   (version ? "&version=" + version : "");
 export async function read<T>(path: string): Promise<T> {
   const res = await fetch("/api/v1" + path);
-  if (!res.ok) throw Error("加载失败，请检查项目和服务。");
+  if (!res.ok) throw Error(tr("加载失败，请检查项目和服务。"));
   return res.json();
 }
 
@@ -254,8 +257,8 @@ async function directUpload(path: string, body: FormData) {
   if (!res.ok)
     throw Error(
       typeof data.detail === "string"
-        ? data.detail
-        : "无法申请上传，请检查文件名、大小和权限",
+        ? tr(data.detail)
+        : tr("无法申请上传，请检查文件名、大小和权限"),
     );
   const grants: Grant[] = data.uploads;
   if (!grants.length) return body;
@@ -279,7 +282,9 @@ async function directUpload(path: string, body: FormData) {
         }).catch(() => null);
         if (!sent?.ok)
           throw Error(
-            file.name + " 直传失败，请检查 OSS 跨域设置、上传授权和网络。",
+            file.name +
+              " " +
+              tr("直传失败，请检查 OSS 跨域设置、上传授权和网络。"),
           );
       }),
     );

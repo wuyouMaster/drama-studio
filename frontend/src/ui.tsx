@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 
 export const duration = (frames: number) => {
@@ -42,7 +43,12 @@ export function Modal({
     >
       <div className="row dialogHeading">
         <h2>{title}</h2>
-        <button type="button" aria-label="关闭" disabled={busy} onClick={close}>
+        <button
+          type="button"
+          aria-label={tr("关闭")}
+          disabled={busy}
+          onClick={close}
+        >
           ×
         </button>
       </div>
@@ -60,7 +66,7 @@ export function useSave() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "操作失败，请重试");
+      setError(e instanceof Error ? e.message : tr("操作失败，请重试"));
     } finally {
       setBusy(false);
     }
@@ -71,7 +77,7 @@ export function Actions({
   busy,
   error,
   close,
-  label = "保存",
+  label = tr("保存"),
   children,
 }: {
   busy: boolean;
@@ -82,7 +88,7 @@ export function Actions({
 }) {
   return (
     <footer>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{tr(error)}</p>}
       <div className="row">
         {children}
         <button
@@ -91,10 +97,10 @@ export function Actions({
           disabled={busy}
           onClick={close}
         >
-          取消
+          {tr("取消")}
         </button>
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? "保存中…" : label}
+          {busy ? tr("保存中…") : label}
         </button>
       </div>
     </footer>
