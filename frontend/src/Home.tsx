@@ -1,5 +1,6 @@
 import { tr, quantity, episodeLabel, isEnglish } from "./i18n";
 import { Icon } from "./Navigation";
+import { DemoEntry, DemoGuide } from "./Demo";
 import { Storage } from "./Storage";
 import { Integrations } from "./Integrations";
 import { useAccess, UserMenu, teamUrl } from "./Identity";
@@ -282,6 +283,7 @@ export function Home() {
   if (!data) return <main className="status">{tr("正在载入项目…")}</main>;
   const current =
     data.find((p) => p.id === requested) ?? data.find((p) => !p.archived);
+  const demo = data.find((p) => p.is_demo);
   const manage = admin || permissions[current?.id ?? ""] === "制片";
   const make = manage || permissions[current?.id ?? ""] === "制作";
   const items = data.filter(
@@ -289,6 +291,8 @@ export function Home() {
       p.archived === archived &&
       p.title.toLowerCase().includes(q.trim().toLowerCase()),
   );
+  const showDemoEntry =
+    admin && (!demo || (demo !== current && !items.includes(demo)));
   const episodes = current?.episodes.filter((e) => !e.archived) ?? [];
   const banner =
     episodes.find((e) => e.banner)?.banner ||
@@ -381,7 +385,10 @@ export function Home() {
                 href={homeUrl(p.id) + (p.archived ? "&archive=1" : "")}
                 className={p === current ? "active" : ""}
               >
-                <span>{p.title}</span>
+                <span>
+                  {p.title}
+                  {p.is_demo && <small className="demoTag">{tr("演示")}</small>}
+                </span>
                 <small>
                   {quantity(p.episodes.filter((e) => !e.archived).length, "集")}
                 </small>
@@ -397,17 +404,40 @@ export function Home() {
               </small>
             )}
           </div>
+          {current && showDemoEntry && <DemoEntry demo={demo} />}
         </section>
         <main>
-          {!current ? (
+          {!current && admin && !demo ? (
+            <section className="cover demoWelcome">
+              <img src="/api/v1/demo/cover" alt="" />
+              <div className="coverBody">
+                <div className="label">{tr("内置演示项目")}</div>
+                <h2>{tr("潮汐线")}</h2>
+                <div className="metrics">
+                  {quantity(2, "集")}　·　{quantity(66, "镜")}　·　
+                  {quantity(16, "项资产")}
+                </div>
+                <p>
+                  {tr("查看分镜和关联资产，对比两版回片，完成第一次复审。")}
+                </p>
+                <div className="row">
+                  <DemoEntry />
+                  <small>{tr("可编辑，随时可以清除。")}</small>
+                </div>
+              </div>
+            </section>
+          ) : !current ? (
             <div className="empty">
               <h2>{tr("项目空间")}</h2>
               {admin ? (
                 <>
-                  <p>{tr("新建项目后，从第一集的第一个镜头开始。")}</p>
-                  <button className="primary" onClick={newProject}>
-                    {tr("＋ 新建项目")}
-                  </button>
+                  <p>{tr("演示项目已归档，可打开后恢复或清除。")}</p>
+                  <div className="row welcomeActions">
+                    <button className="primary" onClick={newProject}>
+                      {tr("＋ 新建项目")}
+                    </button>
+                    <DemoEntry demo={demo} />
+                  </div>
                 </>
               ) : (
                 <p>{tr("暂无可访问的项目，请联系管理员分配角色。")}</p>
@@ -419,8 +449,8 @@ export function Home() {
                 {banner && <img src={assetUrl(banner)} alt="" />}
                 <div className="coverBody">
                   <div className="label">
-                    {current.archived ? tr("已归档") : tr("项目概览")}　 /　24
-                    FPS
+                    {current.is_demo ? tr("演示项目") : tr("项目概览")}
+                    {current.archived && " · " + tr("已归档")}　 /　24 FPS
                   </div>
                   <h2>{current.title}</h2>
                   {current.description && <p>{current.description}</p>}
@@ -455,6 +485,9 @@ export function Home() {
                   </nav>
                 </div>
               </section>
+              {current.is_demo && (
+                <DemoGuide key={current.id} project={current} admin={admin} />
+              )}
               <nav className="productionNav">
                 <a href={homeUrl(current.id) + "&view=tasks"}>
                   {tr("进度看板")}{" "}

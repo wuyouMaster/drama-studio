@@ -12,6 +12,8 @@ class Base(DeclarativeBase):
 
 class Project(Base):
     __tablename__ = "projects"
+    __table_args__ = (Index("one_demo_project", "is_demo", unique=True, postgresql_where=text("is_demo")),)
+    is_demo: Mapped[bool] = mapped_column(server_default="false")
     id: Mapped[str] = mapped_column(primary_key=True)
     title: Mapped[str]
     description: Mapped[str] = mapped_column(server_default="")

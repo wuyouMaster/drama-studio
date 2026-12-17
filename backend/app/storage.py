@@ -101,6 +101,14 @@ def settings():
     return effective(stored()).check()
 
 
+def for_project(db, pid):
+    """Keep demo files and temporary uploads local even when the studio uses OSS."""
+    project = db.get(Project, pid)
+    if not project or project.archived:
+        raise HTTPException(409, "项目不存在或已归档")
+    return Settings() if project.is_demo else settings()
+
+
 def public(cfg):
     return {
         **cfg.model_dump(exclude=set(SECRETS)),
@@ -291,10 +299,7 @@ def issue(cfg, who, file):
 
 def plan(db, project, files):
     require(db, project, MAKE)
-    p = db.get(Project, project)
-    if not p or p.archived:
-        raise HTTPException(409, "项目不存在或已归档")
-    cfg = settings()
+    cfg = for_project(db, project)
     if cfg.mode != "oss" or not cfg.direct:
         return {"uploads": []}
     if sum(f.size for f in files if f.slot == "image") > 256 * MB:
@@ -375,7 +380,7 @@ def unpack(db, project, staged, slots):
     if not staged:
         return []
     require(db, project, MAKE)
-    cfg = settings()
+    cfg = for_project(db, project)
     try:
         tokens = json.loads(staged)
         if not isinstance(tokens, list) or not 1 <= len(tokens) <= 50:

@@ -106,7 +106,7 @@ def check_images(files):
             raise HTTPException(422, f"{f.filename} 请使用非空且不超过 32 MB 的 PNG、JPEG 或 WebP 图片")
 
 
-def save_photo(item, image, cleanup):
+def save_photo(item, image, cleanup, cfg):
     name = Path(image.filename).name
     suffix = Path(name).suffix.lower()
     try:
@@ -115,7 +115,6 @@ def save_photo(item, image, cleanup):
         raise HTTPException(exc.status_code, f"{name} · {exc.detail}") from exc
     ref = str(uuid4())
     folder = media_dir() / "resources" / str(item.id)
-    cfg = storage.settings()
     original = storage.persist(cfg, folder / (ref + suffix), image.file, cleanup)
     jpeg = storage.jpeg(thumb)
     preview = storage.persist(cfg, folder / (ref + ".thumb.jpg"), jpeg, cleanup)
@@ -179,7 +178,8 @@ def save_resource(
     db.add(item)
     with ExitStack() as cleanup:
         if image:
-            photos = [save_photo(item, f, cleanup) for f in image]
+            cfg = storage.for_project(db, key)
+            photos = [save_photo(item, f, cleanup, cfg) for f in image]
             item.photos = item.photos + photos if keep_cover else photos + item.photos
         result = finish(db, item.id)
         cleanup.pop_all()
@@ -209,8 +209,9 @@ def batch_resources(
     for item, data in sorted(zip(items, entries, strict=True), key=lambda pair: not pair[1].code):
         set_fields(item, data, codes)
     with ExitStack() as cleanup:
+        cfg = storage.for_project(db, key)
         for item, f in zip(items, image, strict=True):
-            item.photos = [save_photo(item, f, cleanup)]
+            item.photos = [save_photo(item, f, cleanup, cfg)]
         db.add_all(items)
         result = finish(db, items[0].id, ids=[i.id for i in items])
         cleanup.pop_all()

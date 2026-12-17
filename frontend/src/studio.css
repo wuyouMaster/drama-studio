@@ -72,6 +72,117 @@ button.plain:hover {
   text-decoration: none;
   border-color: #30483e;
 }
+.demoTag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 5px;
+  border: 1px solid #685339;
+  border-radius: 4px;
+  color: var(--rust);
+  font-size: 11px;
+  vertical-align: 1px;
+}
+.welcomeActions {
+  justify-content: center;
+}
+.demoEntry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mint);
+  font-weight: 500;
+}
+.projects .demoEntry {
+  margin-top: 10px;
+  padding-inline: 6px;
+  background: transparent;
+  border-color: transparent;
+  font-size: 13px;
+}
+.projects .demoEntry:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.demoWelcome.cover {
+  min-height: clamp(300px, 35vw, 460px);
+}
+.demoWelcome .coverBody {
+  max-width: min(500px, 62%);
+}
+.demoWelcome .coverBody p {
+  margin: 18px 0 24px;
+  max-height: none;
+}
+.demoWelcome .row {
+  gap: 10px 16px;
+}
+.demoWelcome .demoEntry {
+  background: var(--mint);
+  color: #15241d;
+  font-weight: 600;
+}
+.demoWelcome .demoEntry:hover {
+  background: #c9e9db;
+}
+.demoWelcome small {
+  color: #becdc5;
+}
+@media (max-width: 760px) {
+  .demoWelcome .coverBody {
+    max-width: 100%;
+  }
+  .demoWelcome.cover {
+    align-items: end;
+    padding-top: 145px;
+  }
+  .demoWelcome.cover > img {
+    width: 100%;
+    height: 245px;
+    object-position: center;
+  }
+  .demoWelcome.cover:after {
+    background: linear-gradient(180deg, transparent 68px, #17211d 245px);
+  }
+}
+.demoGuide {
+  gap: 6px 18px;
+  margin-top: 12px;
+  color: #c4cec7;
+  font-size: 14px;
+}
+.demoGuide a {
+  text-decoration: underline;
+  text-decoration-color: #709e8c;
+}
+.demoGuide a:hover {
+  text-decoration-color: currentColor;
+}
+.demoGuide button.plain {
+  margin-left: auto;
+  padding: 5px 0;
+  color: #acb5ae;
+}
+.demoGuide button.plain:hover {
+  color: #edac8b;
+}
+.demoTitle,
+.demoError {
+  overflow-wrap: anywhere;
+}
+.demoError {
+  flex-basis: 100%;
+  color: #ffb192;
+  font-size: 13px;
+}
+dialog button.demoConfirm {
+  color: #ffbea0;
+  background: #3b2922;
+  border-color: #85553e;
+}
+dialog button.demoConfirm:hover {
+  background: #533426;
+  border-color: #d69370;
+}
 .home main {
   padding: 28px clamp(20px, 3vw, 56px) 60px;
 }

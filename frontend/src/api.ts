@@ -131,8 +131,10 @@ export interface Episode {
   status: string;
   cover: string | null;
   banner: string | null;
+  demo_guide?: boolean;
 }
 export interface Project {
+  is_demo: boolean;
   tasks: number;
   finished: number;
   resources: number;

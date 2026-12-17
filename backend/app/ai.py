@@ -471,7 +471,8 @@ def append_photos(
 
     def perform(cleanup):
         item = guard(resource_for(db, resource_id, True), revision)
-        photos = [save_photo(item, f, cleanup) for f in image]
+        cfg = storage.for_project(db, item.project_id)
+        photos = [save_photo(item, f, cleanup, cfg) for f in image]
         item.photos = item.photos + photos
         return {"id": item.id, "code": item.code, "revision": item.revision, "photos": [p["id"] for p in photos]}
 

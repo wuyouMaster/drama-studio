@@ -10,7 +10,7 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 
 | Goal | Sections |
 | --- | --- |
-| Get started | [Interface preview](#interface-preview) · [Docker quick start](#docker-quick-start) · [Local development](#local-development) · [Accounts and roles](#accounts-and-roles) |
+| Get started | [Interface preview](#interface-preview) · [Docker quick start](#docker-quick-start) · [Local development](#local-development) · [Accounts and roles](#accounts-and-roles) · [Demo project](#demo-project) |
 | Produce a series | [Projects and uploads](#projects-and-uploads) · [Storyboards and versions](#storyboards-and-versions) · [Assets and shot links](#assets-and-shot-links) |
 | Work together | [Video review and revisions](#video-review-and-revisions) · [Tasks and progress](#tasks-and-progress) |
 | Manage media | [Resumable uploads and transcoding](#resumable-uploads-and-transcoding) · [HLS playback](#hls-playback) · [Media management](#media-management) · [Storage and CDN](#storage-and-cdn) |
@@ -42,7 +42,7 @@ cd drama-studio
 If you have already cloned the repository, run `./scripts/deploy.sh` from its root. The script creates a private `.env` with random credentials if the file is missing. It builds both images, starts PostgreSQL, runs migrations and waits for all three services to pass their health checks. Subsequent runs keep your configuration and data volumes.
 
 1. Open [Drama Studio](http://127.0.0.1:8080/). Copy the value of `STUDIO_SETUP_TOKEN` from your local `.env` into the setup code field (初始化码) and create the first administrator.
-2. Select **New project** (＋ 新建项目), enter the series and episode titles, then [upload your first shot](#projects-and-uploads). The workspace starts empty. You can begin without importing a storyboard.
+2. The workspace starts empty. Select **Import demo project** to [try Tide Line](#demo-project), or select **New project** (＋ 新建项目), enter the series and episode titles, then [upload your first shot](#projects-and-uploads).
 3. To change the port or domain before deployment, run `./scripts/deploy.sh --init-only`, edit `.env` and run the deployment script. See the [deployment guide](deploy/docker.md) for team access, HTTPS, upgrades and troubleshooting.
 
 | Service | Docker | Local development |
@@ -74,6 +74,12 @@ An administrator can open **Team → Add member** (团队权限 → 新增成员
 | Viewer (只读) | View the project, media and progress, and manage personal notifications and password |
 
 A member can have different roles in different projects. All members can read the media in their project, regardless of task assignments. Removing a member preserves past work. Producers should reassign unfinished tasks.
+
+## Demo project
+
+1. **Import.** As an administrator, select **Import demo project** in the empty workspace or below the project list. This creates one copy of *Tide Line* in the current interface language, with 2 episodes, 66 shots, 16 assets and 24 tasks. Importing again opens the existing copy and preserves edits.
+2. **Review.** Select **Start with shot B03 in episode 1** to check linked assets. In **Video review**, open B03 V2, select **Compare versions**, then **Approve & select** to finish the review. Each five-second silent clip pairs two of six stills depicting fictional characters and locations.
+3. **Clear.** An administrator can select **Clear demo project** and confirm to permanently delete the demo, including its uploads, edits and project keys. Other projects, accounts and the MCP exchange directory stay intact. Demo media always stays on the server’s local storage, leaving site-wide OSS settings unchanged.
 
 [Back to contents](#contents)
 

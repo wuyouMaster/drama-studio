@@ -23,7 +23,7 @@ from .access import ADMIN, MAKE, Database, require
 from .db import engine
 from .library import resolve_asset
 from .media import MOVIES
-from .models import Asset, Board, MediaVersion
+from .models import Asset, Board, MediaVersion, Project
 
 router = APIRouter(prefix="/api/v1/versions")
 log = logging.getLogger(__name__)
@@ -276,12 +276,18 @@ def publish(uid, board_id, root, path, run, existing_cover):
         cleanup.pop_all()
 
 
+def try_lock_project(db, project_id):
+    """Reserve a project for cleanup until this transaction ends, unless its worker is still publishing."""
+    return db.scalar(text("SELECT pg_try_advisory_xact_lock(504283002, hashtext(:pid))"), {"pid": project_id})
+
+
 def process_one():
     # Session-scoped lock releases on disconnect, including after a worker crash.
     with engine().connect().execution_options(isolation_level="AUTOCOMMIT") as guard:
         if not guard.scalar(text("SELECT pg_try_advisory_lock(504283001)")):
             return False
-        try:
+        with ExitStack() as locks:
+            locks.callback(guard.execute, text("SELECT pg_advisory_unlock(504283001)"))
             with Session(engine()) as db:
                 item = db.scalar(
                     select(MediaVersion)
@@ -297,7 +303,14 @@ def process_one():
                     return False
                 asset = db.get(Asset, item.asset_id)
                 uid, board_id, path = item.id, asset.board_id, asset.path
-                root = Path(db.get(Board, board_id).root)
+                board = db.get(Board, board_id)
+                root = Path(board.root)
+                # The worker commits before encoding and uses several short transactions to publish.
+                args = {"pid": board.project_id}
+                if not guard.scalar(text("SELECT pg_try_advisory_lock(504283002, hashtext(:pid))"), args):
+                    return False
+                locks.callback(guard.execute, text("SELECT pg_advisory_unlock(504283002, hashtext(:pid))"), args)
+                invalid_source = path.startswith("oss://") and db.get(Project, board.project_id).is_demo
                 run = str(uuid4())
                 existing_cover = item.preview_id
                 item.processing = "转码中"
@@ -310,6 +323,8 @@ def process_one():
                 }
                 db.commit()
             try:
+                if invalid_source:
+                    raise ValueError("Demo media must be local")
                 publish(uid, board_id, root, path, run, existing_cover)
             except Cancelled:
                 return True
@@ -323,8 +338,6 @@ def process_one():
                         item.processing = "转码失败"
                         db.commit()
             return True
-        finally:
-            guard.execute(text("SELECT pg_advisory_unlock(504283001)"))
 
 
 def loop(stop):

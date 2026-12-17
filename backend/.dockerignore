@@ -15,3 +15,18 @@
 **/__pycache__/
 **/*.pyc
 **/.env*
+
+# Only the bundled, fictional Tide Line sample is distributed.
+!app/tideline/
+!app/tideline/lighthouse.mp4
+!app/tideline/lighthouse.webp
+!app/tideline/port.mp4
+!app/tideline/port.webp
+!app/tideline/station.mp4
+!app/tideline/station.webp
+!app/tideline/train.mp4
+!app/tideline/train.webp
+!app/tideline/tunnel.mp4
+!app/tideline/tunnel.webp
+!app/tideline/window.mp4
+!app/tideline/window.webp

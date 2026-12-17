@@ -57,3 +57,17 @@ secrets/
 *.csv
 *.xlsx
 *.pdf
+
+# Only the bundled, fictional Tide Line sample is distributed.
+!/backend/app/tideline/lighthouse.mp4
+!/backend/app/tideline/lighthouse.webp
+!/backend/app/tideline/port.mp4
+!/backend/app/tideline/port.webp
+!/backend/app/tideline/station.mp4
+!/backend/app/tideline/station.webp
+!/backend/app/tideline/train.mp4
+!/backend/app/tideline/train.webp
+!/backend/app/tideline/tunnel.mp4
+!/backend/app/tideline/tunnel.webp
+!/backend/app/tideline/window.mp4
+!/backend/app/tideline/window.webp

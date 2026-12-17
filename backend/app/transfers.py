@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import os
+from contextlib import ExitStack
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
@@ -65,19 +66,12 @@ def remote(cfg, t):
     return {"bucket": cfg.bucket, "key": key(t), "upload_id": t.upload_id}
 
 
-def valid_project(db, pid):
-    require(db, pid, MAKE)
-    item = db.get(Project, pid)
-    if not item or item.archived:
-        raise HTTPException(409, "项目不可用")
-
-
 def get_transfer(db, uid):
     t = db.get(Transfer, uid, with_for_update=True)
     if not t or t.owner != storage.binding(db, t.project_id) or t.expires <= datetime.now(UTC):
         raise HTTPException(404, "上传记录已过期或不可访问，请重新选择文件")
-    valid_project(db, t.project_id)
-    cfg = storage.settings()
+    require(db, t.project_id, MAKE)
+    cfg = storage.for_project(db, t.project_id)
     if target(cfg) != t.target:
         raise HTTPException(409, "存储设置已切换，请重新选择文件")
     return t, cfg
@@ -134,7 +128,6 @@ def missing(cfg, t):
 
 @router.post("")
 def start(data: Start, db: Database) -> Progress:
-    cfg = storage.settings()
     owner = db.info.get("api_key")
     pid = owner.project_id if owner else data.project
     if data.episode:
@@ -144,7 +137,8 @@ def start(data: Start, db: Database) -> Progress:
         pid = ep.project_id
     if not pid or data.project and pid != data.project:
         raise HTTPException(422, "请核对项目")
-    valid_project(db, pid)
+    require(db, pid, MAKE)
+    cfg = storage.for_project(db, pid)
     storage.validate_spec(data.file)
     if len(data.md5) != (data.file.size + CHUNK - 1) // CHUNK:
         raise HTTPException(422, "分片数量和文件大小不符")
@@ -158,7 +152,11 @@ def start(data: Start, db: Database) -> Progress:
         t.fingerprint = str(t.id)
         db.flush()
         t = None
+    new_path = None
     if t is None:
+        # Hold the project until the staging file has a committed owner. Resumes already lock the transfer.
+        if not db.scalar(select(Project.id).where(Project.id == pid, ~Project.archived).with_for_update(read=True)):
+            raise HTTPException(409, "项目不可用")
         t = Transfer(
             id=uuid4(),
             fingerprint=fingerprint,
@@ -182,12 +180,16 @@ def start(data: Start, db: Database) -> Progress:
                     .upload_id
                 )
         else:
-            path = local(t)
-            path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            path.touch(mode=0o600, exist_ok=False)
+            new_path = local(t)
         db.add(t)
     progress = Progress(id=t.id, missing=missing(cfg, t), size=CHUNK, expires=t.expires)
-    db.commit()
+    with ExitStack() as cleanup:
+        if new_path is not None:
+            new_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            new_path.touch(mode=0o600, exist_ok=False)
+            cleanup.callback(new_path.unlink, missing_ok=True)
+        db.commit()
+        cleanup.pop_all()
     return progress
 
 
@@ -259,10 +261,12 @@ def resolve(db, project, token, slots):
 
 
 def expire(db):
-    cfg = storage.settings()
+    cfg = None
     for t in db.scalars(
         select(Transfer).where(Transfer.expires <= datetime.now(UTC)).limit(50).with_for_update(skip_locked=True)
     ):
+        if t.upload_id and cfg is None:
+            cfg = storage.settings()
         if not t.upload_id:
             local(t).unlink(missing_ok=True)
         elif t.target == target(cfg):

@@ -125,6 +125,8 @@ def project_library(db):
         seen[key].add(scene)
         item["scenes"] = len(seen[key])
         item["shots"] += 1
+        if code == "B03" and design[key].get("demo_guide") == str(uid):
+            item["demo_guide"] = True
         item["frames"] += seconds
         media = {v["slot"]: v for v in versions[uid]}
         item["pairs"] += int("S" in media and "E" in media)
@@ -171,6 +173,7 @@ def project_library(db):
             "resources": counts.get(p.id, 0),
             "reviews": dict(reviews[p.id]),
             "id": p.id,
+            "is_demo": p.is_demo,
             "title": p.title,
             "description": p.description,
             "revision": p.revision,

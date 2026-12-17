@@ -6,7 +6,21 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import select
 
-from . import ai, api_keys, catalog, feedback, media, operations, playback, storage, streams, studio, tasks, transfers
+from . import (
+    ai,
+    api_keys,
+    catalog,
+    demo,
+    feedback,
+    media,
+    operations,
+    playback,
+    storage,
+    streams,
+    studio,
+    tasks,
+    transfers,
+)
 from .access import Database, actor, permissions, require
 from .access import router as access_router
 from .episodes import timeline
@@ -21,6 +35,7 @@ app.include_router(ai.router)
 app.include_router(ai.docs)
 app.include_router(tasks.router)
 app.include_router(studio.router)
+app.include_router(demo.router)
 app.include_router(media.router)
 app.include_router(playback.router)
 app.include_router(operations.router)

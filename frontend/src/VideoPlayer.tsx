@@ -167,7 +167,9 @@ export function VideoPlayer({
                       : source === "auto"
                         ? tr("HLS 自适应") +
                           (autoLabel ? " · " + autoLabel : "")
-                        : levels.length + " " + tr("档清晰度")}
+                        : levels.length
+                          ? levels.length + " " + tr("档清晰度")
+                          : tr("原片")}
         </span>
         {info.processing === "转码失败" && info.can_retry && (
           <button
@@ -183,19 +185,21 @@ export function VideoPlayer({
             {tr("重新转码")}
           </button>
         )}
-        <select
-          aria-label={tr("播放清晰度")}
-          value={source}
-          onChange={(e) => select(e.target.value)}
-        >
-          {hasHls && <option value="auto">{tr("自动")}</option>}
-          <option value={item.asset}>{tr("原片")}</option>
-          {[...levels].reverse().map((x) => (
-            <option key={x.asset} value={x.asset}>
-              {x.label}
-            </option>
-          ))}
-        </select>
+        {levels.length > 0 && (
+          <select
+            aria-label={tr("播放清晰度")}
+            value={source}
+            onChange={(e) => select(e.target.value)}
+          >
+            {hasHls && <option value="auto">{tr("自动")}</option>}
+            <option value={item.asset}>{tr("原片")}</option>
+            {[...levels].reverse().map((x) => (
+              <option key={x.asset} value={x.asset}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
       {error && <p role="alert">{error}</p>}
     </>

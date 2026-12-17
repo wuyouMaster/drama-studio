@@ -148,7 +148,7 @@ def add_version(
             raise HTTPException(409, "只能对本镜待返工或返工中的视频重交")
         old.review = "已重交"
     folder = Path(db.get(Board, key).root)
-    cfg = storage.settings()
+    cfg = storage.for_project(db, ep.project_id)
     number = (
         db.scalar(select(func.max(MediaVersion.number)).where(MediaVersion.shot_id == uid, MediaVersion.slot == slot))
         or 0
