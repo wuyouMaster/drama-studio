@@ -1,0 +1,275 @@
+# Drama Studio
+
+[简体中文](README.md) · **English** · `v0.9.0` · [![CI](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml)
+
+Drama Studio is a self-hosted workspace for short-form video series. Organize storyboards, references and video takes by episode and shot. Leave timecoded notes, track revisions and choose the final take. AI tools can deliver media through OpenAPI or MCP for your team to review.
+
+The application interface is in Simplified Chinese. This guide includes the Chinese labels for key controls.
+
+## Contents
+
+| Goal | Sections |
+| --- | --- |
+| Get started | [Docker quick start](#docker-quick-start) · [Local development](#local-development) · [Accounts and roles](#accounts-and-roles) |
+| Produce a series | [Projects and uploads](#projects-and-uploads) · [Storyboards and versions](#storyboards-and-versions) · [Assets and shot links](#assets-and-shot-links) |
+| Work together | [Video review and revisions](#video-review-and-revisions) · [Tasks and progress](#tasks-and-progress) |
+| Manage media | [Resumable uploads and transcoding](#resumable-uploads-and-transcoding) · [HLS playback](#hls-playback) · [Media management](#media-management) · [Storage and CDN](#storage-and-cdn) |
+| Connect AI tools | [OpenAPI and project keys](#openapi-and-project-keys) · [MCP server](#mcp-server) · [Codex example](#codex-example) |
+| Develop and maintain | [Data and imports](#data-and-imports) · [Run the backend](#run-the-backend) · [Run the frontend](#run-the-frontend) · [Testing](#testing) · [GitHub Actions](#github-actions) |
+
+**Guides**　[Deployment and backups](deploy/docker.md) · [Environment template](.env.example) · [OSS and CDN](deploy/oss-cdn.md) · [AI integration guide](backend/app/guide.md) (supporting documents in Chinese)
+
+## Docker quick start
+
+Install Git, Docker, the Compose plugin with support for `up --wait --wait-timeout`, a POSIX shell and OpenSSL. Start Docker, then run the following commands.
+
+```sh
+git clone https://github.com/wuyouMaster/drama-studio.git
+cd drama-studio
+./scripts/deploy.sh
+```
+
+If you have already cloned the repository, run `./scripts/deploy.sh` from its root. The script creates a private `.env` with random credentials if the file is missing. It builds both images, starts PostgreSQL, runs migrations and waits for all three services to pass their health checks. Subsequent runs keep your configuration and data volumes.
+
+1. Open [Drama Studio](http://127.0.0.1:8080/). Copy the value of `STUDIO_SETUP_TOKEN` from your local `.env` into the setup code field (初始化码) and create the first administrator.
+2. Select **New project** (＋ 新建项目), enter the series and episode titles, then [upload your first shot](#projects-and-uploads). The workspace starts empty. You can begin without importing a storyboard.
+3. To change the port or domain before deployment, run `./scripts/deploy.sh --init-only`, edit `.env` and run the deployment script. See the [deployment guide](deploy/docker.md) for team access, HTTPS, upgrades and troubleshooting.
+
+| Service | Docker | Local development |
+| --- | --- | --- |
+| Workspace | [Open port 8080](http://127.0.0.1:8080/) | [Open port 5186](http://127.0.0.1:5186/) |
+| AI schema | [OpenAPI](http://127.0.0.1:8080/api/v1/ai/openapi.json) | [OpenAPI](http://127.0.0.1:5186/api/v1/ai/openapi.json) |
+| MCP over HTTP | `http://127.0.0.1:8080/api/v1/mcp` | `http://127.0.0.1:5186/api/v1/mcp` |
+
+> **Protect your data.** By default, Docker publishes the web port on localhost and stores the database and media on separate named volumes. [Back up your data and settings](deploy/docker.md#备份) before maintenance. `docker compose down -v` deletes those volumes.
+
+## Local development
+
+Install uv, Python 3.12, Node.js 22.12+ and npm. Run `./scripts/dev.sh` from the repository root, or double-click `启动审片台.command` on macOS. Open the [development workspace](http://127.0.0.1:5186/).
+
+The script reuses an existing service when available. Close the terminal or press Ctrl+C to stop services started by the script. The frontend uses port `5186` and the API uses `8100`. Override them with `WEB_PORT` and `API_PORT`. Local development and Docker maintain separate data stores.
+
+## Accounts and roles
+
+On first launch, set an administrator name, username and password of at least 10 characters on the host machine. Docker also requires the setup code. Save these credentials before opening access to your team. There is no preset password, public registration or email recovery.
+
+An administrator can open **Team permissions → Add member** (团队权限 → 新增成员), set a temporary password and assign a role per project. New accounts start without project access. Members must change their password on first login and after a reset. Sessions last 12 hours and are shared across tabs in the same browser profile. Disabling an account or resetting its password invalidates existing sessions.
+
+| Role | Permissions |
+| --- | --- |
+| Administrator (管理员) | Access all projects, create projects and manage accounts, passwords and access |
+| Producer (制片) | Manage projects and episodes, edit production content, review takes and manage tasks |
+| Creator (制作) | Edit shots and assets, upload and select media, comment and work on tasks or revisions |
+| Reviewer (审核) | Comment, approve or return takes, assign revisions and perform assigned tasks |
+| Viewer (只读) | View the project, media and progress, and manage personal notifications and password |
+
+A member can have different roles in different projects. All members can read the media in their project, regardless of task assignments. Removing a member preserves past work. Producers should reassign unfinished tasks.
+
+[Back to contents](#contents)
+
+## Projects and uploads
+
+1. **Create a project.** As an administrator, select ＋ 新建项目. Enter a first episode title to open the upload screen immediately. You can also create episodes later under 分集管理 → 新建分集. Episode numbers stay reserved after archiving.
+2. **Add a shot.** Choose 上传镜头 → 新建镜头 beside an episode. Enter the scene and shot codes, then select or drop a start frame, end frame, video or audio file. Submit files separately or together. A failed submission leaves no partial shot. To start with a script, choose 新增分镜.
+3. **Add a version.** From a shot, 上传镜头 defaults to adding a version and keeps previous files. Submit revisions for an open request through 回片审核.
+4. **Create shots in bulk.** 批量建镜 creates one shot per video in selection order. Review the suggested unique codes and durations. The app estimates duration at 24 fps and defaults to 96 frames if it cannot read a valid duration. If a file fails, remove it and continue. Completed shots remain saved.
+
+| Media | Supported formats | Limit per file |
+| --- | --- | --- |
+| Start frames, end frames and references | PNG, JPEG, WebP | 32 MiB |
+| Audio | WAV, MP3, M4A, OGG | 64 MiB |
+| Video | MP4, WebM | 1 GiB |
+
+## Storyboards and versions
+
+- **Edit shots.** Open 进入分镜. You can create a scene while adding a shot. Scene and shot codes accept Latin letters, digits, underscores and hyphens. New shots go at the end of a scene. Reorder them within the scene or restore removed shots from 已移出.
+- **Adjust timing.** Each episode starts at frame zero on a 24 fps timeline. Editing duration or order recalculates in and out points. Changes to dialogue, speakers, timing or sync offsets flag the dialogue for retiming. Changing the design or frames hides outdated trial workflows. Update subtitles, recordings and generated media separately.
+- **Compare versions.** Open 素材版本 to compare, download and select files by type. The first start frame, end frame and audio file become active automatically. Video requires approval. Project totals exclude removed shots. On a revision conflict, keep your edits and check the latest changes before resubmitting.
+- **Review the original.** [Importing a V10 delivery](#data-and-imports) creates editable episodes by chapter and retains the original board and documents as read-only references. Select 编辑工作稿 to open the corresponding draft. Add `original=1` to the original board’s query string for a review-only layout.
+
+Use **← / →** to step through shots and **Space** to play or pause the storyboard. Playback highlights the start and end frames in sequence for each shot’s duration. Start video and audio manually. Search by shot code, character, dialogue, scene or description. Changing scenes clears the search and filters. Click a thumbnail to open its original. Blocking references count as missing artwork, and reused images count once.
+
+## Assets and shot links
+
+Administrators, producers and creators can build a library of characters, locations and props before creating any shots.
+
+| Goal | How to do it |
+| --- | --- |
+| Give one asset several references | Choose 新增资产, enter a name, description and continuity notes, then select or drop images under 上传参考图. You can add images later. Adding more images preserves the current cover. |
+| Create one asset per image | Use 批量建档. Edit the suggested names, types and codes before submitting. Each batch supports up to 50 images and 256 MiB total. A validation error prevents the entire batch from being saved. |
+| Link one asset to many shots | Choose 关联分镜 in the asset details. Filter by episode, scene, code or description. Select all applies only to the current results. |
+| Link several assets to a shot | Open 关联资产 in the draft, choose or create records, then click 保存关联. Links survive shot renaming and asset archiving and restoration. |
+
+Leave the code blank to generate a unique project code starting with `P`, `L` or `D`. Custom codes accept Latin letters, digits, underscores and hyphens. V10 imports flag inferred props as 待核. Confirm or remove these links in the draft. Manual decisions survive restarts.
+
+## Video review and revisions
+
+1. Open **Video review** (回片审核) and choose an episode and shot. New takes await review while the selected version stays active. The queue counts submissions by version and missing submissions by shot.
+2. Compare the take with the storyboard and references. Select 标记当前时间, choose a category, write a note and click 添加意见. Notes show the signed-in author. Click a timestamp to jump to that point in the take.
+3. **Approve** (通过) keeps a take as a candidate. **Approve and select** (通过并采用) makes it active. **Request revision** (退回返工) requires a reason and lets you set an owner and priority. Returning the active take clears its selection.
+4. In 返工管理, start, reassign or withdraw a revision request. Upload the replacement to the original task with a description of the changes. The previous version keeps its notes. Review the replacement using 与旧版对比 and 查看原意见.
+
+## Tasks and progress
+
+Open 进度看板 to assign work for a project, episode or shot. Set the stage, owner, priority, due date and requirements. Starting from a shot preselects it.
+
+- Assignees start work and submit delivery notes for acceptance. Producers can accept, return, cancel or reopen tasks. Requesting a video revision creates a task automatically. It moves to acceptance on resubmission and closes on approval.
+- The board refreshes every 20 seconds. Progress is the number of completed tasks divided by all non-cancelled tasks, including revisions. Filter by assignee, overdue status, episode or stage. Due dates follow the browser’s local date.
+- The inbox refreshes every 15 seconds and lists up to 100 access, task and review notifications, unread first. Open a notification to visit the relevant item or mark all as read. Notifications stay in the app and exclude your own actions.
+
+[Back to contents](#contents)
+
+## Resumable uploads and transcoding
+
+When any file in a submission exceeds 4 MiB, the web, MCP and Python clients split every file in the submission into 4 MiB parts and verify each part. This works with local storage, direct OSS uploads and uploads through the API server.
+
+**Resume an upload.** Pausing lets the current part finish. After a reload or disconnection, resubmit within 24 hours of starting the upload. Use the same account, project, media type, storage mode, filenames and file contents. Only missing parts are sent. Re-enter unsaved shot text and skip any shots already created in a batch.
+
+**Generate previews.** You can play or download the original as soon as the upload finishes. The backend extracts a JPEG poster and encodes H.264 MP4 with AAC when audio is present. It produces 360p, 480p, 720p and 1080p renditions up to the shorter dimension of the source. Smaller videos receive a single compatible rendition. The selected take’s poster can serve as an episode cover when the start frame is missing.
+
+PostgreSQL stores job state and locks. The backend processes one video at a time per database and resumes unfinished work after a restart. Each encode has a one-hour limit. Allow temporary space for the original and outputs. The default encoder comes from `imageio-ffmpeg`. Set `IMAGEIO_FFMPEG_EXE` to use another FFmpeg binary with libx264 and AAC. Multiple instances must share storage settings, media and the database.
+
+## HLS playback
+
+Newly transcoded videos default to automatic quality using [hls.js](https://github.com/video-dev/hls.js/) or native HLS. Manual selection during review, comparison and preview preserves playback position, speed and play state. A single rendition offers no adaptive switching. Finishing a transcode does not interrupt the original. If a rendition fails to load, the player falls back to the source. Downloads always provide the original.
+
+Project permissions protect the master and variant playlists. Automatic and manual playback share fragmented MP4 files. HTTP Range requests retrieve the initialization segment and media segments of roughly two seconds. Bitrates use measured sizes and durations. The proxy, OSS and CDN must support byte ranges.
+
+For older videos, choose 生成 HLS in the transcoding queue. Existing renditions stay available until the new ones are saved. See the [HLS verification steps](deploy/oss-cdn.md#hls-自适应播放验收).
+
+## Media management
+
+Open 媒体管理 from a project or the review screen. Media operations stay within the selected project and preserve review notes, active versions and episode revisions.
+
+| Feature | Behavior |
+| --- | --- |
+| Transcoding queue | Each take has one job. Filter by shot, episode, filename or status. Creators, producers and administrators can prioritize, cancel or retry jobs. Priority changes do not interrupt the current encode. |
+| Storage usage | Totals count unique local and OSS paths. Staging, external references and unknown sizes appear separately. Producers and administrators can check remote objects and parts. Administrators see a warning below 5 GiB free on media or temporary disks. |
+| Cleanup | Producers and administrators can select up to 100 groups and confirm removal. Eligible items include staging parts from completed web uploads, playback copies of unselected takes and obsolete renditions. The server rechecks ownership and references before removal. |
+
+Totals exclude the database, MCP exchange folders, unregistered files, OSS version history, temporary objects from ordinary direct uploads and CDN caches. Cleanup protects originals, posters, references, active renditions, imported sources and pending transfers. You can regenerate playback copies. Once staged parts are removed, a later upload must start over.
+
+## Storage and CDN
+
+Local disk is the default. In 存储与加速, administrators can select a private Alibaba Cloud OSS bucket and enable direct uploads and CDN downloads independently. Changes apply to new uploads across the site. Existing media still uses its original location.
+
+The server stores credentials entered through the web interface in a plain-text settings file. For production, use `OSS_ACCESS_KEY_ID`, `OSS_ACCESS_KEY_SECRET` and `STUDIO_CDN_KEY`. Configure CORS and temporary object expiration before enabling direct uploads. Follow the [OSS and CDN guide](deploy/oss-cdn.md) to test uploads, private downloads and seeking.
+
+[Back to contents](#contents)
+
+## OpenAPI and project keys
+
+Open **AI integration** (AI 接入) in the project overview. Create a separate key for each client. By default, keys grant read-only access for 30 days. Administrators and producers can manage all project keys. Creators can manage their own. Password changes, account deactivation and role changes revoke affected keys. Archiving a project suspends API access.
+
+| Scope | Operations |
+| --- | --- |
+| `read` | Read drafts, assets, review notes and versions. Download references and media. |
+| `deliver` | All read operations plus asset creation, reference uploads, shot creation, asset linking, delivery and resubmission. |
+
+Create projects and episodes in the web interface. The team retains control of approval and selection. The full key appears only once. Store it in a client secret manager or the `STUDIO_TOKEN` environment variable. Keep it out of chats, source files, logs and command-line arguments.
+
+- **OpenAPI.** Import `/api/v1/ai/openapi.json` from your deployment and use the project key as a Bearer token. See the [AI integration guide](backend/app/guide.md) for request order, uploads and errors.
+- **Python.** Download [studio_cli.py](backend/app/studio_cli.py) and run `uv run studio_cli.py project` from its directory. The default port is `5186`. For Docker, set `STUDIO_URL=http://127.0.0.1:8080`. Remote clients need a reachable, trusted HTTPS origin.
+- **Retries.** Send a unique `Idempotency-Key` for each write POST except upload preparation and part transfers. After a timeout, check the receipt before retrying with the same project key, request ID, files, parameters and original `revision`. On conflicts, check for human edits first. Submit writes to the same episode sequentially. The project page shows the ten most recent writes.
+
+## MCP server
+
+| Transport | Connection | Exchange folder |
+| --- | --- | --- |
+| Streamable HTTP | Connect to `/api/v1/mcp`. The handshake and every request require a project key. | On the server, under `/data/exchange/<key ID>/` in Docker |
+| stdio | Install the backend dependencies and start the site. The local client launches [scripts/studio-mcp](scripts/studio-mcp). | On the client computer, under `~/DramaStudio/<key ID>/` by default |
+
+Docker shows the HTTP option by default. To generate a stdio configuration in the web interface, set `STUDIO_STDIO_LAUNCHER` to the absolute path of the launcher on the client computer.
+
+Call `get_project` first to confirm the project, scope and `exchange_dir`. Each key has its own folder. Set `STUDIO_MCP_ROOT` to change the parent directory. Place only the intended files at the top level and pass filenames to tools. Absolute paths, subdirectories, symlinks and hard links are rejected. Revoking a key leaves downloaded files in place.
+
+| Scope | Tools | Purpose |
+| --- | --- | --- |
+| Read | `get_project`, `list_shots`, `get_shot` | Inspect projects, episodes, scripts and feedback |
+| Read | `list_resources`, `get_photo`, `get_version_file` | Find assets and download references or media |
+| Read | `list_files`, `get_receipt` | Check exchange files and receipts for this key |
+| Deliver | `create_resource`, `append_photos` | Create assets and add references |
+| Deliver | `create_shot`, `link_resources` | Add shots, scenes and asset links |
+| Deliver | `deliver_shot` | Submit frames, audio, video or a replacement take |
+
+Read-only keys expose eight tools. Delivery keys expose all thirteen. MCP `request_id` and OpenAPI `Idempotency-Key` share receipts. Read `studio://guide/production` for operating instructions or use the `prepare_shot` prompt to gather requirements for one shot.
+
+### Codex example
+
+In AI 接入, choose 复制 Codex 配置. Add the snippet to your client configuration and make `STUDIO_TOKEN` available to the client process. This example uses Docker’s default port.
+
+```toml
+[mcp_servers.drama_studio]
+url = "http://127.0.0.1:8080/api/v1/mcp"
+bearer_token_env_var = "STUDIO_TOKEN"
+tool_timeout_sec = 180
+```
+
+Reload the client and try a read-only request.
+
+> Read episode 1. List shots missing a start frame or awaiting revision, ordered by shot code. Do not upload anything.
+
+[Back to contents](#contents)
+
+## Data and imports
+
+The frontend uses React, TypeScript, Vite and TanStack Query. The backend uses FastAPI, SQLAlchemy, Alembic and PostgreSQL. Both build independently. The browser accesses application data through the same-origin `/api/v1` endpoint.
+
+| Data | Local development | Docker |
+| --- | --- | --- |
+| Database | `.local/pg`, managed by pgserver over a Unix socket | `postgres` volume |
+| Uploads, thumbnails and references | `.local/media` | `/data/media` on the `studio` volume |
+| Storage settings | `.local/storage.json` | `/data/config/storage.json` |
+| Optional V10 import profile | `.local/v10.json` | `/data/config/v10.json` |
+
+Set `DATABASE_URL` to use an external PostgreSQL instance during development. Set `MEDIA_DIR` to change the root for new media. Existing episodes retain their original paths. When moving a deployment, include the database, upload directory with its `resources/` subdirectory, configuration and external source projects.
+
+**Import a read-only delivery.** Set `V10_ROOT` before startup or provide `root`, `project`, `board`, `title` and a `reused` shot mapping in the local profile. For Docker, see [read-only mounts](deploy/docker.md#可选的只读-v10-原稿). Startup does not scan neighboring folders.
+
+The importer reads the locked storyboard and frame manifest, verifies source image SHA-256 checksums and references external assets and documents by path. It skips previously imported versions on restart. After moving the source, reimport the same manifest to update paths while keeping drafts. Use a different `board` ID for each version so identical shot codes stay separate.
+
+## Run the backend
+
+Start from the repository root. The bootstrap command runs migrations and initializes an external delivery if configured.
+
+```sh
+cd backend
+uv sync --frozen
+uv run python -m app.bootstrap
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8100
+```
+
+Open the [FastAPI documentation](http://127.0.0.1:8100/docs). Web requests use session cookies. AI requests use project keys. An installation with `uv sync --frozen --no-dev` requires an external database.
+
+## Run the frontend
+
+Open a second terminal at the repository root.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Vite proxies `/api` to `API_ORIGIN`, which defaults to `http://127.0.0.1:8100`. Run `npm run build` to produce `dist/`. When hosting the static build, keep the same-origin API proxy and preserve the original Host header. See [team access over HTTPS](deploy/docker.md#团队-https-访问).
+
+## Testing
+
+Install dependencies for both services and apply database migrations first. Run these commands from the repository root. Skip the browser installation if `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` already points to Chromium.
+
+```sh
+(cd backend && uv run ruff check . && uv run alembic check && uv run pytest -q)
+(cd frontend && npx playwright install chromium && npm run build && npm test)
+```
+
+The [browser test harness](scripts/test-studio.py) creates a temporary PostgreSQL cluster, media directory and synthetic clips. It uses ports `5196` and `8112`. Tests cover collaboration, review, resubmission, resumable uploads, transcoding, HLS, cleanup, HTTP MCP and stdio. Keep `STUDIO_ISOLATED` disabled on live services.
+
+Regular tests require no source project. Set `V10_ROOT` to exercise import and file access. Original-board comparisons also require expected shot codes, filter counts and search examples in `.local/v10-tests.json`. See the [review tests](frontend/tests/review.test.mjs) and [visual tests](frontend/tests/visual.test.mjs). Screenshots stay on the local machine.
+
+## GitHub Actions
+
+Pushes to `main`, pull requests and manual [CI runs](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml) trigger separate application and Docker smoke tests. The [workflow](.github/workflows/ci.yml) has read-only repository access. It needs no real accounts, OSS credentials or source projects and publishes no images, screenshots or production data.
+
+Review `git diff --cached --stat` and `git diff --cached` before committing. Keep private data under `.local/`, deployment credentials in `.env` and secret fields blank in [.env.example](.env.example).
+
+[Back to contents](#contents) · [简体中文](README.md)
