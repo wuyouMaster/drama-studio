@@ -1,5 +1,6 @@
 from alembic import context
 
+from app import genledger  # noqa: F401
 from app.db import engine
 from app.models import Base
 

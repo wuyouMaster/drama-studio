@@ -26,6 +26,8 @@ services:
       db:
         condition: service_healthy
     environment:
+      STUDIO_SHARE_DIR: /share-access
+      STUDIO_EXTERNAL_SHARING: ${STUDIO_EXTERNAL_SHARING:-1}
       POSTGRES_HOST: db
       POSTGRES_DB: studio
       POSTGRES_USER: studio
@@ -35,9 +37,18 @@ services:
       STUDIO_STDIO_LAUNCHER: ${STUDIO_STDIO_LAUNCHER:-}
       OSS_ACCESS_KEY_ID: ${OSS_ACCESS_KEY_ID:-}
       OSS_ACCESS_KEY_SECRET: ${OSS_ACCESS_KEY_SECRET:-}
+      STUDIO_GENERATOR_MODE: ${STUDIO_GENERATOR_MODE:-local}
+      STUDIO_GENERATOR_PAID: ${STUDIO_GENERATOR_PAID:-0}
+      STUDIO_GENERATOR_URL: ${STUDIO_GENERATOR_URL:-}
+      STUDIO_GENERATOR_KEY: ${STUDIO_GENERATOR_KEY:-}
+      STUDIO_GENERATOR_LOOKUP: ${STUDIO_GENERATOR_LOOKUP:-1}
+      STUDIO_GENERATOR_CALLBACK_BASE: ${STUDIO_GENERATOR_CALLBACK_BASE:-}
+      STUDIO_GENERATOR_DRAFT_COST: ${STUDIO_GENERATOR_DRAFT_COST:-0}
+      STUDIO_GENERATOR_FINAL_COST: ${STUDIO_GENERATOR_FINAL_COST:-0}
       STUDIO_CDN_KEY: ${STUDIO_CDN_KEY:-}
     volumes:
       - studio:/data
+      - share-access:/share-access
     networks: [database, web]
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8100/api/v1/session', timeout=4).close()"]
@@ -69,3 +80,4 @@ networks:
 volumes:
   postgres:
   studio:
+  share-access:

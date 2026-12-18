@@ -83,13 +83,26 @@ window.addEventListener("storage", (event) => {
 export function notification(body: string, url: string) {
   if (!isEnglish()) return body;
   const view = new URLSearchParams(url.split("?")[1]).get("view");
+  if (view === "collaboration" || body.startsWith("外包交片 · "))
+    return body.replace(
+      /^(客户意见|外包交片) · /,
+      (_, label) => tr(label) + " · ",
+    );
+  if (view === "tasks" || view === "reviews")
+    body = body.replace(/^外包 · /, "Vendor — ");
+  if (view === "inputs" || view === "releases")
+    return body.split(" · ").map(tr).join(" · ");
   if (view === "tasks") {
     return body
       .replace(
         /^(.+?) · ([^·]+) · /,
         (_, user, action) => `${user} · ${tr(action)} · `,
       )
-      .replace(/( · [\w-]+ · )视频返工$/, "$1Video rework");
+      .replace(/( · [\w-]+ · )视频返工$/, "$1Video rework")
+      .replace(
+        / · (\S+) × (\d+)$/,
+        (_, stage, n) => " · " + tr(stage) + " × " + n,
+      );
   }
   if (view === "reviews") {
     const submission = body.match(
@@ -102,7 +115,7 @@ export function notification(body: string, url: string) {
       (_, prefix, action) => prefix + tr(action) + " ",
     );
   }
-  return body.replace(
+  return tr(body).replace(
     /^你的项目角色已设为「(.+)」$/,
     (_, role) => "Your project role is now " + tr(role),
   );

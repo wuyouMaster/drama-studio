@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   assetUrl,
   reviewUrl,
+  revisionQuery,
   loadBoard,
   write,
   type Shot,
@@ -39,7 +40,9 @@ export function MediaPanel({
   const [slot, setSlot] = useState<Slot>("S");
   const [chosen, pick] = useState<string>();
   const { busy, error, run } = useSave();
-  const all = latest.rows.find((r) => r.id === shot.id)?.versions ?? [];
+  const latestShot = latest.rows.find((r) => r.id === shot.id);
+  const suffix = revisionQuery(latest.revision, latestShot);
+  const all = latestShot?.versions ?? [];
   const versions = all.filter((v) => v.slot === slot);
   const current = versions.find((v) => v.active);
   const selected =
@@ -57,15 +60,7 @@ export function MediaPanel({
   };
   const adopt = (v: Version) =>
     run(async () => {
-      await write(
-        prefix +
-          "/" +
-          v.id +
-          "?revision=" +
-          latest.revision +
-          "&active=" +
-          !v.active,
-      );
+      await write(prefix + "/" + v.id + suffix + "&active=" + !v.active);
       await refresh(v.active ? v.id : current?.id);
     });
   const image = slot === "S" || slot === "E";
@@ -174,7 +169,7 @@ export function MediaPanel({
               const form = event.currentTarget;
               run(async () => {
                 const result = await write(
-                  prefix + "?revision=" + latest.revision + "&slot=" + slot,
+                  prefix + suffix + "&slot=" + slot,
                   body,
                   "POST",
                 );

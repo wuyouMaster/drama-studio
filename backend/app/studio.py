@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
-from .access import MAKE, MANAGE, Database, actor, admin, permissions, require
+from .access import MAKE, MANAGE, Database, activity, actor, admin, permissions, require
 from .episodes import new_episode, project_library
 from .models import Board, Episode, Project, Scene, Shot
 
@@ -77,11 +77,31 @@ def guard(item, revision):
 
 
 def lock_episode(db, key, revision, allow_archived=False, allowed=MAKE):
-    ep = guard(db.get(Episode, key, with_for_update=True), revision)
+    ep = db.get(Episode, key, with_for_update=True, populate_existing=True)
+    if not ep:
+        raise HTTPException(404, "记录不存在")
     require(db, ep.project_id, allowed)
-    if db.get(Project, ep.project_id).archived or (ep.archived and not allow_archived):
+    if db.get(Project, ep.project_id, populate_existing=True).archived or (ep.archived and not allow_archived):
         raise HTTPException(409, "请先恢复已归档的项目或分集")
-    return ep
+    return guard(ep, revision if revision is not None else ep.revision)
+
+
+def lock_target(db, key, uid, revision, shot_revision, allowed=MAKE):
+    # Retain the aggregate counter for legacy clients and structural changes.
+    # New clients compare the actual shot, even after a different shot changed.
+    ep = lock_episode(db, key, revision if shot_revision is None else None, allowed=allowed)
+    shot = db.scalar(
+        select(Shot)
+        .where(Shot.id == uid, Shot.board_id == key)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if not shot or shot.archived:
+        raise HTTPException(404, "未找到可用镜头")
+    if shot_revision is not None and shot.revision != shot_revision:
+        raise HTTPException(409, "该镜头已有变更，请核对最新状态后重试")
+    shot.revision += 1
+    return ep, shot
 
 
 def require_shot(db, key, uid):
@@ -127,6 +147,10 @@ def edit_project(key: str, revision: int, data: ProjectData, db: Database):
 def archive_project(key: str, revision: int, archived: bool, db: Database):
     require(db, key, MANAGE)
     guard(db.get(Project, key, with_for_update=True), revision).archived = archived
+    if archived:
+        from .share_access import invalidate
+
+        invalidate(db, key=key)
     return finish(db, key)
 
 
@@ -159,26 +183,47 @@ def edit_episode(key: str, revision: int, data: EpisodeData, db: Database):
 
 @router.put("/episodes/{key}/archive")
 def archive_episode(key: str, revision: int, archived: bool, db: Database):
-    lock_episode(db, key, revision, True, MANAGE).archived = archived
+    ep = lock_episode(db, key, revision, True, MANAGE)
+    ep.archived = archived
+    if archived:
+        from .share_access import invalidate
+
+        ids = db.scalars(select(Shot.id).where(Shot.board_id == key))
+        invalidate(db, key=ep.project_id, shots=set(map(str, ids)))
     return finish(db, key)
 
 
 @router.put("/episodes/{key}/scenes/{code}")
 def edit_scene(key: str, code: str, revision: int, data: SceneData, db: Database):
-    lock_episode(db, key, revision)
+    ep = lock_episode(db, key, revision)
     scene = db.get(Scene, (key, code))
     if not scene:
         raise HTTPException(404, "场次不存在")
     scene.info = {**scene.info, **data.model_dump()}
+    for shot in db.scalars(select(Shot).where(Shot.board_id == key, Shot.info["场"].as_string() == code)):
+        shot.revision += 1
+        activity(db, ep.project_id, "编辑场次", shot.id, code=shot.code)
     return finish(db, key)
 
 
 @router.post("/episodes/{key}/shots", status_code=201)
 @router.put("/episodes/{key}/shots/{uid}")
-def save_shot(key: str, revision: int, data: ShotData, db: Database, uid: UUID | None = None):
-    lock_episode(db, key, revision)
+def save_shot(
+    key: str, revision: int, data: ShotData, db: Database, uid: UUID | None = None, shot_revision: int | None = None
+):
+    if uid:
+        from .origins import flag_pending, snapshot
+
+        ep, previous = lock_target(db, key, uid, revision, shot_revision)
+        before = snapshot(previous)
+    else:
+        ep = lock_episode(db, key, revision)
     shot = apply_shot(db, key, data, uid)
-    return finish(db, key, code=shot.code)
+    if uid:
+        flag_pending(db, shot, before)
+    db.flush()
+    activity(db, ep.project_id, "编辑分镜" if uid else "新增分镜", shot.id, code=shot.code)
+    return finish(db, key, code=shot.code, shot_revision=shot.revision)
 
 
 def apply_shot(db, key: str, data: ShotData, uid: UUID | None = None):
@@ -249,10 +294,16 @@ def apply_shot(db, key: str, data: ShotData, uid: UUID | None = None):
 def change_position(
     key: str, uid: UUID, revision: int, action: Literal["earlier", "later", "remove", "restore"], db: Database
 ):
-    lock_episode(db, key, revision)
+    ep = lock_episode(db, key, revision)
     shot = require_shot(db, key, uid)
     if action in ("remove", "restore"):
         shot.archived = action == "remove"
+        if shot.archived:
+            from .share_access import invalidate
+
+            invalidate(db, key=ep.project_id, shots={str(shot.id)})
+        shot.revision += 1
+        activity(db, ep.project_id, "移出分镜" if shot.archived else "恢复分镜", shot.id, code=shot.code)
     else:
         group = list(
             db.scalars(

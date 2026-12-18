@@ -16,7 +16,19 @@ from sqlalchemy import or_, select, update
 from . import playback, storage, transfers
 from .access import MAKE, MANAGE, Database, actor, require
 from .episodes import media_dir
-from .models import Asset, Board, Episode, MediaVersion, Project, Resource, Shot, Transfer
+from .models import (
+    Asset,
+    Board,
+    Episode,
+    ExternalShare,
+    Generation,
+    MediaVersion,
+    Project,
+    ReleaseSource,
+    Resource,
+    Shot,
+    Transfer,
+)
 
 router = APIRouter(prefix="/api/v1/projects/{pid}/media")
 
@@ -64,7 +76,7 @@ def jobs(pid: str, db: Database):
                 "status": v.processing or "排队中",
                 "adaptive": adaptive(v),
                 "levels": [r["label"] for r in v.renditions],
-                "job": {k: x for k, x in v.job.items() if k != "run"},
+                "job": playback.public_job(v),
             }
         )
     return rows
@@ -144,7 +156,9 @@ def inventory(db, pid, verify=False):
     owned = set(db.scalars(select(Episode.board_id).where(Episode.project_id == pid)))
     assets = {str(a.id): a for a in db.scalars(select(Asset).where(Asset.board_id.in_(boards)))}
     items = list(db.execute(videos(pid)))
-    refs = Counter()
+    refs = Counter(
+        str(ref) for ref in db.scalars(select(ReleaseSource.asset_id).join(Asset).where(Asset.board_id.in_(boards)))
+    )
     kinds = {}
     for v in db.scalars(select(MediaVersion).join(Shot).where(Shot.board_id.in_(boards))):
         refs[str(v.asset_id)] += 1
@@ -188,6 +202,14 @@ def inventory(db, pid, verify=False):
             size = local_size(board.root, a.path)
         sizes[key] = size
         record("待回收" if a.retired else kinds.get(key, "其他文件"), place, identity, size)
+
+    # Unsubmitted takes are retained as provenance, never included in derivative cleanup.
+    outputs = select(Generation.id, Generation.checksum, Generation.upload).where(Generation.project_id == pid)
+    for uid, checksum, upload in db.execute(outputs):
+        if checksum or upload:
+            root = media_dir() / ".generation" / str(uid)
+            name = "take.mp4" if checksum else "result.part"
+            record("生成结果" if checksum else "上传分片", "本地", str(root / name), local_size(root, name))
 
     for resource in db.scalars(select(Resource).where(Resource.project_id == pid)):
         photos = []
@@ -251,10 +273,23 @@ def inventory(db, pid, verify=False):
                     "unknown": False,
                 }
             )
+    shared = {
+        row["version_id"]
+        for rows in db.scalars(
+            select(ExternalShare.items).where(
+                ExternalShare.project_id == pid,
+                ExternalShare.kind == "client",
+                ExternalShare.revoked.is_(None),
+                ExternalShare.expires > datetime.now(UTC),
+            )
+        )
+        for row in rows
+    }
     for v, code, number, _, _ in items:
         ids = [x["asset"] for x in v.renditions]
         if (
             v.active
+            or str(v.id) in shared
             or v.processing != "已完成"
             or not ids
             or not sizes.get(str(v.asset_id))
@@ -336,6 +371,8 @@ def collect(db, ref):
     a = db.get(Asset, ref, with_for_update=True)
     if not a:
         return True
+    if db.scalar(select(ReleaseSource.asset_id).where(ReleaseSource.asset_id == ref).limit(1)):
+        return False
     if not a.retired or not disposable(a, db.get(Board, a.board_id)):
         return False
     try:

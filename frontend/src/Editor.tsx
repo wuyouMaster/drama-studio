@@ -3,9 +3,17 @@ import { tr, isEnglish, subtitle, quantity } from "./i18n";
 import { UploadShots } from "./UploadShots";
 import { UserMenu, useAccess } from "./Identity";
 import { LinkPicker } from "./Catalog";
-import { reviewUrl, libraryUrl } from "./api";
 import { useState } from "react";
-import { type Board, type Shot, write, homeUrl, boardUrl } from "./api";
+import {
+  type Board,
+  type Shot,
+  write,
+  homeUrl,
+  boardUrl,
+  reviewUrl,
+  libraryUrl,
+  revisionQuery,
+} from "./api";
 import { Actions, Modal, useSave } from "./ui";
 import { MediaPanel } from "./MediaPanel";
 
@@ -30,19 +38,24 @@ function reload(board: Board, code?: string) {
   location.reload();
 }
 function Sheet({
-  board,
-  shot,
+  board: initialBoard,
+  shot: initialShot,
   close,
   mode,
 }: Context & { mode: Exclude<Mode, "media" | "links"> }) {
   const { run, error, busy } = useSave();
+  // Keep the draft and its revision together if the board refreshes in another tab.
+  const [{ board, shot }] = useState({
+    board: initialBoard,
+    shot: initialShot,
+  });
   const x = mode === "edit" ? shot : undefined;
   const scene = board.scenes.find((s) => s.k === shot?.场);
   const [target, choose] = useState(scene?.k ?? board.allScenes?.[0]?.k ?? "");
   const [frames, setFrames] = useState(x?.净帧 ?? 96);
   const [tab, show] = useState(0);
   const prefix = "/episodes/" + board.id;
-  const suffix = "?revision=" + board.revision;
+  const suffix = revisionQuery(board.revision);
   const [dirty, setDirty] = useState(false);
   const cancel = () => {
     if (!dirty || confirm(tr("放弃尚未保存的修改？"))) close();
@@ -143,7 +156,10 @@ function Sheet({
                   delete data[key];
               } else data.场 = target;
               const saved = await write(
-                prefix + "/shots" + (x ? "/" + x.id : "") + suffix,
+                prefix +
+                  "/shots" +
+                  (x ? "/" + x.id : "") +
+                  revisionQuery(board.revision, x),
                 data,
                 x ? "PUT" : "POST",
               );

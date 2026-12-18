@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 ca-c
     && rm -rf /var/lib/apt/lists/*
 RUN groupadd --gid 10001 studio && useradd --uid 10001 --gid studio --create-home studio \
     && mkdir -p /data/media /data/config /data/exchange /imports/v10 \
-    && chown -R studio:studio /data
+    && mkdir -p /share-access && chown -R studio:studio /data /share-access
 COPY --from=dependencies /opt/studio/.venv ./.venv
 COPY alembic.ini ./
 COPY migrations/ migrations/

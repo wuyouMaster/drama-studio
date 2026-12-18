@@ -1,0 +1,375 @@
+.inputWorkspace {
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(286px, 23%) minmax(0, 1fr);
+  max-width: 1690px;
+  min-height: calc(100dvh - 80px);
+  overflow-wrap: anywhere;
+}
+.inputRail {
+  padding: 24px 16px;
+  border-right: 1px solid var(--line);
+  background: #111714;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.inputRail .tabs {
+  gap: 6px;
+}
+.inputRail .tabs button {
+  padding: 6px 9px;
+  font-size: 13px;
+}
+.inputSearch {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 12px;
+}
+.inputSearch input {
+  flex: 1;
+  min-width: 0;
+}
+.inputSearch select {
+  max-width: 47%;
+  padding-inline: 5px;
+}
+.inputIndex {
+  display: grid;
+  gap: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.inputIndex button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  max-width: 100%;
+  padding: 10px;
+}
+.inputIndex button:hover,
+.inputIndex button[aria-current="true"] {
+  background: #23342d;
+  border-color: #344e43;
+  color: var(--mint);
+}
+.inputIndex button > :last-child {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.inputIndex button small,
+.inputConfig label small {
+  display: block;
+}
+.inputStatus,
+.inputPublished {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 13px/1.6 system-ui;
+  color: #adb6b0;
+}
+.inputStatus::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+}
+.inputStatus.good,
+.inputPublished {
+  color: var(--mint);
+}
+.inputStatus.hold,
+.inputButtons .attention,
+.inputNote b {
+  color: var(--rust);
+}
+.inputDetail {
+  padding: clamp(22px, 3vw, 48px);
+  min-width: 0;
+}
+.inputHero,
+.inputHero > div,
+.inputSection,
+.inputCandidates,
+.inputButtons,
+.inputUses,
+.inputGallery,
+.inputModes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.inputHero {
+  justify-content: space-between;
+}
+.inputHero a,
+.inputCandidates a,
+.inputButtons a,
+.inputUses,
+.inputSection small {
+  font-size: 13px;
+}
+.inputAction {
+  margin-top: 12px;
+  color: #b6c4bb;
+  line-height: 1.8;
+  max-width: 62em;
+}
+.inputSection {
+  margin: 32px 0 12px;
+  gap: 10px;
+}
+.inputSection h3 {
+  font-family: "Songti SC", serif;
+  color: var(--rust);
+  font-size: 18px;
+}
+.inputEmpty,
+.inputNote {
+  padding: 18px;
+  border: 1px dashed #405149;
+  border-radius: 9px;
+  background: #141b18;
+  color: #b6c4bb;
+  font-size: 14px;
+}
+.inputNote {
+  border-color: #614e36;
+  margin-top: 18px;
+}
+.inputNote p {
+  white-space: pre-wrap;
+}
+.inputRequirement {
+  margin-top: 9px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 16px;
+  background: #161e1a;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.inputRequirement.pending {
+  border-color: #755839;
+}
+.inputButtons {
+  gap: 9px;
+  justify-content: flex-end;
+  max-width: 360px;
+}
+.inputThumb {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 42px;
+  border-radius: 5px;
+  background: #0f1512;
+  object-fit: cover;
+  font-size: 12px;
+  color: #98aa9f;
+  flex-shrink: 0;
+}
+.inputRequirement .inputThumb {
+  width: 112px;
+  height: 78px;
+}
+.inputDigest {
+  font-size: 12px;
+  color: var(--mint);
+  margin-top: 6px;
+}
+.inputDigest code {
+  margin-left: 6px;
+  color: #98aa9f;
+  font-size: 11px;
+}
+.inputCandidates a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mint);
+}
+.inputCandidates {
+  gap: 16px;
+}
+.inputForm {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  margin: 0;
+  padding: 20px 24px;
+  border: none;
+  overflow-wrap: anywhere;
+}
+.inputConfigList {
+  display: grid;
+  gap: 6px;
+  max-height: 40dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.inputConfig {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.7fr);
+  gap: 10px;
+  padding: 9px;
+  background: #18201c;
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+.inputConfig:not(.marked) label {
+  grid-column: 1/-1;
+}
+.inputConfig.marked {
+  border-color: #486357;
+}
+.inputConfig label,
+.inputModes label {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 9px;
+  cursor: pointer;
+  padding: 2px 0;
+  color: #e4ece6;
+}
+.inputForm input[type="checkbox"],
+.inputForm input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--mint);
+  flex-shrink: 0;
+  margin: 0;
+}
+.inputUses span,
+.inputUses a {
+  display: inline-block;
+  border: 1px solid #3c4a42;
+  border-radius: 6px;
+  padding: 5px 10px;
+  background: #19221e;
+}
+.inputCompare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 22px;
+}
+.inputCompare figure {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: #0c100e;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.inputCompare figcaption {
+  background: #18211d;
+  padding: 9px 14px;
+  font-size: 13px;
+  color: var(--mint);
+}
+.inputCompare figure small {
+  margin: auto;
+  padding: 16px;
+}
+.inputCompare img {
+  display: block;
+  width: 100%;
+  height: clamp(175px, 26vw, 380px);
+  object-fit: contain;
+}
+.inputGallery {
+  margin: 12px 0 20px;
+  gap: 7px;
+}
+.inputGallery button {
+  padding: 2px;
+}
+.inputGallery button[aria-pressed="true"] {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 1px var(--mint);
+}
+.inputGallery .inputThumb {
+  height: 54px;
+  width: 72px;
+}
+@media (max-width: 1160px) {
+  .inputRequirement {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+  }
+  .inputButtons {
+    grid-column: 1/-1;
+    max-width: none;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 819px) {
+  .inputWorkspace {
+    display: block;
+    min-height: 0;
+  }
+  .inputRail {
+    position: static;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 14px;
+  }
+  .inputIndex {
+    max-height: 182px;
+  }
+  .inputDetail {
+    padding: 22px 14px 40px;
+  }
+  .inputForm {
+    padding: 16px 14px;
+  }
+  .inputConfig {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inputConfig label {
+    grid-column: 1/-1;
+  }
+  .inputConfig select {
+    max-width: 100%;
+    font-size: 13px;
+    padding: 7px 4px;
+  }
+  .inputRequirement {
+    padding: 12px;
+  }
+  .inputRequirement .inputThumb {
+    width: 80px;
+    height: 72px;
+  }
+  .inputCompare {
+    gap: 8px;
+  }
+  .inputCompare img {
+    height: 145px;
+  }
+  .inputHero nav,
+  .inputButtons {
+    gap: 8px;
+  }
+  .inputButtons button {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+}

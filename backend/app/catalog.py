@@ -1,5 +1,5 @@
 from collections import defaultdict
-from contextlib import ExitStack
+from hashlib import file_digest
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -10,12 +10,12 @@ from pydantic import Field, TypeAdapter, ValidationError
 from sqlalchemy import select
 
 from . import storage
-from .access import MAKE, require
+from .access import MAKE, activity, require
 from .episodes import media_dir
 from .library import resolve_asset
 from .media import IMAGES, validate_file
 from .models import Board, Episode, MediaVersion, Project, Resource, Scene, Shot, ShotResource
-from .studio import Code, Database, FormData, Title, finish, guard, lock_episode, require_shot
+from .studio import Code, Database, FormData, Title, finish, guard, lock_episode, lock_target
 
 router = APIRouter(prefix="/api/v1")
 
@@ -49,11 +49,12 @@ def card(r):
     }
 
 
-def shot_resources(db, keys):
+def shot_resources(db, keys, shot_ids=None):
     linked = defaultdict(list)
-    for link, item in db.execute(
-        select(ShotResource, Resource).join(Resource).join(Shot).where(Shot.board_id.in_(keys)).order_by(Resource.code)
-    ):
+    query = select(ShotResource, Resource).join(Resource).join(Shot).where(Shot.board_id.in_(keys))
+    if shot_ids is not None:
+        query = query.where(Shot.id.in_(shot_ids))
+    for link, item in db.execute(query.order_by(Resource.code)):
         linked[link.shot_id].append({**card(item), "basis": link.basis})
     return linked
 
@@ -115,6 +116,12 @@ def save_photo(item, image, cleanup, cfg):
         raise HTTPException(exc.status_code, f"{name} · {exc.detail}") from exc
     ref = str(uuid4())
     folder = media_dir() / "resources" / str(item.id)
+    # Direct OSS transfers keep their server-side copy path. Hash those photos
+    # only if they are actually published, using the verified destination.
+    checksum = None
+    if not isinstance(image.file, storage.ObjectReader):
+        image.file.seek(0)
+        checksum = file_digest(image.file, "sha256").hexdigest()
     original = storage.persist(cfg, folder / (ref + suffix), image.file, cleanup)
     jpeg = storage.jpeg(thumb)
     preview = storage.persist(cfg, folder / (ref + ".thumb.jpg"), jpeg, cleanup)
@@ -122,6 +129,7 @@ def save_photo(item, image, cleanup, cfg):
         "id": ref,
         "name": name,
         "path": original,
+        "checksum": checksum,
         "thumb": preview,
         "size": image.size,
         "thumbSize": jpeg.getbuffer().nbytes,
@@ -176,14 +184,12 @@ def save_resource(
         item = Resource(id=uuid4(), project_id=key, photos=[])
     set_fields(item, data, codes_for(db, key))
     db.add(item)
-    with ExitStack() as cleanup:
+    with storage.media_transaction(db) as cleanup:
         if image:
             cfg = storage.for_project(db, key)
             photos = [save_photo(item, f, cleanup, cfg) for f in image]
             item.photos = item.photos + photos if keep_cover else photos + item.photos
-        result = finish(db, item.id)
-        cleanup.pop_all()
-        return result
+        return {"id": item.id}
 
 
 @router.post("/projects/{key}/resources/batch", status_code=201)
@@ -208,19 +214,24 @@ def batch_resources(
     # Reserve hand-picked codes before allocating the remaining ones.
     for item, data in sorted(zip(items, entries, strict=True), key=lambda pair: not pair[1].code):
         set_fields(item, data, codes)
-    with ExitStack() as cleanup:
+    with storage.media_transaction(db) as cleanup:
         cfg = storage.for_project(db, key)
         for item, f in zip(items, image, strict=True):
             item.photos = [save_photo(item, f, cleanup, cfg)]
         db.add_all(items)
-        result = finish(db, items[0].id, ids=[i.id for i in items])
-        cleanup.pop_all()
-        return result
+        return {"id": items[0].id, "ids": [i.id for i in items]}
 
 
 @router.put("/projects/{key}/resources/{rid}/archive")
 def archive_resource(key: str, rid: UUID, revision: int, archived: bool, db: Database):
     resource_for(db, key, rid, revision).archived = archived
+    if archived and db.scalar(
+        select(Shot.id)
+        .join(Episode, Shot.board_id == Episode.board_id)
+        .where(Episode.project_id == key, Shot.input_plan.contains({"items": [{"resource_id": str(rid)}]}))
+        .limit(1)
+    ):
+        raise HTTPException(409, "请先从必需参考清单移除该资产")
     return finish(db, rid)
 
 
@@ -258,11 +269,9 @@ class Links(FormData):
 
 
 @router.put("/episodes/{key}/shots/{uid}/resources")
-def link_resources(key: str, uid: UUID, revision: int, data: Links, db: Database):
+def link_resources(key: str, uid: UUID, revision: int, data: Links, db: Database, shot_revision: int | None = None):
     ids = data.ids
-    ep = lock_episode(db, key, revision)
-    if require_shot(db, key, uid).archived:
-        raise HTTPException(409, "镜头已移出")
+    ep, shot = lock_target(db, key, uid, revision, shot_revision)
     old = {link.resource_id: link for link in db.scalars(select(ShotResource).where(ShotResource.shot_id == uid))}
     added = set(ids) - old.keys()
     available = set(
@@ -277,11 +286,14 @@ def link_resources(key: str, uid: UUID, revision: int, data: Links, db: Database
     for rid in set(data.confirmed) & old.keys() & set(ids):
         if old[rid].basis.endswith("待核"):
             old[rid].basis = "画面描述 · 已确认"
+    if {UUID(r["resource_id"]) for r in shot.input_plan.get("items", [])} - set(ids):
+        raise HTTPException(409, "请先从必需参考清单移除该资产")
     for rid in old.keys() - set(ids):
         db.delete(old[rid])
     for rid in added:
         db.add(ShotResource(resource_id=rid, shot_id=uid, basis="手动关联"))
-    return finish(db, uid)
+    activity(db, ep.project_id, "关联资产", uid, code=shot.code)
+    return finish(db, uid, revision=ep.revision, shot_revision=shot.revision)
 
 
 @router.get("/projects/{key}/resources/{rid}/shots")
@@ -362,6 +374,11 @@ def assign_shots(key: str, rid: UUID, revision: int, data: Changes, db: Database
     }
     if existing.keys() != data.remove:
         raise HTTPException(409, "分镜关联已变更，请刷新后再操作")
+    for shot in db.scalars(select(Shot).where(Shot.id.in_(changed))):
+        if shot.id in data.remove and any(row["resource_id"] == str(rid) for row in shot.input_plan.get("items", [])):
+            raise HTTPException(409, "请先从必需参考清单移除该资产")
+        shot.revision += 1
+        activity(db, key, "关联资产", shot.id, code=shot.code)
     for link in existing.values():
         db.delete(link)
     db.add_all(ShotResource(shot_id=uid, resource_id=rid, basis="手动关联") for uid in data.add)

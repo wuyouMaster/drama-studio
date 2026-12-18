@@ -16,7 +16,7 @@ from sqlalchemy import delete, select, text, update
 from sqlalchemy.orm import Session
 
 from .db import session
-from .models import Account, ApiKey, Login, Member, Notice, Project
+from .models import Account, ApiKey, Login, Member, Notice, ProductionEvent, Project
 
 router = APIRouter(prefix="/api/v1")
 Raw = Annotated[Session, Depends(session)]
@@ -56,7 +56,14 @@ def current(request, db):
 
 
 def authenticated(request: Request, db: Raw):
+    if request.headers.get("authorization", "").lower().startswith("bearer "):
+        raise HTTPException(401, "请使用成员账号登录")
     user = current(request, db)
+    if user and request.method not in ("GET", "HEAD"):
+        # Revocation and a write by this principal must not pass each other.
+        db.refresh(user, with_for_update={"read": True})
+        if not user.enabled or not current(request, db):
+            raise HTTPException(401, "请登录或先修改临时密码")
     if not user or user.temporary:
         raise HTTPException(401, "请登录或先修改临时密码")
     db.info["actor"] = user
@@ -117,6 +124,45 @@ def tell(db, project, recipients, body, url):
         db.add(Notice(account_id=uid, project_id=project, body=body, url=url))
 
 
+def activity(db, project, action, target, **details):
+    user = actor(db)
+    key = db.info.get("api_key")
+    if key:
+        details["key_id"] = str(key.id)
+    db.add(
+        ProductionEvent(
+            project_id=project,
+            actor_id=user.id,
+            by=f"{user.name} · {user.username}",
+            action=action,
+            target=str(target),
+            details=details,
+        )
+    )
+
+
+@router.get("/projects/{key}/activity")
+def recent_activity(key: str, db: Database, before: int | None = None):
+    require(db, key, MANAGE)
+    query = select(ProductionEvent).where(ProductionEvent.project_id == key)
+    if before is not None:
+        query = query.where(ProductionEvent.id < before)
+    rows = db.scalars(query.order_by(ProductionEvent.id.desc()).limit(50))
+    return [
+        {
+            **{col.name: getattr(row, col.name) for col in ProductionEvent.__table__.columns},
+            "details": {k: v for k, v in row.details.items() if k not in {"digest", "result", "items"}},
+        }
+        for row in rows
+    ]
+
+
+def sign_grants(db, uid):
+    return list(
+        db.scalars(select(Member.project_id).where(Member.account_id == uid, Member.role == "制片", Member.can_sign))
+    )
+
+
 def issue(request, response, db, user):
     token = token_urlsafe(32)
     now = datetime.now(UTC)
@@ -168,7 +214,11 @@ def status(request: Request, db: Raw):
         if initial and os.getenv("STUDIO_SETUP_TOKEN"):
             return {"setup": True, "requires_setup_token": True}
         return {"setup": initial}
-    return {"user": profile(user), "roles": permissions(db, user) if not user.temporary else {}}
+    return {
+        "user": profile(user),
+        "roles": permissions(db, user) if not user.temporary else {},
+        "sign_projects": sign_grants(db, user.id) if not user.temporary else [],
+    }
 
 
 @router.post("/setup", status_code=201)
@@ -237,7 +287,10 @@ def logout(request: Request, response: Response, db: Raw):
 @router.get("/accounts")
 def accounts(db: Database):
     admin(db)
-    return [{**profile(u), "roles": permissions(db, u)} for u in db.scalars(select(Account).order_by(Account.username))]
+    return [
+        {**profile(u), "roles": permissions(db, u), "sign_projects": sign_grants(db, u.id)}
+        for u in db.scalars(select(Account).order_by(Account.username))
+    ]
 
 
 @router.post("/accounts", status_code=201)
@@ -254,6 +307,14 @@ def revoke_keys(db, uid, project=None):
     if project:
         query = query.where(ApiKey.project_id == project)
     db.execute(query.values(revoked=True))
+    from .models import Generation
+
+    outgoing = update(Generation).where(
+        (Generation.creator_id == uid) | (Generation.approver_id == uid), Generation.token_hash.is_not(None)
+    )
+    if project:
+        outgoing = outgoing.where(Generation.project_id == project)
+    db.execute(outgoing.values(token_hash=None, revision=Generation.revision + 1))
 
 
 class Update(BaseModel):
@@ -264,9 +325,10 @@ class Update(BaseModel):
 @router.put("/accounts/{uid}")
 def update_account(uid: UUID, data: Update, db: Database):
     admin(db)
-    user = db.get(Account, uid, with_for_update=True)
+    user = db.get(Account, uid, with_for_update={"key_share": True})
     if not user or user.admin:
         raise HTTPException(409, "只能管理普通成员账号")
+    disabled = user.enabled and data.enabled is False
     if data.enabled is not None:
         user.enabled = data.enabled
     if data.password:
@@ -277,32 +339,76 @@ def update_account(uid: UUID, data: Update, db: Database):
     if data.enabled is False or data.password:
         revoke_keys(db, uid)
     db.execute(delete(Login).where(Login.account_id == uid))
+    if disabled or data.password:
+        from .share_access import invalidate
+
+        invalidate(db, issuer=uid)
+    if disabled:
+        from .tasks import release_assignments
+
+        for entry in db.scalars(select(Member).where(Member.account_id == uid)):
+            activity(db, entry.project_id, "停用成员", uid, name=user.name, role=entry.role, was_signer=entry.can_sign)
+            entry.can_sign = False
+        db.flush()
+        release_assignments(db, uid)
     db.commit()
     return {"id": uid}
 
 
 class Grant(BaseModel):
     role: Role | None
+    can_sign: bool | None = None
 
 
 @router.put("/projects/{key}/members/{uid}")
 def grant(key: str, uid: UUID, data: Grant, db: Database):
     admin(db)
-    user = db.get(Account, uid, with_for_update=True)
+    from .tasks import release_assignments
+
+    user = db.get(Account, uid, with_for_update={"key_share": True})
     if not user or user.admin or not db.get(Project, key):
         raise HTTPException(404, "项目或成员不可用")
     entry = db.get(Member, (key, uid))
-    if entry and entry.role != data.role:
+    prior = entry.role if entry else None
+    was_signer = bool(entry and entry.can_sign)
+    if data.can_sign is not None and (data.role != "制片" or prior != data.role or not user.enabled):
+        raise HTTPException(409, "请先将启用的成员设为本项目制片")
+    signer = (data.can_sign if data.can_sign is not None else was_signer) and data.role == "制片"
+    if prior == data.role and signer == was_signer:
+        return {"id": uid}
+    if prior == "制片" and (prior != data.role or was_signer and not signer):
+        from .share_access import invalidate
+
+        invalidate(db, key, uid, clients_only=prior == data.role)
+    if entry and prior != data.role:
         revoke_keys(db, uid, key)
     if data.role:
         if not entry:
             entry = Member(project_id=key, account_id=uid)
             db.add(entry)
         entry.role = data.role
-        tell(db, key, [uid], f"你的项目角色已设为「{data.role}」", f"/?project={key}")
+        entry.can_sign = signer
+        if prior != data.role:
+            tell(db, key, [uid], f"你的项目角色已设为「{data.role}」", f"/?project={key}")
+        else:
+            tell(db, key, [uid], "已授予签发资格" if signer else "已收回签发资格", f"/?project={key}")
     elif entry:
         db.delete(entry)
         db.execute(delete(Notice).where(Notice.project_id == key, Notice.account_id == uid))
+    activity(
+        db,
+        key,
+        "变更项目角色" if prior != data.role else "变更签发资格",
+        uid,
+        name=user.name,
+        previous=prior,
+        role=data.role,
+        was_signer=was_signer,
+        can_sign=signer,
+    )
+    db.flush()
+    if prior and prior != data.role:
+        release_assignments(db, uid, key, data.role)
     db.commit()
     return {"id": uid}
 

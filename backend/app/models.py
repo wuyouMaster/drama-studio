@@ -41,6 +41,9 @@ class Scene(Base):
 
 
 class Shot(Base):
+    input_plan: Mapped[dict] = mapped_column(JSONB, server_default="{}")
+    required: Mapped[bool] = mapped_column(server_default="true")
+    revision: Mapped[int] = mapped_column(server_default="1")
     __tablename__ = "shots"
     __table_args__ = (UniqueConstraint("board_id", "code"),)
     id: Mapped[UUID] = mapped_column(primary_key=True)
@@ -75,6 +78,8 @@ class Episode(Base):
 
 
 class MediaVersion(Base):
+    origin: Mapped[dict | None] = mapped_column(JSONB)
+    input_check: Mapped[bool] = mapped_column(server_default="false")
     __tablename__ = "media_versions"
     __table_args__ = (
         UniqueConstraint("shot_id", "slot", "number"),
@@ -86,6 +91,7 @@ class MediaVersion(Base):
     asset_id: Mapped[UUID] = mapped_column(ForeignKey("assets.id"))
     preview_id: Mapped[UUID | None] = mapped_column(ForeignKey("assets.id"))
     slot: Mapped[str]
+    duration_ms: Mapped[int | None] = mapped_column(BigInteger)
     processing: Mapped[str | None]
     job: Mapped[dict] = mapped_column(JSONB, server_default="{}")
     renditions: Mapped[list] = mapped_column(JSONB, server_default="[]")
@@ -103,6 +109,8 @@ class Resource(Base):
     """Shared production reference, distinct from a rendered media file."""
 
     __tablename__ = "resources"
+    published_photo: Mapped[str | None]
+    publish_number: Mapped[int] = mapped_column(server_default="0")
     __table_args__ = (UniqueConstraint("project_id", "code"),)
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"))
@@ -125,6 +133,9 @@ class ShotResource(Base):
 
 class ReviewEvent(Base):
     __tablename__ = "review_events"
+    __table_args__ = (UniqueConstraint("actor_id", "request_id", name="review_request_once"),)
+    actor_id: Mapped[UUID | None] = mapped_column(ForeignKey("accounts.id"))
+    request_id: Mapped[UUID | None]
     id: Mapped[int] = mapped_column(primary_key=True)
     version_id: Mapped[UUID] = mapped_column(ForeignKey("media_versions.id"), index=True)
     action: Mapped[str]
@@ -133,6 +144,7 @@ class ReviewEvent(Base):
     reviewer: Mapped[str]
     owner: Mapped[str]
     priority: Mapped[str]
+    drawing: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     time_ms: Mapped[int | None]
     created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -157,13 +169,20 @@ class Login(Base):
 
 class Member(Base):
     __tablename__ = "members"
+    can_sign: Mapped[bool] = mapped_column(server_default="false")
     project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), primary_key=True)
     account_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
     role: Mapped[str]
 
 
 class Task(Base):
+    start_date: Mapped[date | None]
+    prerequisites: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
+    prerequisite_stage: Mapped[str | None]
+    check_inputs: Mapped[bool] = mapped_column(server_default="false")
     __tablename__ = "tasks"
+    requirement: Mapped[str] = mapped_column(server_default="说明")
+    delivery_id: Mapped[UUID | None] = mapped_column(ForeignKey("media_versions.id"), index=True)
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), index=True)
     board_id: Mapped[str | None] = mapped_column(ForeignKey("episodes.board_id"))
@@ -192,6 +211,21 @@ class Notice(Base):
     created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ProductionEvent(Base):
+    """Append-only project activity. No raw request bodies, credentials or media paths."""
+
+    __tablename__ = "production_events"
+    __table_args__ = (Index("ix_activity_project", "project_id", "id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"))
+    by: Mapped[str]
+    action: Mapped[str]
+    target: Mapped[str]
+    details: Mapped[dict] = mapped_column(JSONB)
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class ApiKey(Base):
     __tablename__ = "api_keys"
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -213,6 +247,61 @@ class ApiReceipt(Base):
     created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Release(Base):
+    """Immutable episode manifest. Changes to its standing are separate events."""
+
+    __tablename__ = "releases"
+    __table_args__ = (
+        UniqueConstraint("project_id", "number", name="release_number"),
+        UniqueConstraint("project_id", "signer_id", "request_id", name="release_request"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    board_id: Mapped[str] = mapped_column(ForeignKey("episodes.board_id"))
+    number: Mapped[int]
+    signer_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"))
+    request_id: Mapped[UUID]
+    fingerprint: Mapped[str]
+    digest: Mapped[str]
+    manifest: Mapped[dict] = mapped_column(JSONB)
+    count: Mapped[int]
+
+
+class ReleaseSource(Base):
+    __tablename__ = "release_sources"
+    release_id: Mapped[UUID] = mapped_column(ForeignKey("releases.id", ondelete="CASCADE"), primary_key=True)
+    version_id: Mapped[UUID] = mapped_column(ForeignKey("media_versions.id"), primary_key=True, index=True)
+    asset_id: Mapped[UUID] = mapped_column(ForeignKey("assets.id"), index=True)
+
+
+class ReleaseEvent(Base):
+    __tablename__ = "release_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    release_id: Mapped[UUID] = mapped_column(ForeignKey("releases.id", ondelete="CASCADE"), index=True)
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"))
+    by: Mapped[str]
+    action: Mapped[str]
+    reason: Mapped[str]
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DeliveryBatch(Base):
+    __tablename__ = "delivery_batches"
+    __table_args__ = (
+        UniqueConstraint("project_id", "actor_id", "request_id", name="one_batch_request"),
+        Index("ix_batches_owner", "actor_id", "project_id", "created"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"))
+    request_id: Mapped[str]
+    key_id: Mapped[UUID | None]
+    fingerprint: Mapped[str]
+    label: Mapped[str]
+    items: Mapped[list] = mapped_column(JSONB)
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Transfer(Base):
     __tablename__ = "transfers"
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -227,3 +316,94 @@ class Transfer(Base):
     upload_id: Mapped[str | None]
     complete: Mapped[bool] = mapped_column(default=False)
     expires: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ReviewIssue(Base):
+    """One blocking item anchored to the original note, even after a replacement."""
+
+    __tablename__ = "review_issues"
+    event_id: Mapped[int] = mapped_column(ForeignKey("review_events.id", ondelete="CASCADE"), primary_key=True)
+    shot_id: Mapped[UUID] = mapped_column(ForeignKey("shots.id", ondelete="CASCADE"), index=True)
+    direct: Mapped[bool]
+    status: Mapped[str]
+    history: Mapped[list] = mapped_column(JSONB)
+
+
+class ExternalShare(Base):
+    """Frozen guest projection. Bearer credentials are never part of a database dump."""
+
+    __tablename__ = "external_shares"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"), index=True)
+    by: Mapped[str]
+    kind: Mapped[str]
+    title: Mapped[str]
+    recipient: Mapped[str]
+    brief: Mapped[str]
+    comment: Mapped[bool]
+    download: Mapped[bool]
+    items: Mapped[list] = mapped_column(JSONB)
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    revoked: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(server_default="")
+
+
+class ExternalNote(Base):
+    __tablename__ = "external_notes"
+    __table_args__ = (UniqueConstraint("share_id", "request_id", name="guest_request_once"),)
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    share_id: Mapped[UUID] = mapped_column(ForeignKey("external_shares.id", ondelete="CASCADE"), index=True)
+    item: Mapped[UUID]
+    request_id: Mapped[UUID]
+    message: Mapped[str]
+    time_ms: Mapped[int | None]
+    drawing: Mapped[dict | None] = mapped_column(JSONB)
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("review_events.id", ondelete="SET NULL"))
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Generation(Base):
+    """One priced output, one immutable executor request after dispatch."""
+
+    __tablename__ = "generation_jobs"
+    __table_args__ = (
+        UniqueConstraint("project_id", "creator_id", "request_id", "choice", name="generation_once"),
+        UniqueConstraint("provider", "external_id", name="generation_order"),
+        Index("generation_pending", "state", "wake", "created"),
+        Index("generation_project", "project_id", "created"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    shot_id: Mapped[UUID] = mapped_column(ForeignKey("shots.id", ondelete="CASCADE"))
+    creator_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"))
+    approver_id: Mapped[UUID | None] = mapped_column(ForeignKey("accounts.id"))
+    request_id: Mapped[UUID]
+    request_hash: Mapped[str]
+    series: Mapped[UUID]
+    choice: Mapped[int]
+    stage: Mapped[str]
+    parent_id: Mapped[UUID | None] = mapped_column(ForeignKey("generation_jobs.id"))
+    retry_of: Mapped[UUID | None] = mapped_column(ForeignKey("generation_jobs.id"), unique=True)
+    version_id: Mapped[UUID | None] = mapped_column(ForeignKey("media_versions.id", ondelete="SET NULL"), unique=True)
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    revision: Mapped[int] = mapped_column(server_default="1")
+    state: Mapped[str]
+    detail: Mapped[str] = mapped_column(server_default="")
+    config: Mapped[dict] = mapped_column(JSONB)
+    inputs: Mapped[dict] = mapped_column(JSONB)
+    fingerprint: Mapped[str]
+    unit: Mapped[str]
+    quote: Mapped[int | None] = mapped_column(BigInteger)
+    actual: Mapped[int | None] = mapped_column(BigInteger)
+    provider: Mapped[str]
+    external_id: Mapped[str | None]
+    expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    token_hash: Mapped[str | None]
+    receipt: Mapped[dict] = mapped_column(JSONB, server_default="{}")
+    upload: Mapped[dict] = mapped_column(JSONB, server_default="{}")
+    checksum: Mapped[str] = mapped_column(server_default="")
+    wake: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lease: Mapped[UUID | None]
+    history: Mapped[list] = mapped_column(JSONB, server_default="[]")

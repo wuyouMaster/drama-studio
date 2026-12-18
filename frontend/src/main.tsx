@@ -1,13 +1,10 @@
 import { tr, subscribe, locale } from "./i18n";
-import { MediaCenter } from "./MediaCenter";
 import { TransferProgress } from "./transfers";
 import { Gate, Team, useAccess } from "./Identity";
-import { Tasks } from "./Tasks";
 
 import { Library } from "./Catalog";
-import { Screening } from "./Screening";
 import { Home } from "./Home";
-import { useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   QueryClient,
@@ -23,7 +20,32 @@ import "./team.css";
 import "./upload.css";
 import "./playback.css";
 import "./navigation.css";
+import "./desk.css";
 
+const Tasks = lazy(() => import("./Tasks").then((m) => ({ default: m.Tasks })));
+const MediaCenter = lazy(() =>
+  import("./MediaCenter").then((m) => ({ default: m.MediaCenter })),
+);
+const Generation = lazy(() =>
+  import("./Generation").then((m) => ({ default: m.Generation })),
+);
+const Guest = lazy(() => import("./Guest").then((m) => ({ default: m.Guest })));
+const Collaboration = lazy(() =>
+  import("./Collaboration").then((m) => ({ default: m.Collaboration })),
+);
+const Screening = lazy(() =>
+  import("./Screening").then((m) => ({ default: m.Screening })),
+);
+const Releases = lazy(() =>
+  import("./Releases").then((m) => ({ default: m.Releases })),
+);
+const Schedule = lazy(() =>
+  import("./Schedule").then((m) => ({ default: m.Schedule })),
+);
+const Inputs = lazy(() =>
+  import("./Inputs").then((m) => ({ default: m.Inputs })),
+);
+const Desk = lazy(() => import("./Desk").then((m) => ({ default: m.Desk })));
 const client = new QueryClient();
 // Manual hash navigation must also work for bookmarks from the standalone viewer.
 window.addEventListener("hashchange", () => location.reload());
@@ -69,6 +91,17 @@ function App() {
       </main>
     );
   if (params.get("view") === "team") return <Team initial={project} />;
+  if (params.get("view") === "desk") return <Desk project={project || ""} />;
+  if (project && params.get("view") === "generation")
+    return <Generation project={project} />;
+  if (project && params.get("view") === "collaboration")
+    return <Collaboration project={project} />;
+  if (project && params.get("view") === "releases")
+    return <Releases project={project} />;
+  if (project && params.get("view") === "schedule")
+    return <Schedule project={project} />;
+  if (project && params.get("view") === "inputs")
+    return <Inputs project={project} />;
   if (project && params.get("view") === "media")
     return <MediaCenter project={project} />;
   if (project && params.get("view") === "tasks")
@@ -83,10 +116,21 @@ function App() {
 // Re-render the same tree so changing languages keeps drafts, filters and playback.
 function Root() {
   useSyncExternalStore(subscribe, locale);
+  const guest = new URLSearchParams(location.search).get("guest");
+  if (guest !== null)
+    return (
+      <QueryClientProvider client={client}>
+        <Suspense fallback={<main className="status">{tr("载入中…")}</main>}>
+          <Guest id={guest} />
+        </Suspense>
+      </QueryClientProvider>
+    );
   return (
     <QueryClientProvider client={client}>
       <Gate>
-        <Workspace />
+        <Suspense fallback={<main className="status">{tr("载入中…")}</main>}>
+          <Workspace />
+        </Suspense>
       </Gate>
     </QueryClientProvider>
   );

@@ -1,0 +1,432 @@
+.genHead h1,
+.genPage,
+.genForm {
+  overflow-wrap: anywhere;
+}
+.genPage {
+  max-width: 1510px;
+  margin-inline: auto;
+  font-size: 14px;
+  padding-top: clamp(16px, 2vw, 30px);
+}
+.genStack,
+.genLayout,
+.genList,
+.genList button,
+.genStage,
+.genTakes,
+.genAccounts,
+.genEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.genPage {
+  gap: 24px;
+}
+.genPage nav button,
+.genSpeak {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.genBar {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.genBar nav {
+  gap: 6px;
+}
+.genBar nav:last-child {
+  gap: 16px;
+}
+.genBar nav:first-child button {
+  padding: 6px 14px;
+  color: #c5ccc6;
+  background: transparent;
+  border-color: transparent;
+}
+.genBar nav:first-child button:hover {
+  color: var(--mint);
+}
+.genBar nav:first-child button[aria-pressed="true"],
+.genList button[aria-current="true"],
+.genTakes button[aria-pressed="true"] {
+  color: #bce7d3;
+  background: #22372f;
+  border-color: #416150;
+}
+.genLayout {
+  grid-template-columns: clamp(196px, 17vw, 270px) minmax(0, 1fr);
+  gap: clamp(20px, 2.5vw, 44px);
+}
+.genQueue {
+  grid-template-columns: clamp(260px, 23vw, 340px) minmax(0, 1fr);
+}
+.genRail {
+  max-height: calc(100dvh - 190px);
+  position: sticky;
+  top: 20px;
+  padding-right: 18px;
+  border-right: 1px solid var(--line);
+  align-self: start;
+  gap: 12px;
+}
+.genRail input,
+.genList button {
+  width: 100%;
+}
+.genList,
+.genCopy {
+  overflow: auto;
+  scrollbar-color: #3f5249 transparent;
+}
+.genList {
+  gap: 5px;
+}
+.genList button {
+  gap: 4px;
+  background: transparent;
+  border-color: transparent;
+  padding: 11px;
+  text-align: left;
+}
+.genList button:hover,
+.genTakes button:hover {
+  border-color: #486254;
+}
+.genList button > span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #b1beb6;
+  font-size: 13px;
+}
+.genPage h2 {
+  font-size: clamp(22px, 1.9vw, 28px);
+}
+.genPage h2 a {
+  font: 13px/1.5 system-ui;
+  margin-left: 12px;
+  letter-spacing: 0;
+}
+.genPage select {
+  max-width: 100%;
+  min-width: 0;
+}
+.genStage {
+  grid-template-columns: minmax(0, 1.85fr) minmax(245px, 1fr);
+  gap: clamp(16px, 1.8vw, 30px);
+  align-items: start;
+}
+.genMonitor {
+  display: grid;
+  position: relative;
+  background: #070c0a;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  min-width: 0;
+}
+.genMonitor video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.genMonitor p {
+  text-align: center;
+}
+.genMonitor > p[role="alert"],
+.genCaption {
+  position: absolute;
+  bottom: clamp(38px, 18%, 70px);
+  max-width: 90%;
+  justify-self: center;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+  padding: 2px 10px;
+  color: #fff;
+  background: #0c1211a6;
+  border-radius: 3px;
+  font-size: clamp(13px, 1.15vw, 20px);
+  line-height: 1.45;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.genWaiting {
+  grid-template-columns: minmax(0, 1fr);
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  position: relative;
+  color: var(--mint);
+  padding: 20px;
+  background: radial-gradient(ellipse at center, #1d3229 0%, #101715 75%);
+  border: 1px solid #263a32;
+}
+.genWaiting:after {
+  content: "";
+  position: absolute;
+  inset: 7%;
+  border: 1px solid #65817347;
+  mask:
+    linear-gradient(#000 16px, transparent 0 calc(100% - 16px), #000 0),
+    linear-gradient(90deg, #000 16px, transparent 0 calc(100% - 16px), #000 0);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+.genWaiting svg {
+  width: 40px;
+  height: 40px;
+  opacity: 0.8;
+}
+.genWaiting p {
+  font-size: 13px;
+  color: #afc0b7;
+  max-width: 85%;
+}
+.genTakes,
+.genAccounts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.genTakes button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px;
+  text-align: left;
+  background: #151c19;
+}
+.genTakes small {
+  width: 100%;
+}
+.genSpeak {
+  color: #b1beb6;
+  font-size: 13px;
+}
+.genSpeak input {
+  width: auto;
+  accent-color: var(--mint);
+}
+.genPanel {
+  background: linear-gradient(126deg, #1c2a24, #161e1b 78%);
+  border: 1px solid #33483e;
+  border-radius: 12px;
+  padding: clamp(16px, 1.6vw, 24px);
+}
+.genPanel small {
+  color: #a9b9af;
+}
+.genCopy {
+  max-height: 220px;
+  white-space: pre-wrap;
+  color: #d5dbd3;
+}
+.genMint,
+.genHistory b,
+.genTotal,
+.genAccounts strong {
+  color: var(--mint);
+}
+.genWarn,
+.genAccounts .genWarn {
+  color: var(--rust);
+}
+.genPage [role="alert"] {
+  color: #f6b296;
+}
+.genBadge {
+  font-size: 12px;
+  line-height: 1.5;
+  border: 1px solid #9fb8a54d;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #0c1b1552;
+}
+.genBlank {
+  min-height: 210px;
+  display: grid;
+  place-items: center;
+  color: #b4c2b8;
+}
+.genStats {
+  justify-content: flex-start;
+  gap: 12px clamp(20px, 4vw, 72px);
+}
+.genStats p {
+  font-size: 16px;
+}
+.genHistory {
+  list-style: none;
+  padding-left: 12px;
+  margin: 2px 0 0 5px;
+  border-left: 1px solid #385746;
+}
+.genHistory li {
+  position: relative;
+  padding: 0 0 18px 4px;
+}
+.genHistory li:before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: -16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+.genDetails dt {
+  color: #b4c6bb;
+}
+.genDetails dd {
+  margin: 0 0 6px;
+  font: 13px/1.5 monospace;
+}
+.genAccounts strong {
+  font:
+    600 clamp(20px, 1.8vw, 26px)/1.4 ui-monospace,
+    monospace;
+}
+.genAccounts,
+.genEntry,
+.genTotal {
+  font-variant-numeric: tabular-nums;
+}
+.genTrack {
+  display: flex;
+  height: 5px;
+  background: #37443d;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.genTrack i:first-child {
+  background: var(--mint);
+}
+.genTrack i + i {
+  background: var(--rust);
+}
+.genEntry {
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) minmax(
+      0,
+      1.5fr
+    );
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+.genEntry button.plain {
+  text-align: left;
+  font-size: 14px;
+}
+.genTotal {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.genTotal strong {
+  font-size: 19px;
+}
+.genForm {
+  font-size: 14px;
+}
+.genForm .genStack {
+  gap: 10px;
+}
+@media (max-width: 1100px) {
+  .genStage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .genAccounts .row {
+    gap: 8px;
+  }
+  .genAccounts p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 850px) {
+  .genLayout,
+  .genAccounts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .genRail {
+    position: static;
+    border: none;
+    padding: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .genRail h3,
+  .genRail .row small {
+    display: none;
+  }
+  .genList {
+    display: flex;
+    grid-column: 1/-1;
+    gap: 8px;
+  }
+  .genList button {
+    width: 170px;
+    flex-shrink: 0;
+    background: #161f1b;
+    padding: 9px;
+  }
+  .genQueue .genList button {
+    width: 210px;
+  }
+  .genList .row small {
+    display: block;
+  }
+  .genEntry {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .genEntry > div:first-child,
+  .genEntry > div:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 540px) {
+  .genBar nav:first-child {
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .genBar nav:first-child button {
+    padding: 7px 6px;
+    font-size: 13px;
+  }
+  .genPage,
+  .genBar {
+    gap: 12px;
+  }
+  .genTakes {
+    gap: 5px;
+  }
+  .genTakes button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .genWaiting {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .genWaiting svg {
+    width: 25px;
+    height: 25px;
+  }
+  .genWaiting p {
+    font-size: 12px;
+  }
+  .genStats > div {
+    flex-basis: 45%;
+  }
+}

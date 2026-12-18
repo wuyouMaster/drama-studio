@@ -9,7 +9,7 @@ import os
 import re
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from io import BytesIO, RawIOBase
@@ -442,6 +442,22 @@ def images(db, project, staged, files):
     if files:
         raise HTTPException(422, "请勿混用直传凭证和本地文件")
     return [f for _, f in unpack(db, project, staged, {"image"})]
+
+
+@contextmanager
+def media_transaction(db):
+    """Discard provisional files only while a commit is known not to have happened."""
+    with ExitStack() as cleanup:
+        yield cleanup
+        # Constraint failures are still safe to unwind. A failed COMMIT response
+        # can also mean success on the server, so never delete originals then.
+        db.flush()
+        cleanup.pop_all()
+    try:
+        db.commit()
+    except Exception:
+        log.warning("Media commit unconfirmed. Check the receipt and references before removing any files.")
+        raise
 
 
 def persist(cfg, path, source, cleanup):

@@ -3,6 +3,8 @@
 !.env.example
 .DS_Store
 .local/
+.guest-access/
+share-access/
 node_modules/
 dist/
 .venv/

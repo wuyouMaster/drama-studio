@@ -495,7 +495,10 @@ export function UserMenu({
     </div>
   );
 }
-type Member = Person & { roles: Record<string, string> };
+type Member = Person & {
+  sign_projects: string[];
+  roles: Record<string, string>;
+};
 const roles = ["制片", "制作", "审核", "只读"];
 export function Team({ initial }: { initial: string | null }) {
   const { admin } = useAccess();
@@ -511,6 +514,11 @@ export function Team({ initial }: { initial: string | null }) {
   });
   const save = useSave();
   const [highlight, pick] = useState("");
+  const [pendingGrant, setGrant] = useState<{
+    person: string;
+    project: string;
+    checked: boolean;
+  }>();
   if (!admin)
     return (
       <main className="status">
@@ -579,6 +587,14 @@ export function Team({ initial }: { initial: string | null }) {
             "账号在工作室内通用，角色只对所选项目生效。新成员需要分配项目角色。停用账号会结束该成员的全部会话。",
           )}
         </p>
+        {project &&
+          data.members.some((m) => m.roles[project.id] === "制片") && (
+            <p className="sub">
+              {tr(
+                "签发资格仅在当前项目有效。获授权的制片可签发或废止交付批次。",
+              )}
+            </p>
+          )}
         {save.error && <p role="alert">{save.error}</p>}
         {data.members.map((m) => (
           <div
@@ -589,6 +605,39 @@ export function Team({ initial }: { initial: string | null }) {
             <div>
               <h3>{m.name}</h3>
               <small>@{m.username}</small>
+              {project && m.enabled && m.roles[project.id] === "制片" && (
+                <label className="signEligibility">
+                  <input
+                    type="checkbox"
+                    aria-label={m.username + " " + tr("签发资格")}
+                    disabled={save.busy}
+                    checked={
+                      pendingGrant?.person === m.id &&
+                      pendingGrant.project === project.id
+                        ? pendingGrant.checked
+                        : m.sign_projects.includes(project.id)
+                    }
+                    onChange={(event) => {
+                      const can_sign = event.target.checked;
+                      setGrant({
+                        person: m.id,
+                        project: project.id,
+                        checked: can_sign,
+                      });
+                      save
+                        .run(async () => {
+                          await write(
+                            "/projects/" + project.id + "/members/" + m.id,
+                            { role: "制片", can_sign },
+                          );
+                          await refetch();
+                        })
+                        .finally(() => setGrant(undefined));
+                    }}
+                  />
+                  {tr("签发资格")}
+                </label>
+              )}
             </div>
             <span className="sub">
               {!m.enabled

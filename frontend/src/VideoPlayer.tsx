@@ -1,4 +1,5 @@
 import { tr } from "./i18n";
+import { useProxyClock } from "./Ink";
 import {
   useEffect,
   useRef,
@@ -17,10 +18,22 @@ export function VideoPlayer({
   item,
   player,
   onFailure,
+  onOffset,
+  linked = false,
+  framed = false,
+  transport = false,
+  muted = linked,
+  precise = linked,
 }: {
   item: Version;
+  linked?: boolean;
+  framed?: boolean;
+  transport?: boolean;
+  muted?: boolean;
+  precise?: boolean;
   player?: RefObject<HTMLVideoElement | null>;
   onFailure?: (value: boolean) => void;
+  onOffset?: (seconds: number) => void;
 }) {
   const internal = useRef<HTMLVideoElement>(null);
   const video = player ?? internal;
@@ -38,11 +51,15 @@ export function VideoPlayer({
   const hasHls = levels.some((x) => x.bandwidth);
   const [autoLabel, showLevel] = useState("");
   const [source, setSource] = useState(() =>
-    hasHls
-      ? "auto"
-      : ((levels.find((x) => x.label === "720p") ?? levels.at(-1))?.asset ??
-        item.asset),
+    precise
+      ? item.asset
+      : hasHls
+        ? "auto"
+        : ((levels.find((x) => x.label === "720p") ?? levels.at(-1))?.asset ??
+          item.asset),
   );
+  const offset = useProxyClock(video, !!onOffset && source !== item.asset);
+  useEffect(() => onOffset?.(offset), [offset, onOffset]);
   const restore = useRef<{
     time: number;
     rate: number;
@@ -67,6 +84,16 @@ export function VideoPlayer({
     },
     [video, onFailure],
   );
+  // Some fragmented HLS encodes have a nonzero presentation offset (B frames).
+  // Paired comparisons and scene notes use the source time base instead.
+  useEffect(() => {
+    if (precise && source !== item.asset) {
+      select(item.asset);
+      // Preserve the displayed frame when entering comparison or annotation.
+      if (restore.current)
+        restore.current.time = Math.max(0, restore.current.time - offset);
+    }
+  }, [precise, source, item.asset, select, offset]);
   useEffect(() => {
     const el = video.current;
     if (!el) return;
@@ -133,43 +160,54 @@ export function VideoPlayer({
         refetchType: "active",
       });
   }, [info.processing, item.processing, cache]);
+  const picture = (
+    <video
+      controls={!linked && !transport}
+      muted={muted}
+      playsInline
+      ref={video}
+      preload="metadata"
+      poster={info.poster ? assetUrl(info.poster) : undefined}
+      onLoadedMetadata={(e) => {
+        const el = e.currentTarget;
+        const s = restore.current;
+        if (!s) return;
+        restore.current = null;
+        el.currentTime = Math.min(s.time, el.duration);
+        el.playbackRate = s.rate;
+        if (s.playing) void el.play().catch(() => {});
+      }}
+    />
+  );
   return (
     <>
-      <video
-        controls
-        ref={video}
-        preload="metadata"
-        poster={info.poster ? assetUrl(info.poster) : undefined}
-        onLoadedMetadata={(e) => {
-          const el = e.currentTarget;
-          const s = restore.current;
-          if (!s) return;
-          restore.current = null;
-          el.currentTime = Math.min(s.time, el.duration);
-          el.playbackRate = s.rate;
-          if (s.playing) void el.play().catch(() => {});
-        }}
-      />
+      {framed ? <div className="monitorFrame">{picture}</div> : picture}
       <div className="playbackBar">
         <span>
           {failed
-            ? tr("浏览器无法播放，请切换清晰度或下载原片")
-            : fallback
-              ? tr("播放出错，已切回原片")
-              : pending(info)
-                ? tr(info.processing ?? "") + " " + tr("· 可先审原片")
-                : info.processing === "转码失败"
-                  ? tr("转码失败 · 原片已保留")
-                  : info.processing === "已清理"
-                    ? tr("播放文件已清理 · 原片可用")
-                    : info.processing === "已取消"
-                      ? tr("转码已取消 · 原片可用")
-                      : source === "auto"
-                        ? tr("HLS 自适应") +
-                          (autoLabel ? " · " + autoLabel : "")
-                        : levels.length
-                          ? levels.length + " " + tr("档清晰度")
-                          : tr("原片")}
+            ? tr(
+                precise
+                  ? "此浏览器无法解码原片"
+                  : "浏览器无法播放，请切换清晰度或下载原片",
+              )
+            : precise
+              ? tr("原片")
+              : fallback
+                ? tr("播放出错，已切回原片")
+                : pending(info)
+                  ? tr(info.processing ?? "") + " " + tr("· 可先审原片")
+                  : info.processing === "转码失败"
+                    ? tr("转码失败 · 原片已保留")
+                    : info.processing === "已清理"
+                      ? tr("播放文件已清理 · 原片可用")
+                      : info.processing === "已取消"
+                        ? tr("转码已取消 · 原片可用")
+                        : source === "auto"
+                          ? tr("HLS 自适应") +
+                            (autoLabel ? " · " + autoLabel : "")
+                          : levels.length
+                            ? levels.length + " " + tr("档清晰度")
+                            : tr("原片")}
         </span>
         {info.processing === "转码失败" && info.can_retry && (
           <button
@@ -185,7 +223,7 @@ export function VideoPlayer({
             {tr("重新转码")}
           </button>
         )}
-        {levels.length > 0 && (
+        {levels.length > 0 && !precise && (
           <select
             aria-label={tr("播放清晰度")}
             value={source}

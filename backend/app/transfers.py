@@ -1,10 +1,11 @@
 """Durable 4 MiB parts. Finishing a transfer never creates a production version."""
 
 import base64
+import errno
 import hashlib
 import json
 import os
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
@@ -81,18 +82,83 @@ def size(t, n):
     return min(CHUNK, t.spec["size"] - (n - 1) * CHUNK)
 
 
+@contextmanager
+def local_errors():
+    try:
+        yield
+    except FileNotFoundError as error:
+        raise HTTPException(409, "仍有分片未上传，请续传") from error
+    except OSError as error:
+        if error.errno in (errno.ENOSPC, errno.EDQUOT):
+            raise HTTPException(507, "服务器临时空间不足，请联系管理员") from error
+        raise HTTPException(503, "存储暂不可用，请检查连接和权限") from error
+
+
+def intact(t, source):
+    """A restored database can remember chunks that no longer exist on disk."""
+    good = []
+    for n in sorted(t.received):
+        source.seek((n - 1) * CHUNK)
+        block = source.read(size(t, n))
+        if len(block) == size(t, n) and hashlib.md5(block, usedforsecurity=False).hexdigest() == t.digests[n - 1]:
+            good.append(n)
+    return good
+
+
+class LostUpload(HTTPException):
+    def __init__(self):
+        super().__init__(409, "分片校验失败，请重传")
+
+
+def service_error(exc):
+    if isinstance(exc, oss.exceptions.OperationError):
+        exc = exc.unwrap()
+    return exc if isinstance(exc, oss.exceptions.ServiceError) else None
+
+
+def remote_tag(cfg, t):
+    """Only a confirmed missing or invalid object allows replacing a transfer."""
+    with storage.cloud_errors():
+        try:
+            head = storage.client(cfg).head_object(oss.HeadObjectRequest(bucket=cfg.bucket, key=key(t)))
+        except oss.exceptions.BaseError as exc:
+            error = service_error(exc)
+            if error and error.status_code == 404 and error.code != "NoSuchBucket":
+                raise LostUpload from exc
+            raise
+        if head.content_length != t.spec["size"]:
+            raise LostUpload
+        if not head.etag:
+            raise HTTPException(502, "OSS 分段读取失败")
+        return head.etag
+
+
+def verified_remote(cfg, t):
+    # The OSS reader pins both Range GET and server-side CopyObject to this
+    # exact ETag. For merged objects received stores that proof, not part IDs.
+    source = storage.ObjectReader(cfg, key(t), t.spec["size"], keep=True)
+    proof = [{"verified_etag": source.etag}]
+    if t.received != proof:
+        for n, digest in enumerate(t.digests, 1):
+            block = source.read(size(t, n))
+            if len(block) != size(t, n) or hashlib.md5(block, usedforsecurity=False).hexdigest() != digest:
+                raise LostUpload
+        source.seek(0)
+        t.received = proof
+    return source
+
+
 def list_remote(cfg, t):
     with storage.cloud_errors():
         client = storage.client(cfg)
         try:
             result = client.list_parts(oss.ListPartsRequest(**remote(cfg, t), max_parts=1000))
-        except oss.exceptions.ServiceError as exc:
-            if exc.code != "NoSuchUpload":
+        except oss.exceptions.BaseError as exc:
+            error = service_error(exc)
+            if not error or error.status_code != 404 or error.code != "NoSuchUpload":
                 raise
             # OSS may have merged the parts just before a disconnect or DB restart.
-            head = client.head_object(oss.HeadObjectRequest(bucket=cfg.bucket, key=key(t)))
-            if head.content_length != t.spec["size"]:
-                raise HTTPException(409, "云端文件长度不符，请检查上传记录") from None
+            remote_tag(cfg, t)
             t.complete = True
             return {}
         return {
@@ -102,10 +168,7 @@ def list_remote(cfg, t):
         }
 
 
-def missing(cfg, t):
-    if t.complete:
-        return []
-    existing = list_remote(cfg, t) if t.upload_id else set(t.received)
+def missing(cfg, t, existing):
     if t.complete:
         return []
     todo = []
@@ -148,6 +211,18 @@ def start(data: Start, db: Database) -> Progress:
     db.execute(text("SELECT pg_advisory_xact_lock(:lock)"), {"lock": int(fingerprint[:15], 16)})
     t = db.scalar(select(Transfer).where(Transfer.fingerprint == fingerprint).with_for_update())
     now = datetime.now(UTC)
+    existing = {}
+    if t and t.upload_id and t.expires > now:
+        try:
+            if not t.complete:
+                existing = list_remote(cfg, t)
+            if t.complete and t.received != [{"verified_etag": remote_tag(cfg, t)}]:
+                verified_remote(cfg, t).close()
+        except LostUpload:
+            # A completed multipart ID cannot be reused. Retire the old
+            # staging key for normal cleanup and issue an independent one.
+            t.expires = now
+            t.complete = True
     if t and t.expires <= now:
         t.fingerprint = str(t.id)
         db.flush()
@@ -182,11 +257,28 @@ def start(data: Start, db: Database) -> Progress:
         else:
             new_path = local(t)
         db.add(t)
-    progress = Progress(id=t.id, missing=missing(cfg, t), size=CHUNK, expires=t.expires)
+    elif not t.upload_id:
+        # Resume under the same row lock as put_part/complete. Only intact
+        # chunks count, even for a ticket returned before a storage failure.
+        with local_errors():
+            try:
+                with local(t).open("r+b") as source:
+                    if source.seek(0, 2) > t.spec["size"]:
+                        source.truncate(t.spec["size"])
+                    t.received = intact(t, source)
+            except FileNotFoundError:
+                new_path = local(t)
+                t.received = []
+        if len(t.received) != len(t.digests):
+            t.complete = False
+            t.saved_path = None
+        existing = set(t.received)
+    progress = Progress(id=t.id, missing=missing(cfg, t, existing), size=CHUNK, expires=t.expires)
     with ExitStack() as cleanup:
         if new_path is not None:
-            new_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            new_path.touch(mode=0o600, exist_ok=False)
+            with local_errors():
+                new_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                new_path.touch(mode=0o600, exist_ok=False)
             cleanup.callback(new_path.unlink, missing_ok=True)
         db.commit()
         cleanup.pop_all()
@@ -204,7 +296,7 @@ def put_part(uid: UUID, number: int, file: UploadFile, db: Database) -> dict:
     if hashlib.md5(content, usedforsecurity=False).hexdigest() != t.digests[number - 1]:
         raise HTTPException(422, "分片校验失败，请重传")
     if number not in t.received:
-        with local(t).open("r+b") as dst:
+        with local_errors(), local(t).open("r+b") as dst:
             dst.seek((number - 1) * CHUNK)
             dst.write(content)
             dst.flush()
@@ -235,8 +327,10 @@ def complete(uid: UUID, db: Database) -> Completed:
                         ),
                     )
                 )
-        elif local(t).stat().st_size != t.spec["size"]:
-            raise HTTPException(409, "文件长度异常，请重新选择文件")
+        else:
+            with local_errors():
+                if local(t).stat().st_size != t.spec["size"]:
+                    raise HTTPException(409, "文件长度异常，请重新选择文件")
         t.complete = True
         db.commit()
     return Completed(ticket="parts:" + str(uid))
@@ -251,10 +345,16 @@ def resolve(db, project, token, slots):
     if not t.complete or t.project_id != project or t.spec["slot"] not in slots:
         raise HTTPException(422, "分片上传尚未完成或归属不匹配")
     if t.upload_id:
-        source = storage.ObjectReader(cfg, key(t), t.spec["size"], keep=True)
+        source = verified_remote(cfg, t)
     else:
-        source = local(t).open("rb")
-        db.info.setdefault("part_streams", []).append(source)
+        with local_errors():
+            source = local(t).open("rb")
+            db.info.setdefault("part_streams", []).append(source)
+            # Check against the upload plan before the stored version gets
+            # its own SHA-256 checksum.
+            if source.seek(0, 2) != t.spec["size"] or len(intact(t, source)) != len(t.digests):
+                raise HTTPException(409, "分片校验失败，请重传")
+            source.seek(0)
     if t.owner[-1] == "web":
         source.staging_record = t
     return t.spec["slot"], UploadFile(source, filename=t.spec["name"], size=t.spec["size"])

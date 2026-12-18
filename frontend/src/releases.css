@@ -1,0 +1,449 @@
+.releaseHeader h1,
+.releasePage {
+  overflow-wrap: anywhere;
+}
+.releasePage {
+  max-width: 1510px;
+  display: grid;
+  grid-template-columns: 222px minmax(0, 1fr);
+  gap: clamp(20px, 2.7vw, 42px);
+}
+.releaseRail {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  padding-right: 18px;
+  border-right: 1px solid var(--line);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  scrollbar-color: #3f5148 transparent;
+}
+.releaseLine,
+.releaseTotals,
+.releaseNew,
+.releaseCols strong,
+.releaseResult .primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.releaseLine {
+  justify-content: space-between;
+}
+.releaseLine h3 small {
+  margin-left: 5px;
+}
+.releaseNew {
+  gap: 6px;
+  justify-content: center;
+  width: 100%;
+  margin: 18px 0 12px;
+  color: var(--mint);
+}
+.releaseList,
+.releaseList button {
+  display: grid;
+  gap: 6px;
+}
+.releaseList button {
+  gap: 2px;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  padding: 11px 12px;
+}
+.releaseList button:hover,
+.releaseNew[aria-pressed="true"],
+.releaseList button[aria-pressed="true"] {
+  border-color: #38584a;
+  background: #21322b;
+}
+.releaseList b,
+.releaseHero h2 b {
+  color: var(--mint);
+  font-family: ui-monospace, monospace;
+}
+.releaseList b {
+  font-size: 16px;
+}
+.releaseMain {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  font-size: 14px;
+}
+.releaseHero,
+.releaseDelta {
+  display: grid;
+  gap: 13px;
+  background: linear-gradient(108deg, #1c2d26, #171e1b 78%);
+  border: 1px solid #34483f;
+  border-radius: 10px;
+  padding: clamp(16px, 2vw, 26px);
+}
+.releaseHero h2 {
+  font-size: clamp(21px, 2vw, 26px);
+}
+.releaseHero p {
+  color: #b8c8be;
+}
+.releaseHero nav {
+  font-size: 13px;
+  gap: 10px 18px;
+}
+.releaseHero code,
+.releaseSource code {
+  color: #9eafa7;
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.releaseControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.85fr) auto;
+  align-items: end;
+  gap: 14px;
+  margin-top: 5px;
+}
+.releaseControls label {
+  display: grid;
+  gap: 6px;
+  color: #bdcec5;
+  font-size: 13px;
+}
+.releaseControls select {
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+  background: #131b17;
+  color: #e8ede7;
+}
+.releaseControls select,
+.releaseControls button {
+  min-height: 40px;
+}
+.releaseTotals {
+  color: #d3ded6;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.releaseTotals span:before {
+  content: "·";
+  margin-right: 8px;
+  color: #72857c;
+}
+.releasePass {
+  color: var(--mint);
+}
+.releaseResult,
+.releaseWarnings {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #171e1b;
+}
+.releaseResult b {
+  font-size: 15px;
+}
+.releaseResult .releaseTotals {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.releaseResult .primary {
+  gap: 8px;
+}
+.releaseWarnings {
+  background: #281f16;
+  color: var(--rust);
+  max-height: 24dvh;
+  overflow: auto;
+}
+.releaseActions {
+  justify-content: flex-start;
+}
+.releaseActions .plain {
+  color: #edac8b;
+  margin-left: auto;
+}
+.releaseHistory {
+  border-top: none;
+  border-bottom: 1px solid var(--line);
+  margin-top: -8px;
+  padding-bottom: 14px;
+}
+.releaseHistory section {
+  padding: 14px 16px;
+  background: #161e1b;
+}
+.releaseHistory section:first-of-type {
+  margin-top: 10px;
+}
+.releaseHistory h3 {
+  font-weight: 500;
+  font-size: 14px;
+}
+.releaseHistory small {
+  margin-right: 12px;
+}
+dialog button.releaseDanger {
+  color: #ffc4af;
+  background: #472821;
+  border-color: #7b4739;
+}
+.releaseDelta {
+  gap: 10px;
+  background: #151e1a;
+  padding: 16px 18px;
+}
+.releaseDelta dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  gap: 10px 16px;
+}
+.releaseDelta dt {
+  color: #bfcdc4;
+  font-size: 13px;
+}
+.releaseDelta dt b {
+  font:
+    600 16px ui-monospace,
+    monospace;
+  color: var(--mint);
+  margin-left: 4px;
+}
+.releaseDelta dd {
+  margin: 3px 0;
+  max-height: 104px;
+  overflow: auto;
+  color: #dde5df;
+}
+.releaseShots > .releaseLine {
+  margin-bottom: 12px;
+  justify-content: flex-start;
+}
+.releaseShots input {
+  width: min(100%, 220px);
+  margin-left: auto;
+}
+.releaseShots button[aria-pressed="true"] {
+  color: var(--rust);
+  border-color: var(--rust);
+}
+.releaseGrid {
+  background: #141b18;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  max-height: 64dvh;
+  overflow: auto;
+  scrollbar-color: #3f5148 transparent;
+}
+.releaseGrid details {
+  padding: 0;
+}
+.releaseGrid details[open] summary {
+  background: #21302a;
+}
+.releaseGrid summary {
+  display: block;
+  list-style: none;
+  color: inherit;
+}
+.releaseGrid summary::-webkit-details-marker {
+  display: none;
+}
+.releaseGrid summary:hover {
+  background: #1b2821;
+}
+.releaseCols {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.2fr) 1fr 1fr 1fr 0.6fr;
+  gap: 7px 14px;
+  align-items: center;
+  padding: 13px 16px;
+  font-variant-numeric: tabular-nums;
+}
+.releaseCols strong {
+  gap: 6px;
+  flex-wrap: nowrap;
+  color: var(--mint);
+}
+.releaseCols svg {
+  width: 15px;
+  flex: none;
+  transform: rotate(-90deg);
+}
+.releaseGrid details[open] svg {
+  transform: none;
+}
+.releaseGrid > .releaseCols {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 10px;
+  background: #1e2823;
+  color: #b9c8bf;
+  font-size: 13px;
+}
+.releaseCols > :last-child {
+  text-align: right;
+}
+.releaseErrors {
+  display: block;
+  padding: 0 16px 12px;
+  color: var(--rust);
+  font-size: 13px;
+}
+.releaseFiles {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #111715;
+}
+.releaseSource {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.releaseSource p {
+  margin: 0;
+  color: #bccac2;
+  font-size: 13px;
+}
+.releaseEmpty {
+  padding: 30px 16px;
+  text-align: center;
+  color: #acb5ae;
+}
+@media (max-width: 1140px) {
+  .releaseControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .releasePage {
+    grid-template-columns: 198px minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  .releasePage {
+    display: block;
+  }
+  .releaseRail {
+    border: none;
+    padding: 0;
+    position: static;
+    max-height: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 16px;
+    margin-bottom: 16px;
+  }
+  .releaseNew {
+    margin: 0;
+    width: auto;
+  }
+  .releaseList {
+    display: flex;
+    grid-column: 1/-1;
+    overflow: auto;
+    padding-bottom: 4px;
+  }
+  .releaseList:empty {
+    display: none;
+  }
+  .releaseList button {
+    border-color: var(--line);
+    padding: 7px 11px;
+    white-space: nowrap;
+  }
+  .releaseList button > small {
+    display: none;
+  }
+  .releaseRail > p {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 730px) {
+  .releaseHeader {
+    padding-block: 12px;
+    gap: 6px;
+  }
+  .releaseHeader nav:has(.userMenu) {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .releaseMain {
+    gap: 14px;
+  }
+  .releaseGrid > .releaseCols {
+    display: none;
+  }
+  .releaseGrid details:first-of-type {
+    border: 0;
+  }
+  .releaseCols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 13px;
+    padding: 12px;
+  }
+  .releaseCols strong {
+    font-size: 15px;
+  }
+  .releaseCols > :last-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .releaseCols > :nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 3;
+    color: #abbab2;
+  }
+  .releaseDelta dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .releaseShots input {
+    width: 100%;
+  }
+  .releaseRail > .releaseLine {
+    gap: 6px;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 550px) {
+  .releaseControls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .releaseHero,
+  .releaseDelta,
+  .releaseFiles {
+    padding: 13px;
+  }
+  .releaseHero h2 {
+    font-size: 20px;
+  }
+  .releaseHero .primary {
+    font-size: 13px;
+    padding: 6px 11px;
+  }
+  .releaseHero nav {
+    gap: 9px 13px;
+  }
+  .releaseResult button.primary {
+    width: 100%;
+  }
+  .releaseActions {
+    gap: 9px;
+  }
+  .releaseGrid {
+    max-height: none;
+  }
+  .releaseNew {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}

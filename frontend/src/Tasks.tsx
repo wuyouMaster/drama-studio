@@ -3,16 +3,38 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { boardUrl, homeUrl, read, reviewUrl, write } from "./api";
 import { Actions, Modal, useSave } from "./ui";
+import { Icon } from "./Navigation";
 import { type Person, useAccess, UserMenu } from "./Identity";
 
-type Episode = {
+export type ScheduledShot = {
+  id: string;
+  code: string;
+  shot_revision: number;
+  scene: string;
+  action: string;
+  poster: string | null;
+  required: boolean;
+  ready_video: boolean;
+  inputs: {
+    status: string;
+    ready: boolean;
+    done: number;
+    total: number;
+    missing: string[];
+  };
+};
+
+export type Episode = {
   id: string;
   number: number;
   title: string;
   archived: boolean;
-  shots: { id: string; code: string }[];
+  revision: number;
+  scenes: { code: string; title: string }[];
+  shots: ScheduledShot[];
 };
-type Task = {
+type Delivery = { id: string; number: number; name: string; review: string };
+export type Task = {
   id: string;
   title: string;
   revision: number;
@@ -21,14 +43,30 @@ type Task = {
   stage: string;
   priority: string;
   owner_id: string | null;
+  start_date: string | null;
   due: string | null;
+  prerequisite_stage: string | null;
+  prerequisites: string[];
+  check_inputs: boolean;
+  blockers: string[];
   board_id: string | null;
   shot_id: string | null;
   code: string | null;
   version_id: string | null;
-  history: { at: string; by: string; action: string; message: string }[];
+  requirement: "说明" | "视频";
+  delivery: Delivery | null;
+  needs_assignment: boolean;
+  history: {
+    at: string;
+    by: string;
+    action: string;
+    message: string;
+    delivery_id?: string;
+    delivery_number?: number;
+    shot_id?: string;
+  }[];
 };
-type Data = {
+export type Data = {
   title: string;
   archived: boolean;
   tasks: Task[];
@@ -36,7 +74,7 @@ type Data = {
   episodes: Episode[];
 };
 const columns = ["待开始", "进行中", "待验收", "已完成"];
-const stages = [
+export const stages = [
   "策划",
   "剧本",
   "分镜",
@@ -48,25 +86,194 @@ const stages = [
   "交付",
   "其他",
 ];
-const taskTitle = (task: Task) =>
+export const taskTitle = (task: Task) =>
   isEnglish() && task.version_id
     ? task.title.replace(/ · 视频返工$/, " · Video rework")
-    : task.title;
-const stageName = (stage: string) =>
+    : isEnglish() &&
+        task.title === task.code + " · " + task.stage &&
+        task.history.some((h) => h.action === "批量派工")
+      ? task.code + " · " + stageName(task.stage)
+      : task.title;
+export const stageName = (stage: string) =>
   isEnglish() && stage === "审核" ? "Review" : tr(stage);
 const params = new URLSearchParams(location.search);
-const active = (t: Task) => t.status !== "已取消" && t.status !== "已完成";
-const late = (t: Task) =>
+export const active = (t: Task) =>
+  t.status !== "已取消" && t.status !== "已完成";
+export const late = (t: Task) =>
   !!t.due && active(t) && new Date(t.due + "T23:59:59").getTime() < Date.now();
-const nameOf = (data: Data, t: Task) =>
-  data.members.find((m) => m.id === t.owner_id)?.name ||
-  (t.owner_id ? tr("成员已停用或移除") : tr("未分配"));
+export const assignees = (data: Data, video: boolean) =>
+  data.members.filter(
+    (m) => m.role !== "只读" && (!video || m.role !== "审核"),
+  );
+export const nameOf = (data: Data, t: Task) =>
+  t.needs_assignment
+    ? tr("待接手")
+    : data.members.find((m) => m.id === t.owner_id)?.name ||
+      (t.owner_id ? tr("成员已停用或移除") : tr("未分配"));
 function scope(data: Data, t: Task) {
   const e = data.episodes.find((e) => e.id === t.board_id);
   return e
     ? episodeLabel(e.number) + (t.code ? " · " + t.code : " · " + e.title)
     : tr("整个项目");
 }
+export function DependencyFields({
+  data,
+  stage,
+  task,
+  hasShot,
+  checkDefault = false,
+}: {
+  data: Data;
+  stage: string;
+  task?: Task;
+  hasShot: boolean;
+  checkDefault?: boolean;
+}) {
+  const [selected, setSelected] = useState(task?.prerequisites ?? []);
+  const [query, search] = useState("");
+  const locked = task?.status === "待验收";
+  const available = data.tasks.filter(
+    (t) =>
+      t.id !== task?.id && t.status !== "已取消" && !selected.includes(t.id),
+  );
+  const options = available.filter((t) =>
+    [taskTitle(t), scope(data, t), nameOf(data, t)]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.toLowerCase().trim()),
+  );
+  const cancelled = selected.some(
+    (id) => data.tasks.find((t) => t.id === id)?.status === "已取消",
+  );
+  const [before, setBefore] = useState(task?.prerequisite_stage || "");
+  return (
+    <details
+      className="full taskDependencies"
+      open={
+        checkDefault ||
+        (!!task &&
+          !!(task.check_inputs || task.prerequisite_stage || selected.length))
+      }
+    >
+      <summary>
+        <Icon name="link" />
+        {tr("开工依赖")}
+        <small>{locked ? tr("待验收时不可变更") : tr("前置任务与资产")}</small>
+      </summary>
+      {hasShot && (
+        <>
+          <label className="taskCheck">
+            <input
+              type="checkbox"
+              name="check_inputs"
+              defaultChecked={task?.check_inputs ?? checkDefault}
+              disabled={locked}
+            />
+            {tr("要求本镜资产就绪")}
+          </label>
+          <label>
+            {tr("同镜前置工序")}
+            <select
+              name="prerequisite_stage"
+              disabled={locked}
+              value={stage === before ? "" : before}
+              onChange={(e) => setBefore(e.target.value)}
+            >
+              <option value="">{tr("无工序限制")}</option>
+              {stages
+                .filter((s) => s !== stage)
+                .map((s) => (
+                  <option value={s} key={s}>
+                    {stageName(s)}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {before && before !== stage && (
+            <small>{tr("前置工序缺失或未完成时，将阻止开工。")}</small>
+          )}
+        </>
+      )}
+      {!locked && (
+        <label>
+          {tr("添加前置任务")}
+          <input
+            type="search"
+            placeholder={tr("查任务、镜号、成员")}
+            value={query}
+            onChange={(e) => search(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+          />
+          <select
+            value=""
+            aria-label={tr("选择前置任务")}
+            disabled={!options.length}
+            onChange={(e) => {
+              const id = e.target.value;
+              if (id) {
+                setSelected([...selected, id]);
+                search("");
+              }
+            }}
+          >
+            <option value="">
+              {options.length ? tr("选择前置任务") : tr("没有匹配的任务")}
+            </option>
+            {options.map((t) => (
+              <option key={t.id} value={t.id}>
+                {scope(data, t)} · {taskTitle(t)} · {nameOf(data, t)} ·{" "}
+                {tr(t.status)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {selected.map((id) => {
+        const t = data.tasks.find((t) => t.id === id);
+        return (
+          <div key={id} className="dependencyRow">
+            <input type="hidden" name="prerequisites" value={id} />
+            <span>
+              {t
+                ? scope(data, t) + " · " + taskTitle(t) + " · " + tr(t.status)
+                : tr("任务不可用")}
+            </span>
+            {!locked && (
+              <button
+                type="button"
+                className="plain"
+                onClick={() => setSelected(selected.filter((x) => x !== id))}
+              >
+                {tr("移除")}
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {cancelled && (
+        <small className="warn">
+          {tr("前置任务已取消，请移除依赖或重新打开并完成任务。")}
+        </small>
+      )}
+    </details>
+  );
+}
+export function dependencyValues(form: FormData, task?: Task) {
+  if (task?.status === "待验收")
+    return {
+      check_inputs: task.check_inputs,
+      prerequisite_stage: task.prerequisite_stage,
+      prerequisites: task.prerequisites,
+    };
+  return {
+    check_inputs: form.has("check_inputs"),
+    prerequisite_stage: form.get("prerequisite_stage") || null,
+    prerequisites: form.getAll("prerequisites"),
+  };
+}
+
 function Editor({
   data,
   task,
@@ -81,11 +288,21 @@ function Editor({
   saved: (id: string) => Promise<void>;
 }) {
   const [revision] = useState(task?.revision);
+  const [stage, setStage] = useState(
+    task?.stage || (params.get("shot") ? "分镜" : "策划"),
+  );
+  const [requirement, setRequirement] = useState(task?.requirement ?? "说明");
+  const video = stage === "视频" || requirement === "视频";
+  const locked = task?.status === "待验收";
   const [episode, choose] = useState(
     task ? (task.board_id ?? "") : (params.get("episode") ?? ""),
   );
   const { run, busy, error } = useSave();
   const ep = data.episodes.find((x) => x.id === episode);
+  const [shotId, setShotId] = useState(
+    task ? (task.shot_id ?? "") : (params.get("shot") ?? ""),
+  );
+  const [start, setStart] = useState(task?.start_date ?? "");
   return (
     <Modal
       title={task ? tr("编辑任务") : tr("分配制作任务")}
@@ -99,8 +316,12 @@ function Editor({
           const body = {
             ...Object.fromEntries(form),
             board_id: episode || null,
-            shot_id: form.get("shot_id") || null,
+            shot_id: locked ? task.shot_id : form.get("shot_id") || null,
+            stage,
+            requirement: video ? "视频" : "说明",
+            start_date: start || null,
             due: form.get("due") || null,
+            ...dependencyValues(form, task),
           };
           run(async () => {
             const r = await write(
@@ -128,9 +349,12 @@ function Editor({
             {tr("制作环节")}
             <select
               name="stage"
-              defaultValue={
-                task?.stage || (params.get("shot") ? "分镜" : "策划")
-              }
+              disabled={locked}
+              value={stage}
+              onChange={(e) => {
+                setStage(e.target.value);
+                setRequirement("说明");
+              }}
             >
               {stages.map((s) => (
                 <option key={s} value={s}>
@@ -140,6 +364,25 @@ function Editor({
             </select>
           </label>
           <label>
+            {tr("交付要求")}
+            <select
+              name="requirement"
+              value={video ? "视频" : "说明"}
+              disabled={locked || stage === "视频"}
+              onChange={(e) =>
+                setRequirement(e.target.value === "视频" ? "视频" : "说明")
+              }
+            >
+              <option value="说明">{tr("文字说明")}</option>
+              <option value="视频">{tr("绑定视频版本")}</option>
+            </select>
+          </label>
+          {video && (
+            <small className="full taskRequirement">
+              {tr("视频任务须关联具体镜头，交付的版本审核通过后才能验收。")}
+            </small>
+          )}
+          <label>
             {tr("负责人")}
             <select
               name="owner_id"
@@ -147,19 +390,34 @@ function Editor({
               defaultValue={task?.owner_id ?? ""}
             >
               <option value="">{tr("选择项目成员")}</option>
-              {data.members
-                .filter((m) => m.role !== "只读")
-                .map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name} · {m.username}
-                  </option>
-                ))}
+              {assignees(data, video).map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} · {m.username}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {tr("优先级")}
+            <select name="priority" defaultValue={task?.priority}>
+              <option value="普通">{tr("普通")}</option>
+              <option value="紧急">{tr("紧急")}</option>
             </select>
           </label>
           <label>
             {tr("分集")}
-            <select value={episode} onChange={(e) => choose(e.target.value)}>
-              <option value="">{tr("整个项目")}</option>
+            <select
+              value={episode}
+              required={video}
+              disabled={locked}
+              onChange={(e) => {
+                choose(e.target.value);
+                setShotId("");
+              }}
+            >
+              <option value="">
+                {video ? tr("请选择分集") : tr("整个项目")}
+              </option>
               {data.episodes
                 .filter((e) => !e.archived)
                 .map((e) => (
@@ -174,12 +432,14 @@ function Editor({
             <select
               name="shot_id"
               key={episode}
-              disabled={!ep}
-              defaultValue={
-                task ? (task.shot_id ?? "") : (params.get("shot") ?? "")
-              }
+              disabled={!ep || locked}
+              required={video}
+              value={shotId}
+              onChange={(e) => setShotId(e.target.value)}
             >
-              <option value="">{tr("不限定镜头")}</option>
+              <option value="">
+                {video ? tr("请选择镜头") : tr("不限定镜头")}
+              </option>
               {ep?.shots.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.code}
@@ -188,16 +448,29 @@ function Editor({
             </select>
           </label>
           <label>
-            {tr("优先级")}
-            <select name="priority" defaultValue={task?.priority}>
-              <option value="普通">{tr("普通")}</option>
-              <option value="紧急">{tr("紧急")}</option>
-            </select>
+            {tr("计划开始")}
+            <input
+              name="start_date"
+              type="date"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+            />
           </label>
           <label>
             {tr("截止日期")}
-            <input name="due" type="date" defaultValue={task?.due ?? ""} />
+            <input
+              name="due"
+              type="date"
+              min={start || undefined}
+              defaultValue={task?.due ?? ""}
+            />
           </label>
+          <DependencyFields
+            stage={stage}
+            data={data}
+            task={task}
+            hasShot={!!shotId}
+          />
           <label className="full">
             {tr("制作要求")}
             <textarea
@@ -237,18 +510,52 @@ function Detail({
 }) {
   const { manage, user, role } = useAccess(project);
   const { busy, error, run } = useSave();
-  const work = manage || (role !== "只读" && user.id === t.owner_id);
+  const work =
+    !t.needs_assignment &&
+    (manage || (role !== "只读" && user.id === t.owner_id));
   const [message, type] = useState("");
+  const [deliveryId, selectVideo] = useState("");
+  const [assigning, setAssigning] = useState(false);
+  const video = !t.version_id && t.requirement === "视频";
   const actions = [];
   if (work && t.status === "待开始") actions.push("开始制作");
   if (work && t.status === "进行中") actions.push("提交验收");
-  if (manage && t.status === "待验收") actions.push("验收通过", "退回修改");
+  if (manage && t.status === "待验收") {
+    if (!t.needs_assignment) actions.push("验收通过");
+    actions.push("退回修改");
+  }
   if (manage) actions.push(active(t) ? "取消任务" : "重新打开");
   const episode = data.episodes.find((e) => e.id === t.board_id);
-  const valid =
-    episode &&
-    !episode.archived &&
-    (!t.shot_id || episode.shots.some((s) => s.id === t.shot_id));
+  const shot = episode?.shots.find((s) => s.id === t.shot_id);
+  const valid = episode && !episode.archived && (!t.shot_id || shot);
+  const submitVideo =
+    video &&
+    !data.archived &&
+    work &&
+    t.status === "进行中" &&
+    !!valid &&
+    !!shot;
+  const versions = useQuery({
+    queryKey: ["taskDeliveries", project, t.id, t.shot_id],
+    queryFn: () => read<Delivery[]>(path + "/" + t.id + "/deliveries"),
+    enabled: submitVideo,
+    retry: false,
+  });
+  const selected = versions.data?.find((v) => v.id === deliveryId);
+  const [uploading, setUploading] = useState(false);
+  const refresh = async () => {
+    await Promise.all([
+      saved(t.id),
+      ...(submitVideo ? [versions.refetch()] : []),
+    ]);
+  };
+  const needsReview =
+    video && t.status === "待验收" && t.delivery?.review !== "已通过";
+  const canAssign = !data.archived && manage && active(t);
+  const showAssign = canAssign && (assigning || t.needs_assignment);
+  const owners = assignees(data, video || !!t.version_id).filter(
+    (m) => m.id !== t.owner_id,
+  );
   return (
     <Modal title={taskTitle(t)} close={close} busy={busy}>
       <section className="teamBody taskDetail">
@@ -257,7 +564,8 @@ function Detail({
             {stageName(t.stage)}　/　{tr(t.status)}
           </span>
           <span className={late(t) ? "warn" : ""}>
-            {nameOf(data, t)}　{t.due || tr("未定截止日")}
+            {nameOf(data, t)}　{t.start_date && t.start_date + " → "}
+            {t.due || tr("未定截止日")}
           </span>
         </div>
         <nav>
@@ -279,15 +587,233 @@ function Detail({
               {tr("进入回片审核 →")}
             </a>
           )}
-          {!data.archived && manage && !t.version_id && active(t) && (
-            <button onClick={edit}>{tr("编辑任务")}</button>
+          {canAssign && !t.version_id && (
+            <button disabled={busy} onClick={edit}>
+              {tr("编辑任务")}
+            </button>
+          )}
+          {canAssign && t.version_id && !t.needs_assignment && (
+            <button disabled={busy} onClick={() => setAssigning(!assigning)}>
+              {assigning ? tr("取消改派") : tr("改派任务")}
+            </button>
           )}
         </nav>
+        {showAssign && (
+          <form
+            className="taskHandoff"
+            key={t.owner_id}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const owner_id = new FormData(e.currentTarget).get("owner_id");
+              run(async () => {
+                await write(
+                  path + "/" + t.id + "/assign?revision=" + t.revision,
+                  { owner_id },
+                  "POST",
+                );
+                setAssigning(false);
+                await saved(t.id);
+              });
+            }}
+          >
+            <label>
+              {t.needs_assignment ? tr("待接手") : tr("新负责人")}
+              <select name="owner_id" required defaultValue="" disabled={busy}>
+                <option value="">{tr("选择项目成员")}</option>
+                {owners.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} · {m.username}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="primary"
+              disabled={busy || !owners.length}
+            >
+              {t.needs_assignment ? tr("确认分配") : tr("确认改派")}
+            </button>
+          </form>
+        )}
+        {(t.prerequisites.length > 0 ||
+          t.prerequisite_stage ||
+          t.check_inputs ||
+          t.blockers.length > 0) && (
+          <div className="dependencyInfo">
+            <div className="row">
+              <b>{tr("开工依赖")}</b>
+              {active(t) && (
+                <span className={t.blockers.length ? "warn" : "label"}>
+                  {t.blockers.length ? tr("被阻塞") : tr("已满足")}
+                </span>
+              )}
+            </div>
+            {t.blockers.length > 0 && (
+              <p className="warn">{t.blockers.map(tr).join(" · ")}</p>
+            )}
+            {t.check_inputs && shot && (
+              <a href={homeUrl(project) + "&view=inputs&shot=" + shot.id}>
+                {tr("核对资产")} · {tr(shot.inputs.status)} ↗
+              </a>
+            )}
+            {data.tasks
+              .filter(
+                (p) =>
+                  t.prerequisites.includes(p.id) ||
+                  (t.shot_id &&
+                    p.shot_id === t.shot_id &&
+                    p.stage === t.prerequisite_stage &&
+                    p.status !== "已取消"),
+              )
+              .map((p) => (
+                <a
+                  href={homeUrl(project) + "&view=tasks&task=" + p.id}
+                  key={p.id}
+                >
+                  {taskTitle(p)} · {nameOf(data, p)} · {tr(p.status)} ↗
+                </a>
+              ))}
+            {t.prerequisite_stage && t.shot_id && (
+              <a
+                href={
+                  homeUrl(project) +
+                  "&view=schedule&shot=" +
+                  t.shot_id +
+                  "&stage=" +
+                  encodeURIComponent(t.prerequisite_stage)
+                }
+              >
+                {tr("同镜前置工序")} · {stageName(t.prerequisite_stage)} ↗
+              </a>
+            )}
+          </div>
+        )}
         {t.details && <p>{t.details}</p>}
+        {video && (
+          <section className="taskDelivery">
+            <div className="row">
+              <b>
+                <Icon name="review" />
+                {tr("交付视频")}
+              </b>
+              {valid && shot && (
+                <a
+                  href={reviewUrl(
+                    project,
+                    shot.id,
+                    t.delivery?.id ?? selected?.id,
+                  )}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {tr("回片审核")} ↗
+                </a>
+              )}
+            </div>
+            {t.delivery && (
+              <div className="deliveryLine">
+                <span>
+                  V{t.delivery.number} · {tr(t.delivery.review)}
+                </span>
+                {t.delivery.name}
+              </div>
+            )}
+            {needsReview && (
+              <small className="warn">
+                {t.delivery
+                  ? tr("请先在回片审核中通过交付版本，再验收任务。")
+                  : tr("请先退回修改，再调整环节、交付要求或镜头")}
+              </small>
+            )}
+            {!t.delivery && !needsReview && !submitVideo && (
+              <small>
+                {active(t) && (!valid || !shot)
+                  ? tr("视频交付任务必须指定分集和镜头")
+                  : tr("尚未绑定视频版本")}
+              </small>
+            )}
+            {submitVideo && episode && shot && (
+              <>
+                <select
+                  name="delivery_id"
+                  aria-label={tr("选择交付版本")}
+                  value={selected?.id ?? ""}
+                  disabled={busy || !versions.data?.length}
+                  onChange={(e) => selectVideo(e.target.value)}
+                >
+                  <option value="">
+                    {versions.isPending
+                      ? tr("读取版本中…")
+                      : versions.data?.length
+                        ? tr("选择本镜已有版本")
+                        : tr("暂无可提交的视频")}
+                  </option>
+                  {versions.data?.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      V{v.number} · {tr(v.review)} · {v.name}
+                    </option>
+                  ))}
+                </select>
+                {versions.error && (
+                  <small role="alert">{versions.error.message}</small>
+                )}
+                <details>
+                  <summary>
+                    <Icon name="plus" />
+                    {tr("上传回片")}
+                  </summary>
+                  <form
+                    className="taskUpload"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const body = new FormData(form);
+                      const url = `/episodes/${episode.id}/shots/${shot.id}/versions?slot=video&revision=${episode.revision}&shot_revision=${shot.shot_revision}`;
+                      setUploading(true);
+                      run(async () => {
+                        const result = await write(url, body, "POST");
+                        form.reset();
+                        selectVideo(result.version ?? "");
+                        await refresh();
+                        form.closest("details")?.removeAttribute("open");
+                      }).finally(() => setUploading(false));
+                    }}
+                  >
+                    <label>
+                      {tr("上传回片")} {tr("· MP4 / WebM，最大 1024 MB")}
+                      <input
+                        type="file"
+                        name="file"
+                        required
+                        disabled={busy}
+                        accept=".mp4,.webm"
+                      />
+                    </label>
+                    <button type="submit" disabled={busy}>
+                      {uploading ? tr("正在上传…") : tr("上传并选中")}
+                    </button>
+                  </form>
+                </details>
+                <small>{tr("上传后自动送审，请确认版本再提交验收。")}</small>
+              </>
+            )}
+          </section>
+        )}
+        {error && (
+          <p role="alert">
+            {error}{" "}
+            <button
+              className="plain"
+              disabled={busy}
+              onClick={() => run(refresh)}
+            >
+              {tr("刷新")}
+            </button>
+          </p>
+        )}
         {t.version_id ? (
-          <small>
-            {tr("返工状态随视频审核同步，分工和重交在回片页处理。")}
-          </small>
+          <small>{tr("返工状态随视频审核同步，请在回片页重交。")}</small>
         ) : (
           !data.archived &&
           actions.length > 0 && (
@@ -298,9 +824,12 @@ function Detail({
                 onChange={(e) => type(e.target.value)}
                 rows={3}
                 maxLength={2000}
-                placeholder={tr("填写交付说明或修改意见")}
+                placeholder={
+                  manage
+                    ? tr("填写交付说明、修改意见或取消原因")
+                    : tr("填写交付说明或修改意见")
+                }
               />
-              {error && <p role="alert">{error}</p>}
               <nav>
                 {actions.map((action, i) => (
                   <button
@@ -308,7 +837,17 @@ function Detail({
                     className={
                       i === 0 && action !== "取消任务" ? "primary" : ""
                     }
-                    disabled={busy}
+                    disabled={
+                      busy ||
+                      (t.blockers.length > 0 &&
+                        ["开始制作", "提交验收", "验收通过"].includes(
+                          action,
+                        )) ||
+                      (action === "提交验收" && video && !selected) ||
+                      (action === "验收通过" && needsReview) ||
+                      ((action === "取消任务" || action === "退回修改") &&
+                        !message.trim())
+                    }
                     onClick={() => {
                       if (
                         action === "取消任务" &&
@@ -318,11 +857,19 @@ function Detail({
                       run(async () => {
                         await write(
                           path + "/" + t.id + "/actions?revision=" + t.revision,
-                          { action, message },
+                          {
+                            action,
+                            message,
+                            delivery_id:
+                              action === "提交验收" && video
+                                ? selected?.id
+                                : undefined,
+                          },
                           "POST",
                         );
                         await saved(t.id);
                         type("");
+                        selectVideo("");
                       });
                     }}
                   >
@@ -337,12 +884,25 @@ function Detail({
           <h3>{tr("任务记录")}</h3>
           {t.history.map((h, i) => (
             <article key={i}>
-              <b>{tr(h.action)}</b>　
-              <small>
-                {h.by}　{new Date(h.at).toLocaleString(locale())}
-              </small>
+              <div className="row">
+                <b>{tr(h.action)}</b>
+                <small>
+                  {h.by}　{new Date(h.at).toLocaleString(locale())}
+                </small>
+              </div>
+              {h.delivery_id && h.shot_id && (
+                <a
+                  className="deliveryHistory"
+                  href={reviewUrl(project, h.shot_id, h.delivery_id)}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {tr("交付视频")} V{h.delivery_number} ↗
+                </a>
+              )}
               <p>
-                {isEnglish() && ["分配任务", "更新任务"].includes(h.action)
+                {isEnglish() &&
+                ["分配任务", "更新任务", "批量派工"].includes(h.action)
                   ? h.message.replace(/ · 未定截止日$/, " · No due date")
                   : h.message}
               </p>
@@ -386,6 +946,8 @@ export function Tasks({ project }: { project: string }) {
           : t.status !== "已取消") &&
         (scopeFilter !== "我的任务" || t.owner_id === user.id) &&
         (scopeFilter !== "已逾期" || late(t)) &&
+        (scopeFilter !== "待接手" || t.needs_assignment) &&
+        (scopeFilter !== "被阻塞" || (active(t) && t.blockers.length > 0)) &&
         (!person || t.owner_id === person) &&
         (!ep || t.board_id === ep) &&
         (!stage || t.stage === stage) &&
@@ -401,6 +963,7 @@ export function Tasks({ project }: { project: string }) {
         (a.due || "9999").localeCompare(b.due || "9999"),
     );
   const tasks = data.tasks.filter((t) => t.status !== "已取消");
+  const waiting = tasks.filter((t) => t.needs_assignment).length;
   const done = tasks.filter((t) => t.status === "已完成").length;
   const percent = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
   const show = (id: string | null) => {
@@ -424,6 +987,8 @@ export function Tasks({ project }: { project: string }) {
         </h1>
         <nav>
           <a href={homeUrl(project)}>{tr("← 分集管理")}</a>
+          <a href={homeUrl(project) + "&view=desk"}>{tr("个人工作台")}</a>
+          <a href={homeUrl(project) + "&view=schedule"}>{tr("团队排产")}</a>
           <a href={reviewUrl(project)}>{tr("回片审核")}</a>
           <UserMenu project={project} />
         </nav>
@@ -452,13 +1017,19 @@ export function Tasks({ project }: { project: string }) {
           <div>
             <div className="row">
               <span>{tr("任务完成率")}</span>
-              <b>{percent}%</b>
+              <b>{tasks.length ? percent + "%" : "—"}</b>
             </div>
             <div className="track">
               <div style={{ width: percent + "%" }} />
             </div>
             <small>
-              {tr("已完成")} {done} / {quantity(tasks.length, "项")}
+              {tasks.length
+                ? tr("已完成") +
+                  " " +
+                  done +
+                  " / " +
+                  quantity(tasks.length, "项")
+                : tr("尚未定义范围")}
             </small>
           </div>
           {[
@@ -477,16 +1048,32 @@ export function Tasks({ project }: { project: string }) {
           ))}
         </section>
         <nav className="taskFilters tabs">
-          {["全部", "我的任务", "已逾期", "已取消"].map((x) => (
+          {[
+            "全部",
+            "我的任务",
+            ...(can ? ["待接手"] : []),
+            "被阻塞",
+            "已逾期",
+            "已取消",
+          ].map((x) => (
             <button
               key={x}
+              aria-pressed={scopeFilter === x}
               className={scopeFilter === x ? "on" : ""}
               onClick={() => {
                 tab(x);
                 who("");
+                if (x === "待接手") {
+                  filter("");
+                  change("");
+                  search("");
+                }
               }}
             >
               {tr(x)}
+              {x === "待接手" && waiting > 0 && (
+                <span className="handoffCount">{waiting}</span>
+              )}
             </button>
           ))}
           <select
@@ -494,7 +1081,8 @@ export function Tasks({ project }: { project: string }) {
             value={person}
             onChange={(e) => {
               who(e.target.value);
-              if (scopeFilter === "我的任务") tab("全部");
+              if (scopeFilter === "我的任务" || scopeFilter === "待接手")
+                tab("全部");
             }}
           >
             <option value="">{tr("全部成员")}</option>
@@ -553,14 +1141,32 @@ export function Tasks({ project }: { project: string }) {
                   >
                     <div className="row">
                       <span className="label">{stageName(t.stage)}</span>
+                      {active(t) && t.blockers.length > 0 && (
+                        <span
+                          className="warn"
+                          title={t.blockers.map(tr).join(" · ")}
+                        >
+                          {tr("被阻塞")}
+                        </span>
+                      )}
                       {t.priority === "紧急" && (
                         <span className="warn">{tr("紧急")}</span>
                       )}
                     </div>
                     <h3>{taskTitle(t)}</h3>
-                    <small>{scope(data, t)}</small>
+                    <small>
+                      {scope(data, t)}
+                      {t.delivery && (
+                        <>
+                          {" "}
+                          · V{t.delivery.number} · {tr(t.delivery.review)}
+                        </>
+                      )}
+                    </small>
                     <div className="row">
-                      <span>{nameOf(data, t)}</span>
+                      <span className={t.needs_assignment ? "warn" : ""}>
+                        {nameOf(data, t)}
+                      </span>
                       <small className={late(t) ? "warn" : ""}>
                         {late(t) ? tr("逾期 ·") + " " : ""}
                         {t.due || tr("无截止日")}

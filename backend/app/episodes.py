@@ -46,8 +46,10 @@ def frame_count(tc):
     return ((h * 60 + m) * 60 + s) * 24 + f
 
 
-def versions_for(db, keys, active=False, video_only=False):
+def versions_for(db, keys, active=False, video_only=False, shot_ids=None):
     query = select(MediaVersion).join(Shot).where(Shot.board_id.in_(keys))
+    if shot_ids is not None:
+        query = query.where(Shot.id.in_(shot_ids))
     if video_only:
         query = query.where(MediaVersion.slot == "video", ~Shot.archived)
     if active:
@@ -61,6 +63,9 @@ def versions_for(db, keys, active=False, video_only=False):
                 "preview": str(v.preview_id or v.asset_id),
                 **(
                     {
+                        "duration_ms": v.duration_ms,
+                        "input_check": v.input_check,
+                        "has_origin": v.origin is not None,
                         "processing": v.processing or "排队中",
                         "poster": str(v.preview_id) if v.preview_id else None,
                         "renditions": v.renditions,
@@ -187,6 +192,9 @@ def project_library(db):
 
 def timeline(db, board, ep):
     project = db.get(Project, ep.project_id)
+    # New scenes are inserted together with their first shot. Read shots first to
+    # avoid resolving a new shot against a stale scene index under READ COMMITTED.
+    shots = list(db.scalars(select(Shot).where(Shot.board_id == board.id).order_by(Shot.position)))
     scenes = {
         s.code: dict(s.info, ids=[], count=0, secs=0)
         for s in db.scalars(select(Scene).where(Scene.board_id == board.id).order_by(Scene.position))
@@ -199,13 +207,14 @@ def timeline(db, board, ep):
     archived = []
     cursor = 0
     pictures = set()
-    for shot in db.scalars(select(Shot).where(Shot.board_id == board.id).order_by(Shot.position)):
+    for shot in shots:
         if shot.archived:
             archived.append({"id": str(shot.id), "code": shot.code, "action": shot.info["动作"]})
             continue
         x = dict(
             shot.info,
             id=str(shot.id),
+            shot_revision=shot.revision,
             versions=versions[shot.id],
             resources=linked[shot.id],
             章=ep.number,

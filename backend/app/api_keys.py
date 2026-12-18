@@ -13,7 +13,7 @@ from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .access import ADMIN, MAKE, Database, Raw, actor, digest, require
+from .access import ADMIN, MAKE, Database, Raw, activity, actor, digest, require
 from .mcp_files import location
 from .models import Account, ApiKey, ApiReceipt, Project
 from .studio import FormData
@@ -79,7 +79,6 @@ def list_keys(key: str, db: Database):
 @router.post("", status_code=201)
 def issue_key(key: str, data: KeyData, db: Database):
     user = actor(db)
-    db.refresh(user, with_for_update=True)
     require(db, key, MAKE)
     project = db.get(Project, key)
     if not project or project.archived or user.temporary or not user.enabled:
@@ -95,6 +94,7 @@ def issue_key(key: str, data: KeyData, db: Database):
     )
     db.add(item)
     db.flush()
+    activity(db, key, "创建项目密钥", item.id, scope=item.scope)
     result = {"id": item.id, "secret": secret}
     db.commit()
     return result
@@ -105,6 +105,8 @@ def revoke_key(key: str, uid: UUID, db: Database):
     item = db.scalar(visible(db, key).where(ApiKey.id == uid).with_for_update())
     if not item:
         raise HTTPException(404, "未找到密钥")
+    if not item.revoked:
+        activity(db, key, "撤销项目密钥", item.id, scope=item.scope)
     item.revoked = True
     db.commit()
     return {"id": uid}

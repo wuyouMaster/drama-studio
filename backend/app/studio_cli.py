@@ -80,6 +80,7 @@ def main():
     commands.add_parser("receipt", help="查询交付回执").add_argument("key", type=identifier)
     delivery = commands.add_parser("deliver", help="向已有镜头交付文件")
     delivery.add_argument("id", type=UUID)
+    delivery.add_argument("--shot-revision", type=int, help="生成时 getShot 返回的 shot_revision")
     delivery.add_argument("--revision", type=int, required=True, help="生成时 getShot 返回的 revision")
     delivery.add_argument("--key", required=True, type=identifier, help="该次交付唯一请求编号，重试时复用")
     delivery.add_argument("--note", default="")
@@ -119,6 +120,8 @@ def main():
             if not files:
                 parser.error("请指定 --start、--end、--audio 或 --video")
             params = {"revision": args.revision}
+            if args.shot_revision is not None:
+                params["shot_revision"] = args.shot_revision
             if args.replaces:
                 params["replaces"] = str(args.replaces)
             form = {"note": args.note}

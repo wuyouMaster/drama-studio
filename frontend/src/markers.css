@@ -1,0 +1,101 @@
+.markerPanel {
+  padding: 18px 24px 22px;
+  font-size: 14px;
+}
+.markerMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.markerMeta b {
+  font:
+    600 15px ui-monospace,
+    monospace;
+  color: var(--mint);
+  overflow-wrap: anywhere;
+}
+.markerPanel small,
+.markerPanel p {
+  font-size: 13px;
+  color: #b1bdb6;
+  line-height: 1.6;
+}
+.markerPanel p {
+  margin: 12px 0 0;
+}
+.markerPanel .markerWarning {
+  color: var(--rust);
+}
+.markerClock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.markerClock input {
+  font:
+    14px/1.6 ui-monospace,
+    monospace;
+}
+.markerClock button {
+  min-height: 40px;
+}
+.markerSamples {
+  padding: 4px 14px;
+  margin: 16px 0 0;
+  background: #101613;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  list-style: none;
+}
+.markerSamples li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+}
+.markerSamples li + li {
+  border-top: 1px solid #293a31;
+}
+.markerSamples code {
+  color: var(--mint);
+  font:
+    13px ui-monospace,
+    monospace;
+}
+.markerSamples span {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.markerMedia {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+  color: var(--mint);
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+}
+@media (max-width: 480px) {
+  .markerPanel {
+    padding: 14px 16px 18px;
+  }
+  .markerClock {
+    gap: 8px;
+  }
+  .markerSamples li {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  dialog:has(.markerPanel) footer button {
+    padding-inline: 10px;
+  }
+}

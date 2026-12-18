@@ -14,12 +14,13 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 | --- | --- |
 | Get started | [Interface preview](#interface-preview) · [Docker quick start](#docker-quick-start) · [Local development](#local-development) · [Accounts and roles](#accounts-and-roles) · [Demo project](#demo-project) |
 | Plan and produce | [Projects and uploads](#projects-and-uploads) · [Storyboards and versions](#storyboards-and-versions) · [Assets and shot links](#assets-and-shot-links) |
-| Work together | [Video review and revisions](#video-review-and-revisions) · [Tasks and progress](#tasks-and-progress) |
+| Work together | [Video review and revisions](#video-review-and-revisions) · [Tasks and progress](#tasks-and-progress) · [Team schedule and my workspace](#team-schedule-and-my-workspace) |
+| Review and handoff | [Issue review and scene playback](#issue-review-and-scene-playback) · [Releases and delta delivery](#releases-and-delta-delivery) · [Vendors and clients](#vendors-and-clients) · [Annotations and markers](#annotations-and-markers) |
 | Manage media | [Resumable uploads and transcoding](#resumable-uploads-and-transcoding) · [HLS playback](#hls-playback) · [Media management](#media-management) · [Storage and CDN](#storage-and-cdn) |
-| Connect AI tools | [OpenAPI and project keys](#openapi-and-project-keys) · [MCP server](#mcp-server) · [Codex example](#codex-example) |
+| Connect AI tools | [AI generation and costs](#ai-generation-and-costs) · [OpenAPI and project keys](#openapi-and-project-keys) · [MCP server](#mcp-server) · [Codex example](#codex-example) |
 | Develop and maintain | [Data and imports](#data-and-imports) · [Run the backend](#run-the-backend) · [Run the frontend](#run-the-frontend) · [Testing](#testing) · [GitHub Actions](#github-actions) |
 
-**Guides**　[Deployment and backups](deploy/docker.md) · [Environment template](.env.example) · [OSS and CDN](deploy/oss-cdn.md) · [AI integration guide](backend/app/guide.md) (supporting documents in Chinese)
+**Guides**　[Deployment and backups](deploy/docker.md) · [Environment template](.env.example) · [OSS and CDN](deploy/oss-cdn.md) · [AI integration guide](backend/app/guide.md) · [Production roadmap](docs/product/production-roadmap.zh-CN.md) · [Pilot checklist](docs/product/pilot-checklist.zh-CN.md) (supporting documents in Chinese)
 
 ## Interface preview
 
@@ -75,7 +76,9 @@ An administrator can open **Team → Add member** (团队权限 → 新增成员
 | Reviewer (审核) | Comment, approve or return takes, assign revisions and perform assigned tasks |
 | Viewer (只读) | View the project, media and progress, and manage personal notifications and password |
 
-A member can have different roles in different projects. All members can read the media in their project, regardless of task assignments. Removing a member preserves past work. Producers should reassign unfinished tasks.
+A member can have different roles in different projects. All members can read the media in their project, regardless of task assignments. Removing or disabling a member preserves history and revokes their project keys. Open tasks they can no longer perform appear under **Unassigned** on the task board.
+
+Administrators can grant **Release permission** to an active producer per project. A role change or account deactivation removes that permission. Authorized producers can issue and withdraw releases in **Delivery center**. Administrators must document the reason for an override. Producers and administrators can open **Production log** from the project overview to inspect grants, uploads, review decisions and working selections.
 
 ## Demo project
 
@@ -145,8 +148,48 @@ Shot B03 originally opened on a wide view of the train. The revised take opens o
 
 1. Open **Video review** (回片审核) and choose an episode and shot. New takes await review while the selected version stays active. The queue counts submissions by version and missing submissions by shot.
 2. Compare the take with the storyboard and references. Select **Mark current time**, choose a category, write a note and click **Add note**. Notes show the signed-in author. Click a timestamp to jump to that point in the take.
-3. **Approve** (通过) keeps a take as a candidate. **Approve & select** (通过并采用) makes it active. **Request rework** (退回返工) requires a reason and lets you set an owner and priority. Returning the active take clears its selection.
+3. **Approve** (通过) keeps a take as a candidate. Creators and producers can select an approved take. Producers and administrators can also use **Approve & select** (通过并采用) in one step. **Request rework** (退回返工) requires a reason and lets you set an owner and priority. Returning the active take clears its selection.
 4. In **Rework**, start, reassign or withdraw a revision request. Upload the replacement to the original task with a description of the changes. The previous version keeps its notes. Review the replacement using **Compare versions** and **Original notes**.
+
+Multiple people can add notes to the same version or different shots simultaneously. Time markers must fall within the source video. Edits to other shots no longer invalidate a shot decision. If a decision conflicts with a newer edit, the review page keeps the draft and shows the current state for confirmation.
+
+Submitters cannot approve their own delivery or withdraw its rework request. AI deliveries count as submissions by the key owner. An administrator can review their own work only if no other active reviewer, producer or administrator has completed password setup. The production log marks this as solo approval.
+
+## Issue review and scene playback
+
+- **Follow each issue.** Reviewers can flag a new or existing note as a blocker. Suggestions stay optional. On the replacement take, respond to each blocker. Reviewers can verify the fix or request changes. Waiving or reopening a blocker requires a reason. The history records who acted, when and on which take. Open blockers prevent approval, selection and release of the shot.
+- **Align two takes.** In **Video review**, choose **Compare takes** or **Compare versions**. A controls playback and markers. B stays muted. A B offset of `0.5` aligns A at 1.5 seconds with B at 1 second. **Copy comparison link** preserves both takes, the offset and the position for other project members. Changing the pair resets the offset.
+- **Play scene.** Choose a scene and use either **Selected or latest** or **Selected only**. The player holds the opening order and takes for this screening. Missing shots occupy their planned duration. Pause and use **Mark note** to attach feedback to the current take at its local time. Use **Return to marker** to check the frame.
+
+## Releases and delta delivery
+
+1. Open **Delivery center** and create a manifest. Select the episode and audio policy. Embedded or separate audio is required by default. Silent shots and mandatory separate audio are also supported. Preflight checks required shots in order, selected and approved takes, blockers, required references, media lengths and original file hashes.
+2. Resolve any issues and rerun preflight. An authorized producer can then issue D001. This locks the order, versions, files and SHA-256 hashes. Later edits leave D001 intact. A stale preview requires a fresh check.
+3. Download the full ZIP and check the originals against `manifest.json`, `manifest.csv` and `manifest.sha256`. In frames are inclusive and out frames exclusive. The timeline and source frame rates are listed separately. Individual originals support HTTP Range. When creators or producers record a receipt, the server rechecks the originals and records the recipient and time.
+4. For D002 choose a valid release of the same episode under **Compare with**. The delta ZIP includes the full new manifest, `delta.json` and only new or replaced media. Check the baseline digest first. Use stable shot IDs to apply removals, renames and order changes. Use the full ZIP if you lack the baseline.
+5. Failed verification puts delivery on hold until the originals are restored and verified. A take returned for rework requires a new release. Withdrawal requires a reason, notifies previous recipients and preserves manifests and history. Coordinate separately to recall copies already downloaded.
+
+Releases use project permissions and content hashes. Back up the database and originals, and allow temporary disk space on the server for downloads. Originals, full packages and deltas support `Range` with `If-Range`. Each request still verifies and prepares the content. See the [acceptance report in Chinese](docs/product/stage-c-acceptance.zh-CN.md).
+
+[Back to contents](#contents)
+
+## Vendors and clients
+
+Open **External collaboration** on the project home page. Create a separate link for each recipient. Check the list, instructions, permissions and expiration before copying it. Links last 7 days by default, configurable from 1 to 30 days. Guests do not need a team account.
+
+- **Vendor package** — Administrators and producers can choose shot-level video or rework tasks with internal owners. Select confirmed references explicitly. Guests see previews unless you allow reference downloads. Each task accepts one MP4 or WebM up to 1 GiB. Delivery attaches to that task and notifies its owner. The team still reviews and accepts the work. Reassignment transfers only outstanding tasks.
+- **Client review** — Administrators and producers with release permission select specific transcoded takes. Later uploads and changes to the selected take leave the list intact. Clients can only watch proxies by default. Enable comments and drawings to receive timecoded feedback. Producers can edit feedback before choosing **Convert to internal note** and optionally mark it as a blocker. Clients cannot see internal discussions or other recipients’ notes.
+- **Revoke or reassign** — The full link appears once. Anyone with it has the recipient’s access. Use a trusted channel. If a link is lost or forwarded, open **Shares**, provide a reason and revoke it or change recipients. This blocks subsequent requests, including media requests from open pages. Already transferred, cached, recorded or downloaded content cannot be recalled.
+
+Use HTTPS and a dedicated `share-access` volume. Keep this volume separate from database and media backups. Use a fresh volume on restore and reissue links. Set `STUDIO_EXTERNAL_SHARING=0` and restart to pause guest access. Project API keys and MCP cannot publish or manage shares.
+
+## Annotations and markers
+
+Pause a take in **Video review**, choose **Annotate**, and add ellipses, arrows or freehand lines. Submit up to 24 strokes with a written note. Select a timestamp to return to that take and frame. In comparison mode, draw on A and inspect existing notes on B. In **Wipe**, drag the divider or focus it and use arrow keys for 1% adjustments. Hold Shift to move 10%.
+
+Choose **Export markers** on a take. Check the start timecode and the first, middle and last samples. The default uses embedded timecode or zero. You can override it and refresh the preview. Export CSV or OpenTimelineIO (OTIO). At 29.97 fps, a semicolon indicates drop-frame timecode and a colon indicates non-drop-frame. Variable or unstable timestamps allow only millisecond CSV. Place the OTIO file beside the matching original from the release package or relink the media in your editor. Exports include internal timed reviews for the take. Check the contents before sending them to others.
+
+[Phase E acceptance results (Chinese)](docs/product/stage-e-acceptance.zh-CN.md) · [Back to contents](#contents)
 
 ## Tasks and progress
 
@@ -154,11 +197,25 @@ Open **Task board** to assign work for a project, episode or shot. Set the stage
 
 ![Task board filtered to episode 1 with B03 awaiting acceptance and B05 still in progress](docs/screenshots/tasks-en.png)
 
-- Assignees start work and submit delivery notes for acceptance. Producers can accept, return, cancel or reopen tasks. Requesting a video revision creates a task automatically. It moves to acceptance on resubmission and closes on approval.
+- Video tasks require a shot and a specific video version. Other stages can use notes or require video. After starting the task, upload directly or choose a take from that shot. Producers can accept the task only after that exact take is approved.
+- Returning a take sends any ordinary task awaiting acceptance on that version back to production. Its previous selection stays in the history. Approving a replacement closes the linked rework task. The ordinary task still requires explicit resubmission.
+- Producers can take over or reassign unowned work under **Unassigned**. Creators can claim open rework in Video review. For legacy video submissions missing a shot or version, return the task for changes and add the missing references.
 - The board refreshes every 20 seconds. Progress is the number of completed tasks divided by all non-cancelled tasks, including revisions. Filter by assignee, overdue status, episode or stage. Due dates follow the browser’s local date.
 - The inbox refreshes every 15 seconds and lists up to 100 access, task and review notifications, unread first. Open a notification to visit the relevant item or mark all as read. Notifications stay in the app and exclude your own actions.
 
 [Back to contents](#contents)
+
+## Team schedule and my workspace
+
+Open a project to access **Team schedule**, **Reference requirements**, **My workspace** and **Production progress**. Try planning a week in Tide Line.
+
+1. **Plan the work.** Filter shots by episode and scene or create a sequence using a starting code, count and increment. Preview conflicts and skip existing codes. Choose a stage, assignee and dates. Check how many shots are ready, blocked or already assigned, then fill only the gaps. **Team week** counts each open task once per scheduled day in local time. Select a count to see the tasks.
+2. **Set prerequisites.** Choose specific project tasks, a preceding stage on the same shot or a reference check. Batch video assignments check references by default. A missing stage or an unfinished or cancelled prerequisite blocks work. The server checks again at start, submission and acceptance and rejects circular dependencies.
+3. **Confirm references.** Linked assets can remain candidates. Producers specify required assets and owners, confirm that none are needed or record a reason for an exception. Preview affected shots before publishing a replacement. Each owner can keep the old reference or adopt the new one. Delivered takes retain their original inputs. Historical takes with no recorded inputs remain unattributed.
+4. **Make and submit.** Check your tasks, reviews, missing references, submitted takes and notifications across projects. Open a shot brief for dialogue, prompts, selected references and recent notes. In a single project, use **Batch delivery** to save inputs for 1–50 shots before production. Send one new video per shot and resume from missing receipts. Input changes require review. Select a specific version for task acceptance. Use Video review for rework.
+5. **Track progress.** Select an episode to see its totals and missing shots. Search for a person or a stage to find their tasks. Production progress counts completed tasks among all non-cancelled tasks. Picture readiness counts required shots with an approved, active video. Select the metric to find missing shots. Active shots are required by default. Producers can change the scope. Formal delivery uses the latest release of each episode. The scope stays undefined until the first release. Withdrawal, a returned take or failed verification resets the episode’s delivered count to zero while keeping the frozen total.
+
+[Phase B acceptance results (Chinese)](docs/product/stage-b-acceptance.zh-CN.md) · [Back to contents](#contents)
 
 ## Resumable uploads and transcoding
 
@@ -172,7 +229,7 @@ PostgreSQL stores job state and locks. The backend processes one video at a time
 
 ## HLS playback
 
-Newly transcoded videos default to automatic quality using [hls.js](https://github.com/video-dev/hls.js/) or native HLS. Manual selection during review, comparison and preview preserves playback position, speed and play state. A single rendition offers no adaptive switching. Finishing a transcode does not interrupt the original. If a rendition fails to load, the player falls back to the source. Downloads always provide the original.
+Newly transcoded videos default to automatic quality using [hls.js](https://github.com/video-dev/hls.js/) or native HLS. Manual selection during single-shot review and preview preserves position, speed and play state. Comparison and scene playback use the originals for frame alignment and require browser support for their codecs. A single rendition offers no adaptive switching. Finishing a transcode does not interrupt the original. If a rendition fails to load, the player falls back to the source. Downloads always provide the original.
 
 Project permissions protect the master and variant playlists. Automatic and manual playback share fragmented MP4 files. HTTP Range requests retrieve the initialization segment and media segments of roughly two seconds. Bitrates use measured sizes and durations. The proxy, OSS and CDN must support byte ranges.
 
@@ -188,7 +245,7 @@ V2 of shot B03 is available in three resolutions and still awaits review. Select
 
 | Feature | Behavior |
 | --- | --- |
-| Transcoding queue | Each take has one job. Filter by shot, episode, filename or status. Creators, producers and administrators can prioritize, cancel or retry jobs. Priority changes do not interrupt the current encode. |
+| Transcoding queue | Each take has one job. Filter by shot, episode, filename or status. Creators, producers and administrators can prioritize, cancel or retry jobs. Priority changes do not interrupt the current encode. Transient storage errors and low temporary disk space trigger retries after 5, 20 and 60 seconds. Manual retry remains available. |
 | Storage usage | Totals count unique local and OSS paths. Staging, external references and unknown sizes appear separately. Producers and administrators can check remote objects and parts. Administrators see a warning below 5 GiB free on media or temporary disks. |
 | Cleanup | Producers and administrators can select up to 100 groups and confirm removal. Eligible items include staging parts from completed web uploads, playback copies of unselected takes and obsolete renditions. The server rechecks ownership and references before removal. |
 
@@ -201,6 +258,21 @@ Local disk is the default. In **Storage & CDN**, administrators can select a pri
 The server stores credentials entered through the web interface in a plain-text settings file. For production, use `OSS_ACCESS_KEY_ID`, `OSS_ACCESS_KEY_SECRET` and `STUDIO_CDN_KEY`. Configure CORS and temporary object expiration before enabling direct uploads. Follow the [OSS and CDN guide](deploy/oss-cdn.md) to test uploads, private downloads and seeking.
 
 [Back to contents](#contents)
+
+## AI generation and costs
+
+Open **AI generation** in a project. Try the built-in Tide Line demo first. The default local renderer animates a reference or an illustrated harbor. It needs no API key and simulates zero cost by default. Temporary lines appear as captions. Browsers with a matching local voice can read them aloud. The local MP4 has no audio track.
+
+1. In **Previews**, select a shot, check its references, prompt, duration and lines, then request quotes for three draft takes. Resolve missing references and pending changes first.
+2. Producers set separate USD, CNY and points limits per project in **Budget & ledger**. Approve the batch or individual jobs. A price change before dispatch pauses the job and releases its reservation.
+3. Reviewers compare takes, play a sequence and choose one take per batch for refinement. The refined job keeps the seed and requires its own approval. Submit the result for internal video review when ready. The new version links to the job through its delivery information.
+4. Compare quotes, reported charges and confirmed payments, filter the ledger and export CSV. Look up the original order after a disconnect. Uncertain costs stay reserved until a producer records evidence. Release an unaccepted order only after confirming there was no charge. Retry downloads separately. A failed generation can be requoted and approved on its own.
+
+**Connecting a model**　Configure one service per deployment using the [HTTP executor protocol](docs/product/generator-protocol.zh-CN.md) and [environment template](.env.example). Set the URL, key and lookup capability. Explicitly enable HTTP mode and paid execution, then recreate the backend container. Quotes send only a request ID, stage, duration and unit. Dispatch sends approved inputs and may incur charges. The demo project cannot dispatch externally. Project keys, MCP and callback tokens cannot authorize spending.
+
+Back up PostgreSQL and the media volume together, including `.generation/`. Submitted versions follow the project's storage settings. Original previews remain in local storage and count toward usage.
+
+[Phase F acceptance results (Chinese)](docs/product/stage-f-acceptance.zh-CN.md) · [Back to contents](#contents)
 
 ## OpenAPI and project keys
 
@@ -215,7 +287,7 @@ Create projects and episodes in the web interface. The team retains control of a
 
 - **OpenAPI.** Import `/api/v1/ai/openapi.json` from your deployment and use the project key as a Bearer token. See the [AI integration guide](backend/app/guide.md) for request order, uploads and errors.
 - **Python.** Download [studio_cli.py](backend/app/studio_cli.py) and run `uv run studio_cli.py project` from its directory. The default port is `5186`. For Docker, set `STUDIO_URL=http://127.0.0.1:8080`. Remote clients need a reachable, trusted HTTPS origin.
-- **Retries.** Send a unique `Idempotency-Key` for each write POST except upload preparation and part transfers. After a timeout, check the receipt before retrying with the same project key, request ID, files, parameters and original `revision`. On conflicts, check for human edits first. Submit writes to the same episode sequentially. The project page shows the ten most recent writes.
+- **Retries.** Send a unique `Idempotency-Key` for each write POST except upload preparation and part transfers. After a timeout, check the receipt before retrying with the same project key, request ID, files, parameters and original `revision`. On conflicts, check for human edits first. Send both `revision` and `shot_revision` from `get_shot` when linking or delivering to an existing shot. Legacy requests with only `revision` still validate the entire episode. The project page shows the ten most recent writes.
 
 ## MCP server
 
@@ -232,12 +304,13 @@ Call `get_project` first to confirm the project, scope and `exchange_dir`. Each 
 | --- | --- | --- |
 | Read | `get_project`, `list_shots`, `get_shot` | Inspect projects, episodes, scripts and feedback |
 | Read | `list_resources`, `get_photo`, `get_version_file` | Find assets and download references or media |
-| Read | `list_files`, `get_receipt` | Check exchange files and receipts for this key |
+| Read | `list_files`, `get_receipt`, `get_batch` | Check exchange files, write receipts and your batches |
 | Deliver | `create_resource`, `append_photos` | Create assets and add references |
 | Deliver | `create_shot`, `link_resources` | Add shots, scenes and asset links |
+| Deliver | `prepare_batch` | Save shot inputs before production and get a batch ID |
 | Deliver | `deliver_shot` | Submit frames, audio, video or a replacement take |
 
-Read-only keys expose eight tools. Delivery keys expose all thirteen. MCP `request_id` and OpenAPI `Idempotency-Key` share receipts. Read `studio://guide/production` for operating instructions or use the `prepare_shot` prompt to gather requirements for one shot.
+Read-only keys expose nine tools. Delivery keys expose all fifteen. MCP `request_id` and OpenAPI `Idempotency-Key` share receipts. Read `studio://guide/production` for operating instructions or use the `prepare_shot` prompt to gather requirements for one shot.
 
 ### Codex example
 
@@ -300,6 +373,8 @@ Vite proxies `/api` to `API_ORIGIN`, which defaults to `http://127.0.0.1:8100`. 
 
 ## Testing
 
+See the [team handoff checks and migration notes (Chinese)](docs/product/stage-a-acceptance.zh-CN.md).
+
 Install dependencies for both services and apply database migrations first. Run these commands from the repository root. Skip the browser installation if `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` already points to Chromium.
 
 ```sh
@@ -307,9 +382,11 @@ Install dependencies for both services and apply database migrations first. Run 
 (cd frontend && npx playwright install chromium && npm run build && npm test)
 ```
 
-The [browser test harness](scripts/test-studio.py) creates a temporary PostgreSQL cluster, media directory and synthetic clips. It uses ports `5196` and `8112`. Tests cover collaboration, review, resubmission, resumable uploads, transcoding, HLS, cleanup, HTTP MCP and stdio. Keep `STUDIO_ISOLATED` disabled on live services.
+The [browser test harness](scripts/test-studio.py) creates a temporary PostgreSQL cluster, media directory and synthetic clips. It uses ports `5196` and `8112`. Tests cover scheduling, task dependencies, batch recovery, collaboration, review, resubmission, issue verification, take alignment, scene playback, releases, delta delivery, resumable uploads, transcoding, HLS, cleanup, HTTP MCP and stdio. Keep `STUDIO_ISOLATED` disabled on live services.
 
 Regular tests require no source project. Set `V10_ROOT` to exercise import and file access. Original-board comparisons also require expected shot codes, filter counts and search examples in `.local/v10-tests.json`. See the [review tests](frontend/tests/review.test.mjs) and [visual tests](frontend/tests/visual.test.mjs). Screenshots stay on the local machine.
+
+The [internal pilot report](docs/product/stage-d-acceptance.zh-CN.md) and [reproduction guide](scripts/pilot/README.md) cover 20 sessions, a 1 GiB interrupted delivery and restart, worker recovery, access checks and a full episode rehearsal. Both documents are in Chinese. The tests use synthetic data. Recovery on a separate physical host and sign-off by a real crew remain open.
 
 ## GitHub Actions
 

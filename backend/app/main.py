@@ -9,12 +9,23 @@ from sqlalchemy import select
 from . import (
     ai,
     api_keys,
+    batches,
     catalog,
     demo,
+    desk,
     feedback,
+    generation,
+    genledger,
+    genrun,
+    guest_media,
+    inputs,
+    markers,
     media,
     operations,
+    planning,
     playback,
+    releases,
+    sharing,
     storage,
     streams,
     studio,
@@ -30,12 +41,23 @@ from .models import Asset, Board, Episode, Project, Scene, Shot
 
 app = create_app()
 app.include_router(access_router)
+app.include_router(generation.router)
+app.include_router(genledger.router)
+app.include_router(genrun.router)
 app.include_router(api_keys.router)
 app.include_router(ai.router)
 app.include_router(ai.docs)
 app.include_router(tasks.router)
+app.include_router(batches.router)
+app.include_router(inputs.router)
+app.include_router(planning.router)
 app.include_router(studio.router)
+app.include_router(sharing.router)
+app.include_router(guest_media.router)
 app.include_router(demo.router)
+app.include_router(desk.router)
+app.include_router(releases.router)
+app.include_router(markers.router)
 app.include_router(media.router)
 app.include_router(playback.router)
 app.include_router(operations.router)

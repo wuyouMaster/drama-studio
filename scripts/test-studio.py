@@ -45,16 +45,21 @@ with TemporaryDirectory(dir=root / ".local") as working:
             "DATABASE_URL": pg.get_uri(),
             "MEDIA_DIR": str(path / "media"),
             "STUDIO_MCP_ROOT": str(path / "mcp"),
+            "STUDIO_SHARE_DIR": str(path / "access"),
+            "STUDIO_EXTERNAL_SHARING": "1",
             "STUDIO_STORAGE_CONFIG": str(path / "storage.json"),
             "WEB_URL": "http://127.0.0.1:5196/",
             "V10_ROOT": os.getenv("V10_ROOT", str(path / "empty")),
             "API_ORIGIN": "http://127.0.0.1:8112",
+            "STUDIO_GENERATOR_MODE": "local", "STUDIO_GENERATOR_PAID": "0",
+            "STUDIO_GENERATOR_DRAFT_COST": "500", "STUDIO_GENERATOR_FINAL_COST": "1000",
             "STUDIO_ISOLATED": "yes",
             "TEST_VIDEO": str(clip),
             "TEST_LARGE": str(large),
         }
         for variable in (
             "STUDIO_SETUP_TOKEN", "STUDIO_HTTPS_HOST", "STUDIO_STDIO_LAUNCHER", "TEST_SETUP_TOKEN",
+            "STUDIO_GENERATOR_KEY", "STUDIO_GENERATOR_URL", "STUDIO_GENERATOR_CALLBACK_BASE",
             "OSS_ACCESS_KEY_ID", "OSS_ACCESS_KEY_SECRET", "STUDIO_CDN_KEY",
         ):
             env.pop(variable, None)
@@ -140,7 +145,12 @@ with TemporaryDirectory(dir=root / ".local") as working:
                 env=env,
                 check=True,
             )
-            files = ["tests/demo.test.mjs", "tests/studio.test.mjs", "tests/team.test.mjs", "tests/language.test.mjs"]
+            files = [
+                "tests/demo.test.mjs", "tests/studio.test.mjs", "tests/team.test.mjs",
+                "tests/language.test.mjs", "tests/schedule.test.mjs", "tests/inputs.test.mjs", "tests/desk.test.mjs",
+                "tests/collaboration.test.mjs", "tests/ink.test.mjs", "tests/markers.test.mjs",
+                "tests/generation.test.mjs", "tests/issues.test.mjs", "tests/screening.test.mjs", "tests/review-pages.test.mjs", "tests/releases.test.mjs",
+            ]
             if (Path(env["V10_ROOT"]) / "制作/锁定数据.json").is_file():
                 files += ["tests/review.test.mjs", "tests/visual.test.mjs"]
             else:

@@ -205,6 +205,7 @@ def seed(db, project, user, locale, board_ids):
                 shot_id=shots[n, code].id if code else None,
                 title=title,
                 stage=stage,
+                requirement="视频" if stage == "视频" else "说明",
                 priority="普通",
                 status=status,
                 details="",
@@ -221,6 +222,7 @@ def _video(db, project, user, t, file, shot, review, first, last, urgent):
         video = MediaVersion(
             shot_id=shot.id,
             slot="video",
+            duration_ms=5000,
             number=number,
             name=f"{shot.code}_v{number}.mp4",
             asset_id=file(shot.board_id, picture.replace(".webp", ".mp4")),

@@ -100,6 +100,12 @@ def owned_paths(db, pid, boards):
             paths.add(path)
         return path
 
+    from .models import Generation
+
+    for job in db.scalars(select(Generation).where(Generation.project_id == pid).with_for_update(nowait=True)):
+        if job.wake or job.lease:
+            raise HTTPException(409, "请等生成任务结束再清除演示项目")
+        register(job.id, base / ".generation")
     for board in boards:
         if Path(board.root) != register(board.id):
             raise HTTPException(409, UNSAFE)
@@ -153,6 +159,12 @@ def remove_project(db, pid):
     versions = select(MediaVersion.id).where(MediaVersion.shot_id.in_(shots))
     db.execute(versions.with_for_update(nowait=True)).all()
     paths = owned_paths(db, pid, boards)
+    # Only the built-in disposable demo supports deleting an entire release archive.
+    from .models import Release
+    from .share_access import invalidate
+
+    invalidate(db, key=pid)
+    db.execute(delete(Release).where(Release.project_id == pid))
     api_keys = select(ApiKey.id).where(ApiKey.project_id == pid)
     db.execute(delete(ApiReceipt).where(ApiReceipt.key_id.in_(api_keys)))
     for model in (ApiKey, Notice, Member, Transfer, Task):

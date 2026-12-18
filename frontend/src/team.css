@@ -473,3 +473,195 @@ button.language:hover {
     right: 80px;
   }
 }
+
+/* A task always keeps its own handoff and video controls beside the notes. */
+.taskRequirement {
+  border-left: 2px solid #79b79a;
+  padding-left: 10px;
+  margin-top: -4px;
+}
+.handoffCount {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 1px 6px;
+  margin-left: 6px;
+  border-radius: 1em;
+  color: var(--rust);
+  background: #453526;
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+}
+.taskDetail {
+  grid-template-columns: minmax(0, 1fr);
+}
+.taskDelivery,
+.taskHandoff {
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.taskDelivery {
+  display: grid;
+  background: #192620;
+  border: 1px solid #354b41;
+  grid-template-columns: minmax(0, 1fr);
+}
+.taskDelivery b,
+.taskDelivery summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mint);
+}
+.taskDelivery summary {
+  font-size: 13px;
+}
+.taskDelivery summary:hover,
+.taskDetail .plain:hover {
+  text-decoration: underline;
+}
+.taskDelivery summary::-webkit-details-marker {
+  display: none;
+}
+.taskDelivery details[open] summary svg {
+  transform: rotate(45deg);
+}
+.taskDelivery select {
+  text-overflow: ellipsis;
+}
+.deliveryLine {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.deliveryLine span,
+.deliveryHistory {
+  color: var(--mint);
+  font-size: 13px;
+}
+.deliveryHistory {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+}
+.taskHandoff {
+  border: 1px solid #685239;
+  background: #2b241a;
+}
+.taskHandoff label {
+  color: var(--rust);
+}
+.taskHandoff,
+.taskUpload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.taskUpload {
+  padding: 10px 0;
+  gap: 10px;
+}
+.taskHandoff label,
+.taskUpload label {
+  flex: 1 1 205px;
+  min-width: 0;
+}
+.taskHandoff button,
+.taskUpload button {
+  min-height: 40px;
+}
+.taskUpload input[type="file"] {
+  font-size: 13px;
+  padding-inline: 8px;
+}
+.taskUpload input::file-selector-button {
+  color: var(--mint);
+  background: #273730;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 6px;
+  margin-right: 8px;
+}
+@media (max-width: 480px) {
+  .taskUpload button,
+  .taskHandoff button {
+    width: 100%;
+  }
+}
+
+.taskDependencies,
+.dependencyInfo {
+  min-width: 0;
+  border: 1px solid #35433b;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #18211d;
+}
+.taskDependencies summary,
+.taskCheck,
+.dependencyRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mint);
+}
+.taskDependencies summary::-webkit-details-marker {
+  display: none;
+}
+.taskDependencies summary small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.taskDependencies summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid var(--mint);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin: -2px 3px 0 4px;
+}
+.taskDependencies[open] summary::after {
+  transform: rotate(225deg);
+}
+.taskDependencies > label,
+.dependencyRow {
+  margin-top: 12px;
+}
+.taskDependencies select {
+  text-overflow: ellipsis;
+}
+dialog label.taskCheck {
+  flex-direction: row;
+  cursor: pointer;
+  width: fit-content;
+  color: #dde4df;
+}
+.taskCheck input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--mint);
+  margin: 0;
+}
+.dependencyRow {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.dependencyRow button {
+  flex: none;
+}
+.dependencyInfo {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dependencyInfo .row {
+  gap: 10px;
+  justify-content: flex-start;
+}

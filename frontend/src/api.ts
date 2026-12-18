@@ -13,6 +13,7 @@ export interface Scene {
   count: number;
 }
 export interface Shot {
+  shot_revision?: number;
   resources?: Reference[];
   draft?: string;
   draftCode?: string;
@@ -155,17 +156,17 @@ export async function projects(): Promise<Project[]> {
   if (!res.ok) throw Error(tr("无法载入项目，请检查后端服务。"));
   return res.json();
 }
-export async function write(
-  path: string,
-  body?: object,
-  method = "PUT",
-): Promise<{
-  id: string;
-  code?: string;
-  version?: string;
-  episode?: string;
-  revision?: number;
-}> {
+export async function write<
+  T = {
+    id: string;
+    code?: string;
+    shot_revision?: number;
+    event_id?: number;
+    version?: string;
+    episode?: string;
+    revision?: number;
+  },
+>(path: string, body?: object, method = "PUT"): Promise<T> {
   const form = body instanceof FormData ? await directUpload(path, body) : null;
   const res = await fetch("/api/v1" + path, {
     method,
@@ -174,9 +175,10 @@ export async function write(
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    if (Array.isArray(data.detail))
-      throw Error(tr("请检查填写内容、字段长度和数值范围。"));
-    throw Error(tr(data.detail || "保存失败，请检查服务后重试。"));
+    const message = Array.isArray(data.detail)
+      ? tr("请检查填写内容、字段长度和数值范围。")
+      : tr(data.detail || "保存失败，请检查服务后重试。");
+    throw Object.assign(Error(message), { status: res.status });
   }
   return res.json();
 }
@@ -293,4 +295,25 @@ async function directUpload(path: string, body: FormData) {
   }
   result.append("staged", JSON.stringify(grants.map((g) => g.ticket)));
   return result;
+}
+
+export function revisionQuery(revision: number | undefined, shot?: Shot) {
+  return (
+    "?revision=" +
+    revision +
+    (shot?.shot_revision ? "&shot_revision=" + shot.shot_revision : "")
+  );
+}
+
+export function requestId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  // randomUUID is unavailable over plain HTTP on local networks.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(
+    bytes,
+    (b, i) =>
+      ([4, 6, 8, 10].includes(i) ? "-" : "") + b.toString(16).padStart(2, "0"),
+  ).join("");
 }

@@ -58,7 +58,10 @@ async def main():
         ):
             assert (await session.initialize()).serverInfo.name == "Drama Studio"
             tools = (await session.list_tools()).tools
-            assert len(tools) == 13
+            assert len(tools) == 15
+            assert {
+                tool.name for tool in tools if not tool.annotations.readOnlyHint and tool.annotations.idempotentHint
+            } == {"prepare_batch", "create_resource", "append_photos", "create_shot", "link_resources", "deliver_shot"}
             assert (await session.list_resources()).resources
             assert (await session.read_resource("studio://guide/production")).contents
             assert (await session.list_prompts()).prompts[0].name == "prepare_shot"
@@ -95,10 +98,34 @@ async def main():
             sid = shot["id"]
             assert (await call(session, "list_shots", episode_id=ep))["shots"][0]["id"] == sid
             await call(
-                session, "link_resources", request_id="link", shot_id=sid, revision=2, resource_ids=[person["id"]]
+                session,
+                "link_resources",
+                request_id="link",
+                shot_id=sid,
+                revision=2,
+                shot_revision=1,
+                resource_ids=[person["id"]],
             )
-            assert (await call(session, "get_shot", shot_id=sid))["resources"] == [person["id"]]
-            args = {"request_id": "take-1", "shot_id": sid, "revision": 3, "start": "定妆.png", "video": "take.mp4"}
+            brief = await call(session, "get_shot", shot_id=sid)
+            assert brief["resources"] == [person["id"]] and brief["shot_revision"] == 2
+            args = {
+                "request_id": "take-1",
+                "shot_id": sid,
+                "revision": 3,
+                "shot_revision": brief["shot_revision"],
+                "start": "定妆.png",
+                "video": "take.mp4",
+            }
+            prepared = await call(
+                session,
+                "prepare_batch",
+                request_id="freeze",
+                label="镜头输入",
+                shots=[{"shot_id": sid, "shot_revision": brief["shot_revision"]}],
+            )
+            batch = await call(session, "get_batch", batch_id=prepared["id"])
+            assert batch["items"][0]["inputs"]["script"]["动作"] == "回首"
+            assert batch["items"][0]["receipt"] is None
             receipt = await call(session, "deliver_shot", **args)
             video = receipt["versions"][1]
             assert video["review"] == "待审核" and not video["active"]
@@ -116,9 +143,11 @@ async def main():
                 ClientSession(rr, rw) as read,
             ):
                 await read.initialize()
-                assert len((await read.list_tools()).tools) == 8
-                assert len((await session.list_tools()).tools) == 13
+                assert len((await read.list_tools()).tools) == 9
+                assert len((await session.list_tools()).tools) == 15
                 await rejected(read, "deliver_shot", **args)
+                await rejected(read, "prepare_batch", request_id="denied", label="不可交付", shots=[{"shot_id": sid}])
+                await rejected(read, "get_batch", batch_id=prepared["id"])
                 assert not (await call(read, "list_files"))["files"]
                 await rejected(read, "get_receipt", request_id="take-1")
         print("HTTP MCP · tools, resource, prompt, photos, media, replay and scope passed", flush=True)
@@ -128,7 +157,7 @@ async def main():
         )
         async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
             await session.initialize()
-            assert len((await session.list_tools()).tools) == 13
+            assert len((await session.list_tools()).tools) == 15
             detail = await call(session, "get_shot", shot_id=sid)
             assert detail["feedback"][0]["message"] == "调整曝光"
             await rejected(session, "deliver_shot", request_id="missing", shot_id=sid, revision=5, video="take.mp4")
@@ -143,6 +172,21 @@ async def main():
                 note="已调整曝光",
             )
             assert result["versions"][0]["review"] == "待复审"
+            # Resume the HTTP-created batch from stdio, then find the same version on the web.
+            args = {
+                "request_id": "resume",
+                "shot_id": sid,
+                "revision": 3,
+                "batch_id": prepared["id"],
+                "video": "take.mp4",
+                "job": "vendor-17",
+            }
+            received = await call(session, "deliver_shot", **args)
+            assert received == await call(session, "deliver_shot", **args)
+            after = await call(session, "get_batch", batch_id=prepared["id"])
+            assert after["items"][0]["receipt"]["version"] == received["versions"][0]["id"]
+            page = (await web.get(f"projects/{project['id']}/batches/{prepared['id']}")).raise_for_status().json()
+            assert page["items"] == after["items"]
             (await web.delete(keys + "/" + maker["id"])).raise_for_status()
             await rejected(session, "list_files")
             assert (await web.post(endpoint, headers=auth(maker), json={})).status_code == 401

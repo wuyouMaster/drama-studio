@@ -1,0 +1,572 @@
+.collabHead h1,
+.collabPage,
+.guestPage,
+.guestHeader,
+.shareDialog {
+  overflow-wrap: anywhere;
+}
+.collabPage,
+.guestPage {
+  width: 100%;
+  max-width: 1510px;
+  margin: 0 auto;
+  padding-top: clamp(16px, 2.3vw, 34px);
+  font-size: 14px;
+}
+.collabPage,
+.guestLayout {
+  display: grid;
+  grid-template-columns: clamp(225px, 21vw, 285px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 48px);
+}
+.collabRail,
+.guestQueue {
+  position: sticky;
+  top: 22px;
+  max-height: calc(100dvh - 44px);
+  align-self: start;
+  border-right: 1px solid var(--line);
+  padding-right: 18px;
+  overflow: auto;
+  scrollbar-color: #3f5148 transparent;
+}
+.collabRail,
+.collabList,
+.collabMain,
+.shareCard,
+.shareScope,
+.shareComposer,
+.guestWork,
+.shareDialog,
+.guestFeedback,
+.guestQueue {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.collabMain,
+.shareComposer {
+  gap: 24px;
+}
+.collabRail input,
+.collabList button,
+.collabNew,
+.shareFilters input,
+.guestFeedback progress {
+  width: 100%;
+}
+.collabList,
+.guestQueue {
+  gap: 6px;
+}
+.collabList button,
+.guestQueue button {
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  padding: 12px;
+}
+.collabList button {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.collabList button b {
+  overflow-wrap: anywhere;
+}
+.collabList button[aria-current="true"],
+.guestQueue button[aria-pressed="true"],
+.shareKinds button[aria-pressed="true"],
+.collabNew[aria-pressed="true"],
+.shareFilters button[aria-pressed="true"] {
+  background: #22362e;
+  border-color: #40604e;
+  color: var(--mint);
+}
+.collabList button:hover,
+.guestQueue button:hover {
+  border-color: #426252;
+}
+.shareMint,
+.collabNew,
+.shareDialog [role="status"],
+.guestFeedback [role="status"] {
+  color: var(--mint);
+}
+.collabPage [role="alert"],
+.guestPage [role="alert"],
+button.shareDanger {
+  color: #f1b299;
+}
+.shareMuted,
+.shareCard p,
+.guestBrief {
+  color: #bec9c1;
+}
+.shareCard,
+.guestFeedback {
+  border: 1px solid #34483f;
+  border-radius: 12px;
+  padding: clamp(16px, 2.1vw, 28px);
+  background: linear-gradient(112deg, #1a2923, #151c19 75%);
+}
+.shareCard h2,
+.guestIntro h2 {
+  font-size: clamp(22px, 2.2vw, 28px);
+}
+.shareKinds,
+.shareFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.shareKinds button,
+.collabNew,
+.shareActions,
+.guestHeader h1,
+.guestHeader nav span,
+.guestQueue button,
+.sharePermissions,
+.sharePermissions b,
+.shareFilters,
+.shareRefs,
+.shareActions button,
+.guestFeedback .primary,
+.shareDialog .primary,
+.shareSubmit .primary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.shareActions,
+.shareFilters,
+.sharePermissions,
+.shareRefs {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.collabNew {
+  justify-content: center;
+}
+.sharePermissions {
+  gap: 8px 22px;
+  color: #c4cec6;
+}
+.sharePermissions b {
+  color: var(--mint);
+}
+.shareKinds button {
+  flex-wrap: nowrap;
+  text-align: left;
+  gap: 12px;
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: #121a16;
+}
+.shareKinds button svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.shareKinds small,
+.guestQueue small {
+  display: block;
+}
+.shareFields {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(105px, 0.37fr);
+}
+.shareFields label,
+.shareCard > label,
+.guestFeedback label {
+  display: grid;
+  gap: 6px;
+  color: #becfc4;
+  font-size: 13px;
+}
+.shareFields input,
+.shareCard textarea,
+.guestFeedback textarea,
+.guestFeedback input {
+  width: 100%;
+  min-width: 0;
+  background: #101613;
+  color: #eceae0;
+  border: 1px solid #38483e;
+  border-radius: 6px;
+  padding: 9px 11px;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+}
+.shareCard textarea,
+.guestFeedback textarea {
+  resize: vertical;
+}
+.shareCard .shareTick,
+.shareDialog .shareTick,
+.shareRefs .shareTick {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 9px;
+  font-size: 14px;
+  color: #d2e1d7;
+  cursor: pointer;
+  width: fit-content;
+}
+.shareTick input[type="checkbox"],
+.shareChoice input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--mint);
+  cursor: pointer;
+}
+.shareFilters input {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+.shareChoices,
+.shareCheck {
+  overflow: auto;
+  max-height: min(46dvh, 540px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  scrollbar-color: #3f5148 transparent;
+}
+.shareChoices:has(.shareOption) {
+  min-height: 58px;
+}
+.shareCheck > div,
+.shareOption {
+  padding: 0 15px;
+}
+.shareCheck > div {
+  padding-block: 12px;
+}
+.shareCheck > div + div,
+.shareOption + .shareOption,
+.shareNote {
+  border-top: 1px solid var(--line);
+}
+.shareChoice {
+  display: grid;
+  grid-template-columns: auto minmax(140px, 1fr) minmax(0, 1.6fr) minmax(
+      100px,
+      auto
+    );
+  align-items: center;
+  gap: 8px 14px;
+  padding: 14px 0;
+  cursor: pointer;
+}
+.shareChoice:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+.shareChoice b {
+  letter-spacing: 0.02em;
+  margin-left: 6px;
+}
+.shareChoice > small {
+  justify-self: end;
+}
+.shareOption:hover {
+  background: #17201b;
+}
+.shareOption[data-selected="true"] {
+  background: #1c2b25;
+}
+.shareOption[data-selected="true"] b {
+  color: var(--mint);
+}
+.shareRefs {
+  gap: 10px 20px;
+  padding: 0 0 14px 30px;
+}
+.shareEmpty {
+  padding: 28px 15px;
+  color: #b1bdb6;
+  text-align: center;
+  background: #161d1a;
+  border-radius: 8px;
+}
+.shareSubmit {
+  border-top: 1px solid var(--line);
+  padding-block: 16px;
+  position: sticky;
+  bottom: 0;
+  background: #101413;
+}
+.shareDialog {
+  padding: 20px 24px;
+  font-size: 14px;
+}
+.shareDialog .shareCheck {
+  max-height: 31dvh;
+}
+.shareText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.shareNote {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+}
+.guestHeader h1 {
+  font-size: 22px;
+  gap: 12px;
+}
+.guestHeader nav span {
+  color: #b5c6ba;
+  font-size: 14px;
+}
+.guestHeader nav span svg {
+  flex-shrink: 0;
+}
+.guestIntro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  justify-content: space-between;
+}
+.guestIntro h2 {
+  margin-top: 5px;
+}
+.guestBrief {
+  border-left: 2px solid #597465;
+  margin: 15px 0;
+  padding: 4px 0 4px 13px;
+}
+.guestLayout {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.guestQueue button {
+  min-width: 0;
+  gap: 12px;
+  padding: 10px;
+}
+.guestQueue button img {
+  background: #0a0e0c;
+  width: 74px;
+  aspect-ratio: 16/10;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.guestQueue button svg {
+  flex: none;
+  color: var(--mint);
+}
+.guestQueue span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.guestWork h3 {
+  font-size: 17px;
+}
+.guestWork h3 small {
+  margin-inline-start: 6px;
+}
+.guestMonitor {
+  overflow-x: clip;
+  position: relative;
+  min-width: 0;
+}
+.guestMonitor video {
+  object-fit: contain;
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: #070a09;
+  max-height: 62dvh;
+  aspect-ratio: 16/9;
+}
+.guestFeedback {
+  padding: 18px;
+  gap: 12px;
+  background: #171e1b;
+}
+.guestFeedback progress {
+  accent-color: var(--mint);
+}
+.guestFeedback input[type="file"]::file-selector-button {
+  font: inherit;
+  cursor: pointer;
+  color: var(--mint);
+  background: #1b2b23;
+  border: 1px solid #40564b;
+  border-radius: 5px;
+  padding: 5px 10px;
+  margin-right: 13px;
+}
+.guestRefs {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+}
+.guestRefs img {
+  display: block;
+  width: 100%;
+  max-height: 48dvh;
+  object-fit: contain;
+  background: #080c0b;
+  border-radius: 8px;
+}
+.guestRefs figcaption {
+  padding: 8px 0;
+  color: #c7d4cb;
+}
+.guestClosed {
+  margin: 16vh auto 0;
+  max-width: 620px;
+  padding: 26px;
+  text-align: center;
+  color: #c9d5cd;
+}
+.guestClosed svg {
+  width: 38px;
+  height: 38px;
+  color: var(--mint);
+}
+.guestClosed h2 {
+  margin: 14px 0;
+}
+.collabPage :focus-visible,
+.guestPage :focus-visible,
+.shareDialog :focus-visible {
+  outline: 2px solid #94c5ad;
+  outline-offset: 2px;
+}
+@media (max-width: 850px) {
+  .collabPage,
+  .guestLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .collabRail,
+  .guestQueue {
+    position: static;
+    border: 0;
+    max-height: none;
+    padding: 0;
+  }
+  .collabRail {
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .collabRail > input,
+  .collabList {
+    grid-column: 1/-1;
+  }
+  .collabList,
+  .guestQueue {
+    display: flex;
+    overflow: auto;
+  }
+  .collabList button,
+  .guestQueue button {
+    flex: 0 0 205px;
+  }
+  .guestQueue button img {
+    width: 60px;
+  }
+  .guestQueue button {
+    flex-basis: 168px;
+  }
+  .guestPage .guestLayout {
+    padding-top: 14px;
+    margin-top: 14px;
+  }
+  .guestMonitor video {
+    aspect-ratio: auto;
+    height: clamp(165px, 52vw, 52dvh);
+  }
+  .shareSubmit small {
+    flex: 1 1 140px;
+  }
+  .shareKinds,
+  .shareFields {
+    gap: 10px;
+  }
+  .shareKinds button {
+    padding: 12px;
+    gap: 7px;
+  }
+}
+@media (max-width: 560px) {
+  .shareFields {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+  .shareFields label:first-child {
+    grid-column: 1/-1;
+  }
+  .shareKinds button {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .shareKinds button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .shareChoice {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  .shareChoice > span:nth-child(3) {
+    grid-column: 2/-1;
+  }
+  .shareChoice > small {
+    grid-column: 3;
+    grid-row: 1;
+    max-width: 94px;
+  }
+  .shareChoice b {
+    display: block;
+    margin: 0;
+  }
+  .shareOption {
+    padding: 0 10px;
+  }
+  .shareRefs {
+    padding-left: 24px;
+  }
+  .shareFilters input {
+    flex: 1 1 95px;
+  }
+  .shareFilters select {
+    max-width: 120px;
+  }
+  .shareSubmit {
+    gap: 6px;
+  }
+  .shareSubmit .primary {
+    min-height: 40px;
+  }
+  .shareDialog {
+    padding: 16px;
+  }
+  .guestFeedback {
+    padding: 13px;
+  }
+  .guestHeader h1 {
+    font-size: 19px;
+  }
+}
+@media (max-height: 700px) {
+  .shareSubmit {
+    position: static;
+  }
+}
+
+.shareDialog .noteFrame video {
+  max-height: 34dvh;
+}

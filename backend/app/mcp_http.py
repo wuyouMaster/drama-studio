@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from mcp.server.fastmcp.exceptions import ToolError
 
-from . import ai, playback
+from . import ai, genrun, playback
 from .mcp_gateway import Gateway
 from .mcp_server import MCP_PATH, build
 
@@ -28,7 +28,7 @@ def create_app():
     @asynccontextmanager
     async def lifespan(app):
         async with server.session_manager.run():
-            with playback.worker():
+            with playback.worker(), genrun.worker():
                 yield
 
     app = FastAPI(title="Drama Studio", version="0.9.0", lifespan=lifespan)

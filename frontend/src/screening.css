@@ -1,0 +1,505 @@
+.reviewMode,
+.pairTools,
+.reelOptions,
+.reelTitle,
+.reelClock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.reviewMode button,
+.pairTools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.reviewMode a {
+  font-size: 14px;
+}
+.reviewMode button[aria-pressed="true"],
+.reelTransport button[aria-pressed="true"] {
+  color: var(--mint);
+  background: #25392f;
+  border-color: #42624e;
+}
+.syncHint {
+  color: var(--rust);
+}
+.monitorId {
+  color: var(--mint);
+  font-family: ui-monospace, monospace;
+}
+.monitors figure {
+  min-width: 0;
+}
+.pairDock {
+  grid-column: 1/-1;
+  border: 1px solid var(--line);
+  background: #151c19;
+  border-radius: 9px;
+  padding: 13px;
+  margin-bottom: 10px;
+}
+.pairDock output,
+.reelClock,
+.reelTitle b,
+.reelMarker b {
+  font:
+    500 13px ui-monospace,
+    monospace;
+  color: var(--mint);
+}
+.pairTools {
+  margin-bottom: 10px;
+  align-items: flex-end;
+}
+.pairTools label:first-child {
+  min-width: 120px;
+}
+.pairTools label:nth-child(2) {
+  width: 100px;
+}
+.pairTools button:last-child {
+  margin-left: auto;
+}
+.pairDock .pairTools :is(select, input) {
+  padding: 6px 8px;
+  min-height: 35px;
+  line-height: 1.3;
+}
+.pairLink {
+  display: block;
+  margin-top: 8px;
+}
+dialog.wide:has(.sceneReel) {
+  width: min(1110px, 96vw);
+  max-height: 95dvh;
+}
+.sceneReel {
+  padding: 18px 24px;
+  min-width: 0;
+  color: #e2ece5;
+}
+.sceneReel .reelOptions select {
+  margin: 0;
+  width: auto;
+  max-width: 100%;
+}
+.reelOptions small {
+  margin-left: auto;
+}
+.reelBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(165px, 22%);
+  gap: 20px;
+  margin: 16px 0;
+}
+.reelMedia video,
+.reelMedia .noFilm {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: #070a09;
+  max-height: 42dvh;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+}
+.reelMedia .noFilm {
+  display: grid;
+  background: repeating-linear-gradient(
+    -45deg,
+    #131a16 0 20px,
+    #161d19 20px 40px
+  );
+  margin-bottom: 10px;
+}
+.reelMedia .noFilm span {
+  color: var(--rust);
+}
+.sceneReel .playbackBar select {
+  margin: 0;
+  width: auto;
+}
+.reelTitle {
+  font-size: 13px;
+  margin: 6px 0 10px;
+}
+.reelTitle small {
+  margin-left: auto;
+}
+.reelClock {
+  justify-content: space-between;
+  color: #a7b7ac;
+  font-size: 12px;
+}
+.reelClock output {
+  color: #fff9ec;
+}
+.reelTrack {
+  position: relative;
+  margin: 4px 0 12px;
+}
+.sceneReel .reelTrack input {
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  cursor: pointer;
+  accent-color: #9cccb7;
+  height: 20px;
+  background: none;
+  border: 0;
+}
+.reelTrack > div {
+  display: flex;
+  gap: 2px;
+}
+.reelTrack i {
+  height: 5px;
+  border-radius: 2px;
+  background: #49564f;
+}
+.reelTrack i[data-gap="true"] {
+  background: #986739;
+}
+.reelTrack i[data-on="true"] {
+  background: var(--mint);
+}
+.reelTransport {
+  gap: 8px;
+}
+.reelTransport button {
+  min-width: 34px;
+}
+.reelTransport .primary {
+  min-width: 72px;
+}
+.reelTransport button:last-child:not([aria-pressed]) {
+  margin-left: auto;
+  color: var(--mint);
+}
+.reelStrip {
+  position: relative;
+  overflow: auto;
+  padding-right: 6px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 6px;
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+  height: 0;
+  min-height: 100%;
+  scrollbar-width: thin;
+}
+.reelStrip button {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  background: #18201c;
+  border-color: transparent;
+  text-align: left;
+  color: #b8c5bc;
+  font-size: 13px;
+}
+.reelStrip button b {
+  overflow-wrap: anywhere;
+  font:
+    600 14px ui-monospace,
+    monospace;
+}
+.reelStrip button small {
+  grid-column: 1/-1;
+  font-family: ui-monospace, monospace;
+}
+.reelStrip button:hover,
+.reelStrip button[aria-current="true"] {
+  background: #25392f;
+  border-color: #4d7460;
+  color: var(--mint);
+}
+.reelNote {
+  border: 1px solid #41614f;
+  border-radius: 9px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  background: #1b2620;
+}
+.reelNote .row b {
+  font-size: 14px;
+}
+.reelNote nav {
+  justify-content: flex-end;
+}
+.reelNote textarea {
+  margin: 8px 0;
+}
+.reelLine {
+  color: #c2cfc6;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.reelMarker {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--line);
+  padding: 9px;
+  border-radius: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reelMarker b {
+  margin-right: 10px;
+}
+@media (max-width: 760px) {
+  .reviewMode {
+    gap: 6px;
+  }
+  .reviewMode button {
+    padding: 5px 7px;
+  }
+  .pairTools {
+    gap: 7px;
+  }
+  .pairTools button:last-child {
+    margin-left: 0;
+  }
+  .sceneReel {
+    padding: 10px 12px;
+  }
+  .reelBody {
+    display: block;
+    margin: 10px 0;
+  }
+  .reelOptions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .reelOptions small {
+    display: none;
+  }
+  .sceneReel .reelOptions select {
+    padding: 6px;
+    width: 100%;
+    font-size: 14px;
+  }
+  .reelClock {
+    gap: 6px;
+  }
+  .reelTransport {
+    gap: 5px;
+  }
+  .reelTransport button {
+    font-size: 13px;
+    padding: 7px;
+  }
+  .reelTransport .primary {
+    min-width: 55px;
+  }
+  .reelStrip {
+    height: auto;
+    min-height: 0;
+    flex-direction: row;
+    margin-top: 12px;
+    padding: 0 0 5px;
+    border: none;
+  }
+  .reelStrip button {
+    padding: 8px;
+    min-width: 100px;
+    gap: 4px;
+  }
+  .reelTitle {
+    margin: 4px 0 8px;
+  }
+  .reelNote {
+    padding: 10px;
+  }
+}
+.reviewPages {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.reviewPages button {
+  padding: 6px 9px;
+  font-size: inherit;
+}
+@media (min-width: 921px) {
+  .queue:has(.reviewPages) .queueItems {
+    max-height: calc(100dvh - 337px);
+  }
+}
+
+.monitorSettings,
+.monitorSettings label,
+.layoutToggle,
+.wipeTransport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.monitorSettings {
+  color: #b7c8bf;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.monitorSettings :is(select, button),
+.wipeTransport button {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.monitorSettings > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.monitorSettings label select {
+  width: auto;
+  margin: 0;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.monitorSettings small b {
+  color: var(--mint);
+}
+.layoutToggle {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #141a17;
+  gap: 0;
+}
+.layoutToggle button {
+  background: none;
+  border: none;
+  color: #b5c2ba;
+  padding: 6px 12px;
+}
+.layoutToggle button[aria-pressed="true"] {
+  background: #25392f;
+  color: var(--mint);
+}
+.monitors figure {
+  position: relative;
+  align-self: start;
+}
+.monitorFrame {
+  overflow: hidden;
+  border-radius: 8px;
+}
+.monitors .monitorFrame video,
+.monitors .inkZoom {
+  transform: scale(var(--zoom, 1));
+}
+.monitors .inkClose {
+  font:
+    13px ui-monospace,
+    monospace;
+  color: var(--mint);
+  padding: 6px 0;
+}
+.monitors.twin.wipe {
+  grid-template-columns: minmax(0, 1fr);
+}
+.monitors.wipe figure {
+  grid-area: 1 / 1;
+}
+.monitors.wipe .monitorB {
+  pointer-events: none;
+}
+.monitors.wipe .monitorB .monitorFrame,
+.monitors.wipe .monitorB .inkPlane {
+  clip-path: inset(0 0 0 var(--cut));
+}
+.monitors.wipe .monitorA .inkPlane {
+  clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+}
+.monitors.wipe .monitorB .playbackBar,
+.monitors.wipe .monitorB figcaption {
+  display: none;
+}
+.wipeDivider {
+  position: absolute;
+  left: var(--cut);
+  top: 0;
+  height: 100%;
+  width: 30px;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+}
+.wipeDivider::before {
+  content: "";
+  width: 2px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #e0f9ed;
+  box-shadow: 0 0 4px #0009;
+}
+.wipeDivider span {
+  position: relative;
+  border-radius: 50%;
+  background: #c3eedc;
+  color: #111e17;
+  line-height: 29px;
+  width: 29px;
+  text-align: center;
+  box-shadow: 0 1px 8px #0008;
+  font-weight: bold;
+}
+.wipeDivider:focus-visible {
+  outline: none;
+}
+.wipeDivider:focus-visible span {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
+}
+.wipeTransport {
+  margin: 6px 0;
+}
+.wipeTransport input[type="range"] {
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: none;
+  flex: 1;
+  min-width: 50px;
+  accent-color: var(--mint);
+  cursor: pointer;
+}
+.wipeTransport output {
+  font:
+    13px ui-monospace,
+    monospace;
+  color: var(--mint);
+}
+.monitorSettings > small {
+  font-variant-numeric: tabular-nums;
+}
+.monitors .pairTools label,
+.monitors .pairTools select {
+  max-width: 100%;
+}

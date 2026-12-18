@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sample, launch, base } from "./browser.mjs";
+import { sample, launch, base, seekReviewSource } from "./browser.mjs";
 
 test(
   "project, episode, edits, uploads, comparisons and recovery",
@@ -226,10 +226,7 @@ test(
       0,
     );
     await p.getByText("待审核 ↗").click();
-    await p.waitForFunction(
-      () => document.querySelector(".screen video")?.duration > 0,
-    );
-    await p.locator(".screen video").evaluate((v) => (v.currentTime = 0.5));
+    await seekReviewSource(p, 0.5);
     await p.locator(".screen .linked a", { hasText: "油纸伞" }).waitFor();
     await click("标记当前时间");
     const note = p.locator(".decision textarea");

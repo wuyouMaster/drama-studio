@@ -33,6 +33,10 @@ def anyio_backend():
 
 @pytest.fixture
 async def library(tmp_path, monkeypatch):
+    from collections import deque
+
+    # Isolate each simulated studio's sign-in budget. Keep the production threshold.
+    monkeypatch.setattr("app.access._attempts", deque())
     monkeypatch.setenv("STUDIO_STORAGE_CONFIG", str(tmp_path / "storage.json"))
     for variable in ("OSS_ACCESS_KEY_ID", "OSS_ACCESS_KEY_SECRET", "STUDIO_CDN_KEY"):
         monkeypatch.delenv(variable, raising=False)
@@ -467,9 +471,10 @@ async def test_maker_reviewer_rework_flow(production, tmp_path, monkeypatch):
         assert (await other.post(resubmit, files=file, data={"note": "不可替交"})).status_code == 403
         next_id = (await maker.post(resubmit, files=file, data={"note": "修正"})).json()["version"]
         assert (await checker.get(project + "/tasks")).json()["tasks"][0]["status"] == "待验收"
-        assert (await decision(checker, next_id, 7, "通过并采用")).is_success
+        assert (await decision(checker, next_id, 7, "通过并采用")).status_code == 403
+        assert (await decision(checker, next_id, 7, "通过")).is_success
         assert (await maker.get(project + "/tasks")).json()["tasks"][0]["status"] == "已完成"
-        assert "通过并采用" in (await maker.get("/api/v1/notices")).json()[0]["body"]
+        assert "通过" in (await maker.get("/api/v1/notices")).json()[0]["body"]
         png = BytesIO()
         Image.new("RGB", (16, 16)).save(png, "PNG")
         await maker.post(
@@ -623,7 +628,7 @@ async def test_ai_schema_and_key_boundaries(production):
     http, project, other, shots = production
     spec = (await http.get(AI + "/openapi.json")).json()
     ops = [o for path, v in spec["paths"].items() for o in v.values() if path.startswith(AI + "/")]
-    assert len(ops) == len({o["operationId"] for o in ops}) == 16
+    assert len(ops) == len({o["operationId"] for o in ops}) == 18
     assert all(op["security"] for op in ops)
     assert all(p.startswith(AI + "/") for p in spec["paths"])
     assert (await http.get(AI + "/project")).status_code == 401

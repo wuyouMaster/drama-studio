@@ -4,6 +4,7 @@ import { Actions, Modal, useSave } from "./ui";
 import {
   boardUrl,
   reviewUrl,
+  revisionQuery,
   write,
   type Board,
   type Slot,
@@ -136,7 +137,7 @@ function measure(file: File, apply: (n: number) => void, finish: () => void) {
   video.src = url;
 }
 export function UploadShots({
-  board,
+  board: initialBoard,
   shot,
   initial,
   close,
@@ -147,6 +148,7 @@ export function UploadShots({
   close: () => void;
 }) {
   const { busy, error, run } = useSave();
+  const [board] = useState(initialBoard);
   const [mode, choose] = useState<Mode>(initial);
   const batch = mode === "批量建镜";
   const existing = mode === "已有镜头";
@@ -308,7 +310,10 @@ export function UploadShots({
       show(tr("上传") + " " + row.code + " · " + (i + 1) + " / " + rows.length);
       try {
         const result = await write(
-          "/episodes/" + board.id + "/uploads?revision=" + rev,
+          "/episodes/" +
+            board.id +
+            "/uploads" +
+            revisionQuery(rev, existing ? selected : undefined),
           form,
           "POST",
         );

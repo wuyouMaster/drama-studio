@@ -111,6 +111,7 @@ async function send(id: string, p: Part, blob: Blob) {
           body: form,
         })
   ).catch(() => null);
+  if (res?.status === 507) throw Error(tr("服务器临时空间不足，请联系管理员"));
   return res?.ok;
 }
 async function upload(scope: object, { file, slot }: Entry, position: string) {

@@ -157,7 +157,7 @@ function Connect({
             )}
           </div>
           <div className="row mcpActions">
-            <small>{tr("只读 8 项工具 · 制作交付 13 项工具")}</small>
+            <small>{tr("只读 9 项工具 · 制作交付 15 项工具")}</small>
             {entry && <Copy label={tr("复制 Codex 配置")} text={config} />}
             <Copy label={tr("复制给 AI 的说明")} text={prompt} />
           </div>

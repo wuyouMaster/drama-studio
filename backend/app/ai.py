@@ -1,7 +1,6 @@
 """Narrow, project-scoped production API for automation clients."""
 
 import json
-from contextlib import ExitStack
 from hashlib import file_digest, sha256
 from pathlib import Path
 from typing import Annotated
@@ -15,9 +14,11 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from . import storage, transfers
+from . import batches, storage, transfers
+from .access import activity
 from .api_keys import ApiDB, Scope
 from .catalog import ResourceData, check_images, codes_for, photo_file, project_for, save_photo, set_fields
+from .ink import Drawing
 from .library import resolve_asset
 from .media import Slot, add_version
 from .models import (
@@ -33,7 +34,7 @@ from .models import (
     Shot,
     ShotResource,
 )
-from .studio import Code, FormData, ShotData, apply_shot, guard, lock_episode
+from .studio import Code, FormData, ShotData, apply_shot, guard, lock_episode, lock_target
 
 PREFIX = "/api/v1/ai"
 docs = APIRouter(prefix=PREFIX)
@@ -271,6 +272,7 @@ def picture(resource_id: UUID, photo_id: UUID, db: ApiDB):
 
 
 class Version(BaseModel):
+    input_check: bool = False
     processing: str | None = None
     id: UUID
     slot: Slot
@@ -284,6 +286,7 @@ class Version(BaseModel):
 
 def version(v):
     return Version(
+        input_check=v.input_check,
         processing=v.processing,
         id=v.id,
         slot=v.slot,
@@ -301,9 +304,12 @@ class Comment(BaseModel):
     action: str
     message: str
     time_ms: int | None
+    drawing: Drawing | None = None
 
 
 class Brief(BaseModel):
+    inputs: dict
+    shot_revision: int
     id: UUID
     episode_id: str
     revision: int
@@ -336,13 +342,21 @@ def brief(shot_id: UUID, db: ApiDB) -> Brief:
     return {
         "id": shot.id,
         "episode_id": ep.board_id,
+        "inputs": batches.snapshot(shot),
+        "shot_revision": shot.revision,
         "revision": ep.revision,
         "code": shot.code,
         "script": {k: v for k, v in shot.info.items() if k in ShotData.model_fields and isinstance(v, (str, int))},
         "resources": list(linked),
         "versions": [version(v) for v in versions],
         "feedback": [
-            {"version_id": h.version_id, "action": h.action, "message": h.message, "time_ms": h.time_ms}
+            {
+                "version_id": h.version_id,
+                "action": h.action,
+                "message": h.message,
+                "time_ms": h.time_ms,
+                "drawing": h.drawing,
+            }
             for h in history
         ],
     }
@@ -376,7 +390,7 @@ def download(version_id: UUID, db: ApiDB):
 class Receipt(BaseModel):
     request_id: str
     action: str
-    id: UUID = Field(description="目标资产或镜头的 ID")
+    id: UUID = Field(description="目标资产、镜头或交付批次的 ID")
     code: str
     revision: int = Field(description="操作完成时的资产或分集修订号，重放时不代表当前值")
     versions: list[Version] = Field(default_factory=list)
@@ -408,15 +422,13 @@ def submit(db, request_id, action, target, data, files, perform):
         if old.fingerprint != fingerprint:
             raise HTTPException(409, "Idempotency-Key 已被不同的请求使用，请先查询原回执")
         return old.result
-    with ExitStack() as cleanup:
+    with storage.media_transaction(db) as cleanup:
         result = Receipt(request_id=request_id, action=action, **perform(cleanup))
         db.add(
             ApiReceipt(
                 key_id=kid, request_id=request_id, fingerprint=fingerprint, result=result.model_dump(mode="json")
             )
         )
-        db.commit()
-        cleanup.pop_all()
         return result
 
 
@@ -486,6 +498,7 @@ class NewShot(FormData):
 
 
 class AddLinks(FormData):
+    shot_revision: int | None = Field(None, ge=1)
     revision: int = Field(ge=1, description="分集 revision")
     resource_ids: list[UUID] = Field(min_length=1, max_length=100)
 
@@ -495,6 +508,7 @@ def attach(db, ep, shot, ids):
         resource_for(db, rid, True)
         if not db.get(ShotResource, (shot.id, rid)):
             db.add(ShotResource(shot_id=shot.id, resource_id=rid, basis="AI 关联"))
+    activity(db, ep.project_id, "新增分镜" if shot.revision == 1 else "关联资产", shot.id, code=shot.code)
     return {"id": shot.id, "code": shot.code, "revision": ep.revision}
 
 
@@ -510,22 +524,33 @@ def create_shot(episode_id: str, data: NewShot, db: ApiDB, request_id: RequestID
     return submit(db, request_id, "新建分镜", episode_id, data.model_dump(), [], perform)
 
 
-def lock_shot(db, sid, revision):
-    shot, ep = shot_for(db, sid)
-    ep = lock_episode(db, ep.board_id, revision)
-    db.refresh(shot)
-    if shot.archived:
-        raise HTTPException(409, "镜头已移出")
+def lock_shot(db, sid, revision, shot_revision=None):
+    _, ep = shot_for(db, sid)
+    ep, shot = lock_target(db, ep.board_id, sid, revision, shot_revision)
     return shot, ep
 
 
 @router.post("/shots/{shot_id}/resources", operation_id="linkResources", summary="给分镜追加关联，保留原有关联")
 def link(shot_id: UUID, data: AddLinks, db: ApiDB, request_id: RequestID) -> Receipt:
     def perform(cleanup):
-        shot, ep = lock_shot(db, shot_id, data.revision)
+        shot, ep = lock_shot(db, shot_id, data.revision, data.shot_revision)
         return attach(db, ep, shot, data.resource_ids)
 
-    return submit(db, request_id, "关联资产", shot_id, data.model_dump(), [], perform)
+    return submit(db, request_id, "关联资产", shot_id, data.model_dump(exclude_none=True), [], perform)
+
+
+@router.post("/batches", operation_id="prepareBatch", summary="交付前冻结一至五十镜的台词、提示词与实际参考")
+def prepare_batch(data: batches.Plan, db: ApiDB, request_id: RequestID) -> Receipt:
+    def perform(cleanup):
+        batch = batches.prepare(db, project(db), data, request_id)
+        return {"id": batch.id, "code": batch.label, "revision": 1}
+
+    return submit(db, request_id, "准备交付批次", project(db), data.model_dump(), [], perform)
+
+
+@router.get("/batches/{batch_id}", operation_id="getBatch", summary="查本人批次输入、逐镜接收回执与送审结果")
+def get_batch(batch_id: UUID, db: ApiDB) -> batches.BatchInfo:
+    return batches.describe(db, batches.owned(db, project(db), batch_id))
 
 
 @router.post("/shots/{shot_id}/deliveries", operation_id="deliverShot", summary="交付首尾帧、音频或视频，视频自动送审")
@@ -541,6 +566,11 @@ def deliver(
     note: Annotated[str, Form(max_length=500, description="制作说明，可写模型与生成任务号。返工时必填")] = "",
     staged: Annotated[str, Form(description="直传时改传 ticket 数组的 JSON 字符串")] = "",
     replaces: Annotated[UUID | None, Query(description="返工时填原视频版本 ID")] = None,
+    shot_revision: Annotated[int | None, Query(ge=1, description="getShot 返回的单镜修订号，传入时以此校验")] = None,
+    batch_id: Annotated[
+        UUID | None, Query(description="prepareBatch 回执 ID，逐镜交一份视频，输入过期需人工核对")
+    ] = None,
+    job: Annotated[str, Query(max_length=120, description="外部制作任务编号")] = "",
 ) -> Receipt:
     """至少上传一个文件。新版本保留历史，视频须人工审核。所有文件和回执一起保存。"""
     if staged:
@@ -557,7 +587,17 @@ def deliver(
             raise HTTPException(413, f"{slot} 需要非空文件，最大 {limit} MB")
 
     def perform(cleanup):
-        shot, ep = lock_shot(db, shot_id, revision)
+        if batch_id:
+            if not video or len(files) != 1 or replaces:
+                raise HTTPException(422, "批次仅支持逐镜交付一份新视频")
+            item, receipt = batches.receive(db, project(db), batch_id, shot_id, video, note, job, cleanup)
+            return {
+                "id": shot_id,
+                "code": item.origin["script"].get("镜号") or db.get(Shot, shot_id).code,
+                "revision": receipt["revision"],
+                "versions": [version(item)],
+            }
+        shot, ep = lock_shot(db, shot_id, revision, shot_revision)
         if (
             video
             and not replaces
@@ -573,12 +613,17 @@ def deliver(
         ):
             raise HTTPException(409, "请先用 getShot 核对返工意见，设置 replaces 并填写 note 重交")
         versions = [
-            version(add_version(db, ep, shot, slot, f, note, cleanup, replaces if slot == "video" else None))
+            version(add_version(db, ep, shot, slot, f, note, cleanup, replaces if slot == "video" else None, job=job))
             for slot, f in files
         ]
         return {"id": shot.id, "code": shot.code, "revision": ep.revision, "versions": versions}
 
-    return submit(db, request_id, "交付素材", shot_id, [revision, note, replaces], files, perform)
+    params = [revision, note, replaces]
+    if shot_revision is not None:
+        params.append(shot_revision)
+    if batch_id or job:
+        params.extend([batch_id, job])
+    return submit(db, request_id, "交付素材", shot_id, params, files, perform)
 
 
 @router.post("/transfers", operation_id="beginMultipart", summary="按文件校验值创建或续传，返回缺少的分片")

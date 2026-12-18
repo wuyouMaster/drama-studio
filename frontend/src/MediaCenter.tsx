@@ -26,6 +26,15 @@ type Job = {
     progress?: number;
     priority?: boolean;
     attempts?: number;
+    queued?: string;
+    retry_at?: number;
+    stalled?: boolean;
+    history?: {
+      attempt: number;
+      stage: string;
+      reason: string;
+      finished: string;
+    }[];
     started?: string;
     finished?: string;
     error?: string;
@@ -131,6 +140,12 @@ export function MediaCenter({ project }: { project: string }) {
   });
   const all = jobs.data ?? [];
   const data = usage.data;
+  const waiting = all.filter((j) => j.status === "排队中");
+  const backlog =
+    waiting.length >= 20 ||
+    waiting.some(
+      (j) => Date.now() - Date.parse(j.job.queued ?? j.created) >= 300_000,
+    );
   const completed = all.filter((j) => j.status === "已完成").length;
   const previous = useRef<number | null>(null);
   useEffect(() => {
@@ -289,6 +304,12 @@ export function MediaCenter({ project }: { project: string }) {
           </nav>
         </div>
         {issue && <p role="alert">{issue}</p>}
+        {tab === 0 && backlog && (
+          <p role="alert">
+            {tr("转码积压")} · {quantity(waiting.length, "项")} ·{" "}
+            {tr("请检查转码进程、存储连接和可用空间。")}
+          </p>
+        )}
         {notice && (
           <p className="mcNotice" role="status">
             {notice}
@@ -349,6 +370,31 @@ export function MediaCenter({ project }: { project: string }) {
                         : " · 第 " + j.job.attempts + " 次"
                       : ""}
                   </small>
+                  {j.status === "排队中" && !!j.job.retry_at && (
+                    <small className="mcWarn">
+                      {tr("自动重试时间")} ·{" "}
+                      {new Date(j.job.retry_at * 1000).toLocaleTimeString(
+                        locale(),
+                      )}
+                    </small>
+                  )}
+                  {!!j.job.history?.length && (
+                    <details className="mcHistory">
+                      <summary>
+                        {tr("最近异常")} · {j.job.history.length}
+                      </summary>
+                      {j.job.history
+                        .slice()
+                        .reverse()
+                        .map((entry) => (
+                          <small key={entry.attempt}>
+                            #{entry.attempt} · {date(entry.finished)}
+                            <br />
+                            {jobMessage(entry.stage)} · {tr(entry.reason)}
+                          </small>
+                        ))}
+                    </details>
+                  )}
                 </div>
                 <div>
                   {j.status === "转码中" ? (
@@ -357,6 +403,11 @@ export function MediaCenter({ project }: { project: string }) {
                         {jobMessage(j.job.stage)} · {j.job.progress}%
                       </small>
                       <progress value={j.job.progress} max={100} />
+                      {j.job.stalled && (
+                        <small className="mcWarn" role="alert">
+                          {tr("转码进程心跳中断，请检查服务。")}
+                        </small>
+                      )}
                     </>
                   ) : (
                     <>
@@ -368,8 +419,12 @@ export function MediaCenter({ project }: { project: string }) {
                             : tr("原片")}{" "}
                         · {j.active ? tr("已采用") : tr(j.review)}
                       </b>
-                      <small className={j.job.error ? "mcWarn" : ""}>
-                        {jobMessage(j.job.error) ||
+                      <small
+                        className={
+                          j.job.error && j.status !== "已取消" ? "mcWarn" : ""
+                        }
+                      >
+                        {(j.status !== "已取消" && jobMessage(j.job.error)) ||
                           j.levels.join(" / ") ||
                           (j.status === "已清理"
                             ? tr("可从原片重新生成")

@@ -394,6 +394,30 @@
 .screen .block p {
   margin-top: 8px;
 }
+.screen .reviewConflict {
+  border: 1px solid #725539;
+  border-left: 3px solid var(--rust);
+  border-radius: 8px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: #28221b;
+  font-size: 14px;
+  color: var(--rust);
+}
+.reviewConflict > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.reviewConflict p {
+  color: #eceae0;
+}
+.reviewConflict small {
+  color: #c6bcaf;
+}
+.reviewConflict button {
+  color: var(--mint);
+  border-color: #537869;
+}
 .returnUpload,
 .decision {
   padding: 16px;

@@ -1,6 +1,7 @@
 import { tr, quantity, episodeLabel, isEnglish } from "./i18n";
 import { Icon } from "./Navigation";
 import { DemoEntry, DemoGuide } from "./Demo";
+import { Activity } from "./Activity";
 import { Storage } from "./Storage";
 import { Integrations } from "./Integrations";
 import { useAccess, UserMenu, teamUrl } from "./Identity";
@@ -261,6 +262,7 @@ export function Home() {
       ? { mode: "project" }
       : undefined,
   );
+  const [activity, setActivity] = useState(false);
   const [connecting, setConnecting] = useState(
     new URLSearchParams(location.search).get("view") === "ai",
   );
@@ -446,6 +448,11 @@ export function Home() {
                         {current.archived ? tr("恢复项目") : tr("编辑项目")}
                       </button>
                     )}
+                    {manage && (
+                      <button onClick={() => setActivity(true)}>
+                        {tr("生产记录")}
+                      </button>
+                    )}
                     {make && (
                       <button onClick={() => setConnecting(true)}>
                         {tr("AI 接入")}
@@ -464,6 +471,42 @@ export function Home() {
               </section>
               {current.is_demo && (
                 <DemoGuide key={current.id} project={current} admin={admin} />
+              )}
+              {!current.archived && (
+                <nav className="deskLinks" aria-label={tr("生产协作")}>
+                  <a href={homeUrl(current.id) + "&view=desk"}>
+                    <Icon name="assign" />
+                    {tr("个人工作台")}
+                  </a>
+                  <a href={homeUrl(current.id) + "&view=schedule"}>
+                    <Icon name="scene" />
+                    {tr("团队排产")}
+                  </a>
+                  <a href={homeUrl(current.id) + "&view=inputs"}>
+                    <Icon name="link" />
+                    {tr("参考依赖")}
+                  </a>
+                  {(make || permissions[current.id] === "审核") && (
+                    <a href={homeUrl(current.id) + "&view=generation"}>
+                      <Icon name="scene" />
+                      {tr("AI 生成")}
+                    </a>
+                  )}
+                  <a href={homeUrl(current.id) + "&view=desk&tab=progress"}>
+                    <Icon name="tasks" />
+                    {tr("生产进度")}
+                  </a>
+                  <a href={homeUrl(current.id) + "&view=releases"}>
+                    <Icon name="lock" />
+                    {tr("交付中心")}
+                  </a>
+                  {manage && (
+                    <a href={homeUrl(current.id) + "&view=collaboration"}>
+                      <Icon name="team" />
+                      {tr("外部协作")}
+                    </a>
+                  )}
+                </nav>
               )}
               <nav className="productionNav">
                 <a href={homeUrl(current.id) + "&view=tasks"}>
@@ -537,6 +580,13 @@ export function Home() {
           )}
         </main>
       </div>
+      {activity && manage && current && (
+        <Activity
+          key={current.id}
+          project={current.id}
+          close={() => setActivity(false)}
+        />
+      )}
       {connecting &&
         current &&
         make &&

@@ -15,6 +15,7 @@ import {
   homeUrl,
   boardUrl,
   reviewUrl,
+  revisionQuery,
 } from "./api";
 import { Modal, useSave } from "./ui";
 import { ResourceForm, kinds } from "./ResourceForm";
@@ -121,6 +122,9 @@ function ResourceDetail({
             {tr("上传参考图")}
           </button>
           <button onClick={() => show("shots")}>{tr("关联分镜")}</button>
+          <a href={homeUrl(project) + "&view=inputs&resource=" + r.id}>
+            {tr("参考发布")} ↗
+          </a>
         </div>
       )}
       {dialog === "photos" && (
@@ -420,6 +424,7 @@ export function LinkPicker({
 }) {
   const project = board.project!;
   const { data, error: loadError, refetch } = useLibrary(project);
+  const [suffix] = useState(() => revisionQuery(board.revision, shot));
   const [ids, change] = useState((shot.resources ?? []).map((r) => r.id));
   const [confirmed, confirmLink] = useState<string[]>([]);
   const [kind, choose] = useState("全部");
@@ -541,8 +546,8 @@ export function LinkPicker({
                     board.id +
                     "/shots/" +
                     shot.id +
-                    "/resources?revision=" +
-                    board.revision,
+                    "/resources" +
+                    suffix,
                   { ids, confirmed },
                 );
                 location.reload();

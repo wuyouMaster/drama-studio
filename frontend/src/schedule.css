@@ -1,0 +1,518 @@
+.scheduleHead h1 {
+  overflow-wrap: anywhere;
+}
+.planPage.teamPage {
+  max-width: 1800px;
+}
+.planFilters,
+.planBar,
+.planBar > div,
+.planTabs,
+.weekControl,
+.planTabs button,
+.planFilters label,
+.planFilters button,
+.planBar button,
+.planNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.planTabs {
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid #303d36;
+  background: #151c19;
+  gap: 2px;
+}
+.planTabs button {
+  border-color: transparent;
+  color: #a5b5ad;
+  background: none;
+}
+.planTabs button[aria-pressed="true"],
+.planTabs button:hover {
+  color: var(--mint);
+  background: #253830;
+}
+.planFilters {
+  margin-bottom: 18px;
+}
+.planFilters select,
+.planBar select {
+  text-overflow: ellipsis;
+  max-width: 200px;
+  min-width: 0;
+}
+.planFilters label {
+  color: var(--mint);
+  font-size: 13px;
+}
+.planFilters input {
+  width: 190px;
+}
+.planAdd {
+  margin-left: auto;
+  color: var(--mint);
+}
+.planBar,
+.planNotice {
+  padding: 12px 16px;
+  border: 1px solid #36463e;
+  border-radius: 10px 10px 0 0;
+  justify-content: space-between;
+  background: linear-gradient(103deg, #1e3028, #18211e);
+}
+.planBar b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.planBar small {
+  margin-inline: 4px;
+}
+.planBar button {
+  gap: 6px;
+}
+.planNotice {
+  border-radius: 8px;
+  margin: 0 0 15px;
+  color: var(--mint);
+  font-size: 14px;
+}
+.planNotice button {
+  font-size: 21px;
+}
+.planGrid {
+  max-height: 69dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: #141b18;
+  border-radius: 9px;
+  scrollbar-color: #3f5148 #131b17;
+}
+.planBar + .planGrid {
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+.planGrid table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.planGrid :is(th, td) {
+  background: #141b18;
+  min-width: 102px;
+  padding: 8px;
+  border-bottom: 1px solid #2b3530;
+  border-right: 1px solid #26312a;
+}
+.planGrid tr:last-child td,
+.planGrid tbody tr:last-child th {
+  border-bottom: 0;
+}
+.planGrid :is(th, td):last-child {
+  border-right: 0;
+}
+.planGrid th:first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  text-align: left;
+  padding: 10px 14px;
+  color: #e2e8e2;
+  box-shadow: 4px 0 8px -7px #000;
+  background: #171f1b;
+}
+.planGrid thead th,
+.planGrid thead th:first-child {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding-block: 10px;
+  color: #b9c8bf;
+  background: #1d2622;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.planGrid thead th:first-child {
+  z-index: 3;
+}
+.planGrid .planFocus {
+  background: #18251e;
+}
+.planGrid th.planFocus {
+  background: #25392e;
+  color: #c8f4dd;
+  box-shadow: inset 0 -2px 0 #98c7b3;
+}
+.planGrid tbody tr:hover :is(th, td) {
+  background: #1b2922;
+}
+.planGrid tbody tr.planPicked :is(th, td) {
+  background: #1f3027;
+}
+.planGrid input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--mint);
+  cursor: pointer;
+  color-scheme: dark;
+  flex: none;
+}
+.planGrid thead input[type="checkbox"] {
+  margin-right: 10px;
+}
+.shotLead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shotLead img,
+.planNoFrame {
+  flex: none;
+  width: 68px;
+  aspect-ratio: 16/9;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.planNoFrame {
+  display: grid;
+  place-items: center;
+  color: #7b9588;
+  background: linear-gradient(130deg, #26322d, #1c2923);
+}
+.shotLead a {
+  display: grid;
+  min-width: 72px;
+  max-width: 128px;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.shotLead b {
+  color: #e8e9e0;
+  font:
+    600 14px ui-monospace,
+    monospace;
+}
+.planMeter {
+  background: #314139;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.planMeter span {
+  display: block;
+  height: 100%;
+  background: #a8d3bf;
+}
+.planGrid small {
+  display: block;
+  font-size: 11px;
+}
+.planInputs.wait {
+  color: var(--rust);
+}
+.planJob,
+button.planVacancy {
+  width: 100%;
+  min-height: 47px;
+  border-radius: 6px;
+  display: grid;
+  gap: 1px;
+  align-content: center;
+}
+.planJob {
+  background: #222c26;
+  text-align: left;
+  padding: 6px 9px;
+  border-left: 2px solid #78877f;
+  color: #d1dcd5;
+  max-width: 175px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.planJob + .planJob {
+  margin-top: 6px;
+}
+.planJob small {
+  color: inherit;
+  opacity: 0.83;
+}
+.planJob.done {
+  background: #1b3328;
+  border-color: #86bd9d;
+  color: #b2dbc3;
+}
+.planJob.doing {
+  background: #1b3038;
+  border-color: #779eb4;
+  color: #b4dae9;
+}
+.planJob.reviewing {
+  background: #332f22;
+  border-color: #b59a5b;
+  color: #e2cc91;
+}
+.planJob.hold {
+  background: #3b281e;
+  border-color: #d89369;
+  color: #f2b990;
+}
+.planJob:hover {
+  filter: brightness(1.18);
+  text-decoration: none;
+}
+button.planVacancy {
+  justify-items: center;
+  background: none;
+  border: 1px dashed transparent;
+  color: #586d61;
+}
+button.planVacancy:hover,
+button.planVacancy:focus-visible {
+  background: #1a2b22;
+  border-color: #659581;
+  color: var(--mint);
+}
+.weekControl {
+  margin-bottom: 18px;
+}
+.weekControl button[aria-label] {
+  font-size: 22px;
+  line-height: 1.05;
+}
+.weekControl small {
+  margin-left: auto;
+}
+.weekControl input,
+.planBatch input[type="date"],
+.taskDependencies input[type="date"] {
+  color-scheme: dark;
+}
+.crewWeek tbody th {
+  min-width: 140px;
+  max-width: 180px;
+  overflow-wrap: anywhere;
+}
+.crewWeek td {
+  padding: 6px;
+}
+button.planHeat {
+  position: relative;
+  width: 100%;
+  font-size: 17px;
+  background: #1e342a;
+  border: 1px solid #2a4237;
+  color: #b0d6c3;
+}
+button.planHeat.heat2 {
+  background: #2b493d;
+  color: #cde3d9;
+}
+button.planHeat.heat3 {
+  background: #3b6353;
+  color: #dbf3e8;
+}
+button.planHeat.heat4 {
+  background: #507e69;
+  color: white;
+}
+button.planHeat:hover {
+  border-color: var(--mint);
+}
+button.planHeat span,
+.weekLegend span {
+  color: #edb074;
+  font-size: 10px;
+}
+button.planHeat span {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+}
+.weekLegend {
+  display: block;
+  margin-top: 12px;
+}
+.weekLegend span {
+  margin-right: 6px;
+}
+.weekList {
+  padding: 12px 24px;
+}
+.weekList a {
+  display: grid;
+  gap: 3px;
+  padding: 11px 0;
+  overflow-wrap: anywhere;
+}
+.weekList a + a {
+  border-top: 1px solid var(--line);
+}
+.planBatch fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.planBatch .formGrid > * {
+  min-width: 0;
+}
+.planIntro {
+  background: #1c2c24;
+  border: 1px solid #33483d;
+  border-radius: 7px;
+  padding: 13px 15px;
+  overflow-wrap: anywhere;
+}
+.planIntro b {
+  color: var(--mint);
+  font-size: 15px;
+}
+.planIntro p {
+  margin-top: 4px;
+  color: #c0ccc4;
+  font-size: 13px;
+}
+.planSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.planSummary span:nth-child(2) {
+  color: var(--rust);
+}
+.planPreview {
+  max-height: 37dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.planPreview > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  padding: 10px 4px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.planPreview b {
+  max-width: 50%;
+  font-size: 13px;
+  flex: none;
+}
+.planPreview span {
+  font-size: 13px;
+  text-align: right;
+}
+@media (max-width: 800px) {
+  .planTabs button {
+    padding: 6px 10px;
+  }
+  .planGrid {
+    max-height: 65dvh;
+  }
+  .planFilters > :is(label, select) {
+    flex: 1 0 45%;
+    max-width: 100%;
+    min-width: 0;
+    width: 0;
+  }
+  .planFilters > label select {
+    flex: 1;
+  }
+  .planFilters input {
+    width: 0;
+    min-width: 100px;
+    flex: 1 0 45%;
+  }
+  .planFilters .planAdd {
+    margin-left: 0;
+  }
+  .planGrid :is(th, td) {
+    min-width: 88px;
+    padding: 6px;
+  }
+  .planGrid th:first-child {
+    padding-inline: 9px;
+  }
+  .planGrid .crewWeek tbody th {
+    min-width: 96px;
+    max-width: 110px;
+  }
+  .shotLead {
+    gap: 7px;
+  }
+  .shotLead img,
+  .planNoFrame {
+    display: none;
+  }
+  .shotLead a {
+    min-width: 60px;
+    max-width: 85px;
+  }
+  .planBar {
+    padding: 12px;
+  }
+  .planBar > div {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+  }
+  .weekControl input {
+    width: 145px;
+  }
+}
+.planPages {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+  margin-top: 15px;
+}
+@media (max-width: 600px) {
+  .scheduleHead {
+    padding-block: 12px;
+    gap: 6px;
+  }
+  .scheduleHead nav:has(.userMenu) {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .planPage .teamHeading {
+    margin-bottom: 12px;
+  }
+  .planPage .teamHeading h2 {
+    width: auto;
+    font-size: 20px;
+  }
+  .planTabs button {
+    font-size: 13px;
+    padding: 5px 8px;
+    gap: 5px;
+  }
+  .planFilters {
+    margin-bottom: 12px;
+  }
+  .planBar {
+    padding: 10px;
+  }
+  .planBar > div {
+    flex: 0 1 auto;
+  }
+  .planBar small {
+    margin-inline: 0;
+  }
+  .planBar :is(button, select) {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+}
