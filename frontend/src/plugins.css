@@ -1,0 +1,219 @@
+.pluginCenter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.pluginBox {
+  padding: 20px;
+  border-radius: 10px;
+  border: 1px solid #344d40;
+  background: linear-gradient(115deg, #192820, #161f1a 85%);
+}
+.pluginBrand,
+.pluginDownload,
+.pluginActions,
+.pluginActions button,
+.pluginDownload button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pluginBrand {
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.pluginBrand h3 span {
+  color: #648577;
+  font-weight: 400;
+  margin: 0 3px;
+}
+.pluginBrand img {
+  flex: none;
+}
+.pluginBrand .pluginVersion {
+  margin-left: auto;
+  color: var(--mint);
+  border: 1px solid #37584a;
+  background: #20352c;
+  border-radius: 20px;
+  padding: 3px 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pluginActions {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #0f1713;
+}
+.pluginActions button {
+  border: 1px solid transparent;
+  flex: 1;
+  padding: 8px 6px;
+  justify-content: center;
+  background: none;
+  color: #afc2b7;
+}
+.pluginActions button:hover {
+  color: var(--mint);
+  background: #1c2b23;
+}
+.pluginActions button[aria-pressed="true"] {
+  background: #2d4b3f;
+  border-color: #426756;
+  color: #d1efe0;
+}
+.pluginActions button:last-child[aria-pressed="true"],
+.pluginDownload button.pluginRemove {
+  color: #f2c291;
+  background: #392b20;
+  border-color: #775439;
+}
+.integration .pluginBox p {
+  font-size: 13px;
+  margin: 14px 0 18px;
+}
+.pluginDownload {
+  flex-wrap: wrap;
+}
+.pluginDownload button {
+  gap: 7px;
+  padding: 7px 13px;
+}
+.pluginDownload small {
+  margin-left: auto;
+}
+.integration .pluginBox p[role="status"],
+.pluginBox [role="alert"] {
+  margin: 12px 0 0;
+  color: var(--mint);
+}
+.integration .pluginBox [role="alert"] {
+  color: var(--rust);
+}
+.pluginGuide {
+  padding: 0 2px;
+}
+.pluginGuide p {
+  font-size: 13px;
+}
+.pluginGuide code,
+.pluginDetails code,
+.pluginDetails pre {
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+  color: var(--mint);
+}
+.pluginGuide code {
+  background: #1c2923;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.pluginDetails {
+  margin: 0;
+}
+.pluginDetails summary {
+  font-size: 13px;
+}
+.pluginDetails .aiPicker {
+  margin-top: 8px;
+  width: fit-content;
+}
+.pluginDetails pre {
+  background: #0f1713;
+  padding: 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.pluginDetails small {
+  display: block;
+  margin: 6px 0;
+}
+.pluginDetails p {
+  font-size: 12px;
+}
+.pluginDetails code {
+  user-select: all;
+}
+@media (max-width: 650px) {
+  .pluginBox {
+    padding: 13px;
+  }
+  .pluginBrand {
+    gap: 9px;
+    margin-bottom: 12px;
+  }
+  .pluginBrand img {
+    width: 32px;
+    height: 32px;
+  }
+  .pluginBrand .pluginVersion {
+    padding: 2px 6px;
+  }
+  .pluginBrand h3 {
+    font-size: 15px;
+  }
+  .pluginActions button {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .pluginActions svg {
+    width: 16px;
+  }
+  .pluginDownload {
+    gap: 8px;
+  }
+  .pluginDownload small {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .pluginDownload button,
+  .pluginDownload button.primary {
+    padding: 7px 9px;
+    font-size: 13px;
+    justify-content: center;
+    flex: auto;
+  }
+}
+@media (max-width: 405px) {
+  .integration .aiNav button {
+    font-size: 12px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .pluginActions button {
+    gap: 4px;
+    padding: 6px 2px;
+  }
+  .pluginBrand {
+    flex-wrap: wrap;
+  }
+  .pluginBrand div {
+    flex: 1;
+    min-width: 130px;
+  }
+}
+@media (max-width: 355px) {
+  .pluginActions svg {
+    display: none;
+  }
+  .integration .aiNav {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 8px;
+  }
+  .integration .aiNav button {
+    padding-bottom: 6px;
+  }
+}
+
+.integration .pluginGuide button {
+  font-size: 12px;
+  color: var(--mint);
+  padding: 4px 8px;
+}

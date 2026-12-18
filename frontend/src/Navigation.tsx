@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 const paths = {
+  uninstall: "M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6M14 10v6",
+  plugin: "M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v3",
+  download: "M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
+  refresh: "M20 5v5h-5M4 19v-5h5M19 9a8 8 0 0 0-14-1M5 15a8 8 0 0 0 14 1",
   projects: "M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z",
   team: "M15 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 4a3.5 3.5 0 0 1 0 6.6M18 14.2a4 4 0 0 1 4 4V20",
   cloud: "M7 19a5 5 0 0 1-1-9.9 6 6 0 0 1 11.8 1.4A4.25 4.25 0 1 1 18 19Z",

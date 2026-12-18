@@ -17,7 +17,7 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 | Work together | [Video review and revisions](#video-review-and-revisions) · [Tasks and progress](#tasks-and-progress) · [Team schedule and my workspace](#team-schedule-and-my-workspace) |
 | Review and handoff | [Issue review and scene playback](#issue-review-and-scene-playback) · [Releases and delta delivery](#releases-and-delta-delivery) · [Vendors and clients](#vendors-and-clients) · [Annotations and markers](#annotations-and-markers) |
 | Manage media | [Resumable uploads and transcoding](#resumable-uploads-and-transcoding) · [HLS playback](#hls-playback) · [Media management](#media-management) · [Storage and CDN](#storage-and-cdn) |
-| Connect AI tools | [AI generation and costs](#ai-generation-and-costs) · [OpenAPI and project keys](#openapi-and-project-keys) · [AI integration center and official skills](#ai-integration-center-and-official-skills) · [MCP server](#mcp-server) · [Codex example](#codex-example) |
+| Connect AI tools | [AI generation and costs](#ai-generation-and-costs) · [OpenAPI and project keys](#openapi-and-project-keys) · [AI integration center and official skills](#ai-integration-center-and-official-skills) · [Native plugin setup and maintenance](#native-plugin-setup-and-maintenance) · [MCP server](#mcp-server) · [Codex example](#codex-example) |
 | Develop and maintain | [Data and imports](#data-and-imports) · [Run the backend](#run-the-backend) · [Run the frontend](#run-the-frontend) · [Testing](#testing) · [GitHub Actions](#github-actions) |
 
 **Guides**　[Deployment and backups](deploy/docker.md) · [Environment template](.env.example) · [OSS and CDN](deploy/oss-cdn.md) · [AI integration guide](backend/app/guide.md) · [Production roadmap](docs/product/production-roadmap.zh-CN.md) · [Pilot checklist](docs/product/pilot-checklist.zh-CN.md) (supporting documents in Chinese)
@@ -301,6 +301,10 @@ Create projects and episodes in the web interface. The team retains control of a
 
 Open **AI integration center** in the project overview. In **Keys & activity**, create a read-only key and save it in your client. **Test HTTP connection** checks the site, tool list, scope and project from your browser. This calls `get_project` and initializes the exchange folder without changing shots or media.
 
+For HTTP MCP, [install the native plugin](#native-plugin-setup-and-maintenance) to get the connection settings and all nine skills together. Use the manual instructions below for stdio, workspace-specific configuration or standalone skills. Choose one setup method per client.
+
+### Manual configuration and workspace skills
+
 In **Clients**, choose a protocol and client. Merge the snippet into the existing configuration, preserving other servers. Use a separate project key per client. Copied snippets and downloaded files contain no keys.
 
 | Client | MCP configuration | Workspace skills | Setup check |
@@ -313,6 +317,22 @@ In **Skills**, select the client and extract its ZIP at the **production workspa
 
 The [nine skills](backend/app/skills) cover setup, shot inspection, storyboarding, assets, preparation, delivery, rework, continuity and progress reports. Examples only read data or draft suggestions. For writes, specify the episode, shot and file, then check the receipt. People handle issue verification, take selection and release approval in the web app. See the [stage seven acceptance notes in Chinese](docs/product/stage-g-acceptance.zh-CN.md).
 
+## Native plugin setup and maintenance
+
+On the computer running your AI client, install **Python 3.9 or later** and make sure the client command is on your PATH. Open **AI integration center → Plugins** in the project overview of a trusted Drama Studio site. Choose the client. Each plugin uses HTTP MCP on that site. Downloads contain no project keys. If you already have a server or plugin with the same name, check its source and back up your settings to avoid duplicate connections.
+
+| Client | Required command | Where to set `STUDIO_TOKEN` | Setup check |
+| --- | --- | --- | --- |
+| [Codex](https://developers.openai.com/plugins/build/plugins) | `codex` | Client process environment | `$drama-studio:zhiguang` |
+| [Claude Code](https://code.claude.com/docs/en/plugins/overview) | `claude` | Client process environment | `/drama-studio:zhiguang` |
+| [Antigravity](https://antigravity.google/docs/build-plugins/) | `agy` | Enter the key in plugin settings and enable the plugin | `/zhiguang` |
+
+1. **Install.** Choose **Install → Copy one-line command** and run it in a terminal on the client computer. The command verifies the installer's SHA-256 digest before running it. Alternatively, extract the installation ZIP. Double-click `install.command` on macOS or `install.cmd` on Windows (requires `py`). On Linux, run `python3 -I studio-plugin.pyz install` in the extracted directory. The installer uses the client CLI to register `drama-studio` for the current user.
+2. **Verify.** Set a read-only project key and restart the client or reload its plugins. Run the setup check above and confirm the project ID, episodes and scope returned by `get_project`.
+3. **Update or uninstall.** On the same site, select the same client and choose **Update** or **Uninstall**. Run the corresponding command or the newly downloaded launcher. The installer checks the site, client profile and managed files. It stops if the source differs or files have local edits. To end access after uninstalling, revoke the key separately in **Keys & activity**.
+
+[Setup and troubleshooting in Chinese](docs/product/stage-h-acceptance.zh-CN.md) · [Back to contents](#contents)
+
 ## MCP server
 
 | Transport | Connection | Exchange folder |
@@ -320,7 +340,7 @@ The [nine skills](backend/app/skills) cover setup, shot inspection, storyboardin
 | Streamable HTTP | Connect to `/api/v1/mcp`. The handshake and every request require a project key. | On the server, under `/data/exchange/<key ID>/` in Docker |
 | stdio | Install the backend dependencies and start the site. The local client launches [scripts/studio-mcp](scripts/studio-mcp). | On the client computer, under `~/DramaStudio/<key ID>/` by default |
 
-Docker shows the HTTP option by default. To generate a stdio configuration in the web interface, set `STUDIO_STDIO_LAUNCHER` to the absolute path of the launcher on the client computer.
+Docker shows the HTTP option by default. For stdio, enter the absolute path of the launcher on the client computer or set `STUDIO_STDIO_LAUNCHER` to supply a default path.
 
 Call `get_project` first to confirm the project, scope and `exchange_dir`. Each key has its own folder. Set `STUDIO_MCP_ROOT` to change the parent directory. Place only the intended files at the top level and pass filenames to tools. Absolute paths, subdirectories, symlinks and hard links are rejected. Revoking a key leaves downloaded files in place.
 

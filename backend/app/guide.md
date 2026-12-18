@@ -13,6 +13,14 @@
 - get_shot 和 getShot 的 feedback 只返回内部审核记录。drawing.strokes 记录圈选、箭头或画笔。每个点为 [x, y]，坐标相对去除留边后的视频画面归一到 0–1，左上角为原点。按 version_id 和 time_ms 定位原片。客户留言经制片转入后才出现在反馈中，只返回转入后的内容。项目密钥不能创建、管理外部分享或读取访客收件箱。
 - 本机默认站点为 http://127.0.0.1:5186。云端工具中的 127.0.0.1 指向云端自身。请在本机运行客户端，或配置可达且受控的 HTTPS 站点。
 
+## 安装和维护原生插件
+
+在「AI 集成中心 → 原生插件」选客户端和操作。只运行来自可信织光站点的命令或安装包。安装器在客户端电脑上使用 Python 3.9+ 和对应命令 `codex`、`claude` 或 `agy`，为当前用户注册 HTTP MCP 与 9 份技能。无需再复制工作区技能。需要 stdio 时使用下文的手动接入方式。
+
+- 安装后，Codex 和 Claude Code 从客户端进程的 `STUDIO_TOKEN` 读取密钥。Antigravity 在插件设置中填写密钥后启用。重新加载客户端，分别用 `$drama-studio:zhiguang`、`/drama-studio:zhiguang` 或 `/zhiguang` 检查项目 ID 与权限。
+- 用同一站点和客户端配置执行更新、卸载。卸载不会撤销项目密钥，需要停止访问时在「密钥与记录」撤销。保留人工审核、采用和签发。
+- 下载接口 `GET /api/v1/ai/plugins/{client}` 返回站点、版本、技能数与各文件的 SHA-256。`client` 可选 `codex`、`claude` 或 `antigravity`。在此路径后追加 `/install.zip`、`/update.zip`、`/uninstall.zip` 可下载对应操作包。`/manager.pyz` 提供独立安装器，`/native.zip` 提供原生插件文件。接口只提供下载，不会远程操作客户端。
+
 ## 使用官方技能
 
 在「官方技能」中按客户端选择 ZIP，解压到制作工作区根目录。Codex 与 Antigravity 使用 .agents/skills，Claude Code 使用 .claude/skills。需要保留隐藏目录。重新打开客户端，Codex 使用 $zhiguang，Claude Code 和 Antigravity 使用 /zhiguang，先核对项目与分集。使用 Antigravity 时，按「客户端配置」提示保存两份本地插件文件并在插件设置填写凭证。

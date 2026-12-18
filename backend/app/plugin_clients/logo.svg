@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>织光 · Drama Studio</title>
+  <defs>
+    <linearGradient id="mint" x1="10%" y1="0" x2="80%" y2="98%">
+      <stop stop-color="#ddfff0"/>
+      <stop offset=".54" stop-color="#9aeccc"/>
+      <stop offset="1" stop-color="#4aa094"/>
+    </linearGradient>
+    <linearGradient id="jade" x1="10%" y1="0" x2="80%" y2="98%">
+      <stop stop-color="#a2efd7"/>
+      <stop offset=".54" stop-color="#63c6ab"/>
+      <stop offset="1" stop-color="#368975"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="10%" y1="0" x2="80%" y2="98%">
+      <stop stop-color="#fff5c5"/>
+      <stop offset=".54" stop-color="#ffd991"/>
+      <stop offset="1" stop-color="#e79355"/>
+    </linearGradient>
+    <path id="blade" d="M50 5H65C83 5 95 17 95 35V50Q81 53 73 58C70 36 62 17 50 5Z"/>
+  </defs>
+  <rect width="100" height="100" rx="33" fill="#102e27"/>
+  <use href="#blade" fill="url(#mint)"/>
+  <use href="#blade" fill="url(#jade)" transform="rotate(90 50 50)"/>
+  <use href="#blade" fill="url(#mint)" transform="rotate(180 50 50)"/>
+  <use href="#blade" fill="url(#amber)" transform="rotate(270 50 50)"/>
+  <path fill="#ffe3a3" d="M50 31C53 44 55 47 68 50C55 53 53 56 50 69C47 56 45 53 32 50C45 47 47 44 50 31Z"/>
+</svg>

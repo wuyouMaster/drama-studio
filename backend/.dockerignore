@@ -43,3 +43,12 @@ app/skills/**
 !app/skills/zg-rework/SKILL.md
 !app/skills/zg-continuity/SKILL.md
 !app/skills/zg-report/SKILL.md
+
+# The portable plugin manager only bundles these audited files.
+!app/plugin_clients/
+app/plugin_clients/**
+!app/plugin_clients/manager.py
+!app/plugin_clients/codex.py
+!app/plugin_clients/claude.py
+!app/plugin_clients/antigravity.py
+!app/plugin_clients/logo.svg

@@ -17,7 +17,7 @@
 | 审核与协作 | [视频回片与返工](#视频回片与返工) · [制作任务和进度看板](#制作任务和进度看板) · [团队排产与个人工作台](#团队排产与个人工作台) |
 | 复审与交付 | [逐项复核与按场连看](#逐项复核与按场连看) · [正式签发与差量交付](#正式签发与差量交付) · [外包与客户审片](#外包与客户审片) · [画面批注与剪辑标记](#画面批注与剪辑标记) |
 | 管理媒体 | [分片续传和视频处理](#分片续传和视频处理) · [HLS 播放](#hls-播放) · [媒体管理](#媒体管理) · [素材存储与加速](#素材存储与加速) |
-| 接入 AI | [AI 生成与费用对账](#ai-生成与费用对账) · [AI 制作与 OpenAPI](#ai-制作与-openapi) · [AI 集成中心与官方技能](#ai-集成中心与官方技能) · [原生 MCP Server](#原生-mcp-server) · [Codex 连接示例](#codex-连接示例) |
+| 接入 AI | [AI 生成与费用对账](#ai-生成与费用对账) · [AI 制作与 OpenAPI](#ai-制作与-openapi) · [AI 集成中心与官方技能](#ai-集成中心与官方技能) · [原生插件安装与维护](#原生插件安装与维护) · [原生 MCP Server](#原生-mcp-server) · [Codex 连接示例](#codex-连接示例) |
 | 开发与维护 | [源文件与版本](#源文件与版本) · [独立启动后端](#独立启动后端) · [独立启动前端](#独立启动前端) · [回归验证](#回归验证) · [GitHub Actions](#github-actions) |
 
 **配套文档**　[部署与备份](deploy/docker.md) · [环境变量模板](.env.example) · [OSS 与 CDN](deploy/oss-cdn.md) · [AI 接入指南](backend/app/guide.md) · [团队生产路线图](docs/product/production-roadmap.zh-CN.md) · [试点验收清单](docs/product/pilot-checklist.zh-CN.md)
@@ -301,6 +301,10 @@ B03 的 V2 已生成三档清晰度，仍在等待复审。点该行右侧的「
 
 在项目概览打开「AI 集成中心」。先在「密钥与记录」创建只读密钥，保存到客户端。点击「测试 HTTP 连接」可验证站点、权限、工具列表和项目归属。测试会调用 `get_project` 并初始化该密钥的交换目录，不改分镜或素材。
 
+接入 HTTP MCP 时，可直接[安装原生插件](#原生插件安装与维护)，一次获得连接配置和 9 份技能。需要 stdio、独立工作区配置或只下载技能时，按下表手动接入。两种方式选一种即可。
+
+### 手动配置与工作区技能
+
 在「客户端配置」选协议和客户端。将配置**合并**到已有文件，保留其他服务器。每个客户端单独使用项目密钥，复制的片段和下载文件均不含密钥。
 
 | 客户端 | MCP 配置 | 工作区技能目录 | 接入检查 |
@@ -313,6 +317,22 @@ B03 的 V2 已生成三档清晰度，仍在等待复审。点该行右侧的「
 
 [9 份技能源码](backend/app/skills)覆盖接入、查镜、拆镜、资产关联、制作准备、交付续传、返工、连戏和进度汇总。示例默认只读或起草。写入时明确分集、镜号和文件，按交付回执核对结果。逐项复核、采用与签发仍由团队在网页完成。详见[第七阶段验收](docs/product/stage-g-acceptance.zh-CN.md)。
 
+## 原生插件安装与维护
+
+在运行 AI 客户端的电脑上准备 **Python 3.9 或更高版本**，并确保终端能找到对应客户端的命令。打开可信织光站点的「项目概览 → AI 集成中心 → 原生插件」，选择客户端。插件使用当前站点的 HTTP MCP，安装包不含项目密钥。已有同名服务器或插件时，先核对来源并备份手动配置，避免重复接入。
+
+| 客户端 | 所需命令 | 在哪里设置 `STUDIO_TOKEN` | 安装后检查 |
+| --- | --- | --- | --- |
+| [Codex](https://developers.openai.com/plugins/build/plugins) | `codex` | 客户端进程环境变量 | `$drama-studio:zhiguang` |
+| [Claude Code](https://code.claude.com/docs/en/plugins/overview) | `claude` | 客户端进程环境变量 | `/drama-studio:zhiguang` |
+| [Antigravity](https://antigravity.google/docs/build-plugins/) | `agy` | 在插件设置中填写并启用 | `/zhiguang` |
+
+1. **安装。** 选「安装 → 复制一行命令」，在客户端电脑的终端运行。命令会先校验安装器的 SHA-256。也可选「下载安装包」并解压。在 macOS 上双击 `install.command`，Windows 上双击 `install.cmd`（需 `py`），Linux 上在解压目录运行 `python3 -I studio-plugin.pyz install`。安装器调用官方命令行工具，为当前系统用户注册 `drama-studio`。
+2. **核对。** 设置只读项目密钥，重启客户端或重新加载插件。使用表中的检查指令，核对 `get_project` 返回的项目 ID、分集和权限。
+3. **更新或卸载。** 回到同一站点和客户端，选「更新」或「卸载」，运行对应命令或新下载的启动文件。安装器会检查站点、客户端配置目录和受管文件，遇到来源不符或本地改动会停止。卸载后若要停止授权，请在「密钥与记录」另行撤销密钥。
+
+[安装与故障排查](docs/product/stage-h-acceptance.zh-CN.md) · [返回目录](#目录)
+
 ## 原生 MCP Server
 
 | 连接方式 | 适用场景 | 文件交换目录所在位置 |
@@ -320,7 +340,7 @@ B03 的 V2 已生成三档清晰度，仍在等待复审。点该行右侧的「
 | Streamable HTTP | 服务启动后直接连接 `/api/v1/mcp`，握手和后续请求都使用项目密钥 | 服务主机，Docker 内为 `/data/exchange/<密钥 ID>/` |
 | stdio | 本机客户端启动 [scripts/studio-mcp](scripts/studio-mcp)，需先安装后端依赖并启动织光 | 客户端电脑，默认 `~/DramaStudio/<密钥 ID>/` |
 
-Docker 版默认提供 HTTP 接入。若需在页面生成 stdio 配置，将 `STUDIO_STDIO_LAUNCHER` 设为客户端电脑上启动脚本的绝对路径。
+Docker 版默认提供 HTTP 接入。生成 stdio 配置时，可在页面输入客户端电脑上启动脚本的绝对路径，也可用 `STUDIO_STDIO_LAUNCHER` 指定默认值。
 
 先调用 `get_project` 核对项目、权限和 `exchange_dir`。每把密钥有独立目录，可通过 `STUDIO_MCP_ROOT` 指定父目录。只把待交付文件放在目录第一层，调用工具时只传文件名。绝对路径、子目录、符号链接和硬链接均会被拒绝。撤销密钥不会删除已下载的文件。
 

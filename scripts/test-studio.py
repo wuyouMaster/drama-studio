@@ -146,7 +146,7 @@ with TemporaryDirectory(dir=root / ".local") as working:
                 check=True,
             )
             files = [
-                "tests/ai-clients.test.mjs", "tests/integrations.test.mjs", "tests/project-index.test.mjs",
+                "tests/ai-clients.test.mjs", "tests/ai-plugins.test.mjs", "tests/integrations.test.mjs", "tests/project-index.test.mjs",
                 "tests/demo.test.mjs", "tests/studio.test.mjs", "tests/team.test.mjs",
                 "tests/language.test.mjs", "tests/schedule.test.mjs", "tests/inputs.test.mjs", "tests/desk.test.mjs",
                 "tests/collaboration.test.mjs", "tests/ink.test.mjs", "tests/markers.test.mjs",

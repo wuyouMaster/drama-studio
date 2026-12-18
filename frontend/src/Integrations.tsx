@@ -1,3 +1,5 @@
+import { Copy, ClientPicker } from "./AIControls";
+import { PluginCenter } from "./PluginCenter";
 import { Icon } from "./Navigation";
 import {
   clientConfig,
@@ -43,56 +45,12 @@ const stamp = (value: string) =>
   });
 const origin = location.origin + "/api/v1/ai";
 
-function Copy({ text, label }: { text: string; label: string }) {
-  const [hint, set] = useState("");
-  return (
-    <button
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          set("已复制");
-        } catch {
-          set("请手动复制");
-        }
-        setTimeout(() => set(""), 2400);
-      }}
-    >
-      {tr(hint) || label}
-    </button>
-  );
-}
-
 type Catalog = {
   version: string;
   skills: { name: string; description: string }[];
 };
 const say = (zh: string, en: string) => (isEnglish() ? en : zh);
-const clients: AIClient[] = ["codex", "claude", "antigravity"];
 const endpoint = location.origin + "/api/v1/mcp";
-
-function ClientPicker({
-  client,
-  select,
-}: {
-  client: AIClient;
-  select: (v: AIClient) => void;
-}) {
-  return (
-    <div className="aiPicker" role="group" aria-label={say("客户端", "Client")}>
-      {clients.map((id) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={client === id}
-          onClick={() => select(id)}
-        >
-          {clientInfo[id].name}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function Connect({
   project,
@@ -598,7 +556,11 @@ export function Integrations({
   close: () => void;
 }) {
   const [client, select] = useState<AIClient>("codex");
-  const [tab, setTab] = useState("setup");
+  const [tab, setTab] = useState(() =>
+    new URLSearchParams(location.search).get("tab") === "plugins"
+      ? "plugins"
+      : "setup",
+  );
   const container = useRef<HTMLDivElement>(null);
   function go(target: string) {
     setTab(target);
@@ -674,6 +636,13 @@ export function Integrations({
             <Icon name="link" />
             {say("客户端配置", "Clients")}
           </button>
+          <button
+            aria-pressed={tab === "plugins"}
+            onClick={() => go("plugins")}
+          >
+            <Icon name="plugin" />
+            {say("原生插件", "Plugins")}
+          </button>
           <button aria-pressed={tab === "skills"} onClick={() => go("skills")}>
             <Icon name="versions" />
             {say("官方技能", "Skills")}
@@ -700,6 +669,13 @@ export function Integrations({
             skills={() => go("skills")}
           />
         </div>
+        {tab === "plugins" && (
+          <PluginCenter
+            client={client}
+            select={select}
+            manage={() => go("keys")}
+          />
+        )}
         {tab === "skills" && (
           <SkillLibrary client={client} select={select} project={project} />
         )}

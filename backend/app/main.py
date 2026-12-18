@@ -22,6 +22,7 @@ from . import (
     inputs,
     markers,
     media,
+    native_plugins,
     operations,
     planning,
     playback,
@@ -51,6 +52,7 @@ app.include_router(api_keys.router)
 app.include_router(ai.router)
 app.include_router(ai.docs)
 app.include_router(agent_skills.router)
+app.include_router(native_plugins.router)
 app.include_router(tasks.router)
 app.include_router(batches.router)
 app.include_router(inputs.router)
