@@ -24,6 +24,8 @@ from . import (
     operations,
     planning,
     playback,
+    production_files,
+    project_index,
     releases,
     sharing,
     storage,
@@ -52,6 +54,8 @@ app.include_router(batches.router)
 app.include_router(inputs.router)
 app.include_router(planning.router)
 app.include_router(studio.router)
+app.include_router(project_index.router)
+app.include_router(production_files.router)
 app.include_router(sharing.router)
 app.include_router(guest_media.router)
 app.include_router(demo.router)

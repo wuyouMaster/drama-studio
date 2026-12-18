@@ -556,6 +556,9 @@
   .catalogSearch {
     gap: 4px;
   }
+  .decisionFields:lang(en) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr));
+  }
   .screen input,
   .screen textarea,
   .screen select {

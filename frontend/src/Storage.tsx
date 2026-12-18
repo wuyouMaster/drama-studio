@@ -2,7 +2,7 @@ import { tr } from "./i18n";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { read, write } from "./api";
-import { Modal, useSave } from "./ui";
+import { NumberField, Modal, useSave } from "./ui";
 import "./storage.css";
 
 type Key = "access_id" | "access_secret" | "cdn_key";
@@ -147,19 +147,16 @@ function StorageForm({
                       }
                     />
                   </label>
-                  <label>
-                    {tr("OSS 下载链接有效期（秒）")}
-                    <input
-                      type="number"
-                      min="60"
-                      max="86400"
-                      required
-                      value={draft.ttl || ""}
-                      onChange={(e) =>
-                        set({ ...draft, ttl: Number(e.target.value) })
-                      }
-                    />
-                  </label>
+                  <NumberField
+                    label={tr("OSS 下载链接有效期（秒）")}
+                    min="60"
+                    max="86400"
+                    required
+                    value={draft.ttl || ""}
+                    onChange={(e) =>
+                      set({ ...draft, ttl: Number(e.target.value) })
+                    }
+                  />
                   {secret("access_id", "AccessKey ID")}
                   {secret("access_secret", "AccessKey Secret")}
                 </div>

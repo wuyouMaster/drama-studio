@@ -4,7 +4,7 @@ import { assetUrl, homeUrl, read, reviewUrl, write } from "./api";
 import { episodeLabel, locale, tr } from "./i18n";
 import { UserMenu, useAccess } from "./Identity";
 import { Icon } from "./Navigation";
-import { Actions, Modal, useSave } from "./ui";
+import { NumberField, Actions, Modal, useSave } from "./ui";
 import { Ink } from "./Ink";
 import type { Invitation, Item, Note } from "./Guest";
 import "./collaboration.css";
@@ -317,17 +317,14 @@ function Recipient({
           onChange={(e) => change(e.target.value)}
         />
       </label>
-      <label>
-        {tr("有效期（天）")}
-        <input
-          type="number"
-          min={1}
-          max={30}
-          required
-          value={days}
-          onChange={(e) => setDays(e.target.value)}
-        />
-      </label>
+      <NumberField
+        label={tr("有效期（天）")}
+        min={1}
+        max={30}
+        required
+        value={days}
+        onChange={(e) => setDays(e.target.value)}
+      />
     </>
   );
 }

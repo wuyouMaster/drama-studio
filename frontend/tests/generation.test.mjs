@@ -98,7 +98,10 @@ test(
       .locator(".genAccounts section", { hasText: "USD" })
       .getByRole("button", { name: "调整预算" })
       .click();
-    await dialog.getByLabel(/预算上限/).fill("50.50");
+    const budget = dialog.getByLabel(/预算上限/);
+    await budget.fill("50.49");
+    await dialog.getByRole("button", { name: "增加数值" }).click();
+    assert.equal(Number(await budget.inputValue()), 50.5);
     await dialog.getByLabel("调整原因").fill("本集预演与精制");
     await submit();
     await page.getByText("USD 50.50", { exact: true }).first().waitFor();

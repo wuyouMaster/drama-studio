@@ -250,6 +250,7 @@ export function MediaCenter({ project }: { project: string }) {
         </h1>
         <nav>
           <a href={homeUrl(project)}>{tr("← 分集管理")}</a>
+          <a href={homeUrl(project) + "&view=materials"}>{tr("素材中心")}</a>
           <a href={reviewUrl(project)}>{tr("回片审核")}</a>
           <UserMenu project={project} />
         </nav>

@@ -1,6 +1,6 @@
 import { tr, quantity, subtitle, isEnglish } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { Actions, Modal, useSave } from "./ui";
+import { NumberField, Actions, Modal, useSave } from "./ui";
 import {
   boardUrl,
   reviewUrl,
@@ -427,21 +427,18 @@ export function UploadShots({
                       onChange={(e) => setCode(e.target.value)}
                     />
                   </label>
-                  <label>
-                    {tr("净帧 ·")} {(frames / 24).toFixed(2)} {tr("秒")}
-                    <input
-                      type="number"
-                      name="frames"
-                      min={1}
-                      max={86400}
-                      required
-                      value={frames || ""}
-                      onChange={(e) => {
-                        latestVideo.current = undefined;
-                        setFrames(Number(e.target.value));
-                      }}
-                    />
-                  </label>
+                  <NumberField
+                    label={`${tr("净帧 ·")} ${(frames / 24).toFixed(2)} ${tr("秒")}`}
+                    name="frames"
+                    min={1}
+                    max={86400}
+                    required
+                    value={frames || ""}
+                    onChange={(e) => {
+                      latestVideo.current = undefined;
+                      setFrames(Number(e.target.value));
+                    }}
+                  />
                   <label>
                     {tr("画面描述")}
                     <input
@@ -479,20 +476,17 @@ export function UploadShots({
                       onChange={(e) => modify(c.file, { code: e.target.value })}
                     />
                   </label>
-                  <label>
-                    {tr("净帧")}
-                    <input
-                      type="number"
-                      required
-                      min="1"
-                      max="86400"
-                      value={c.frames || ""}
-                      disabled={c.done}
-                      onChange={(e) =>
-                        modify(c.file, { frames: Number(e.target.value) })
-                      }
-                    />
-                  </label>
+                  <NumberField
+                    label={tr("净帧")}
+                    required
+                    min="1"
+                    max="86400"
+                    value={c.frames || ""}
+                    disabled={c.done}
+                    onChange={(e) =>
+                      modify(c.file, { frames: Number(e.target.value) })
+                    }
+                  />
                   {c.done ? (
                     <small>{tr("已上传")}</small>
                   ) : (

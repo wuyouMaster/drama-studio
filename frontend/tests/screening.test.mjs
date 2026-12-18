@@ -152,6 +152,12 @@ test(
     await page.goto(url + "&version=" + two);
     await button("版本对比").click();
     const offset = page.getByLabel("B 偏移（秒）");
+    await offset.fill("0");
+    await page
+      .locator(".pairTools")
+      .getByRole("button", { name: "减少数值" })
+      .click();
+    assert.equal(await offset.inputValue(), "-0.001");
     await offset.fill("0.5");
     await page.waitForFunction(() =>
       [...document.querySelectorAll(".monitors video")].every(

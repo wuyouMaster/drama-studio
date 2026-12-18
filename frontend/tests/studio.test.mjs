@@ -41,7 +41,27 @@ test(
     await save("001");
     await click("编辑分镜");
     await field("台词").fill("下雨了");
-    await field("净帧").fill("72");
+    const frames = field("净帧");
+    const steps = p.locator(".numberControl", {
+      has: p.locator('[name="净帧"]'),
+    });
+    await frames.fill("84");
+    await steps.getByRole("button", { name: "增加数值" }).click();
+    assert.equal(await frames.inputValue(), "85");
+    await ready("净帧 · 3.54 秒");
+    await steps.getByRole("button", { name: "减少数值" }).click();
+    assert.equal(await frames.inputValue(), "84");
+    await frames.fill("1");
+    assert.ok(
+      await steps.getByRole("button", { name: "减少数值" }).isDisabled(),
+    );
+    await frames.fill("86400");
+    assert.ok(
+      await steps.getByRole("button", { name: "增加数值" }).isDisabled(),
+    );
+    await frames.fill("71");
+    await frames.press("ArrowUp");
+    assert.equal(await frames.inputValue(), "72");
     await click("声音与连戏");
     await field("接法").fill("接雨声");
     await click("生成参数");

@@ -476,7 +476,7 @@ def persist(cfg, path, source, cleanup):
             record.saved_path = str(path)
         return path.name
     key = f"{cfg.prefix}/media/{path.name}"
-    params = {"bucket": cfg.bucket, "key": key, "content_type": TYPES[path.suffix], "forbid_overwrite": True}
+    params = {"bucket": cfg.bucket, "key": key, "content_type": TYPES.get(path.suffix, "application/octet-stream"), "forbid_overwrite": True}
     with cloud_errors():
         if isinstance(source, ObjectReader):
             if source.cfg != cfg:

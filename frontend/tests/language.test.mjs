@@ -139,6 +139,10 @@ test(
     await field("镜号").fill("A01");
     await field("动作").fill("归档");
     await field("台词").fill("编辑项目");
+    await button(page, "Sound & continuity").click();
+    const notes = page.getByRole("textbox", { name: "Shooting notes" });
+    assert.match(await notes.getAttribute("placeholder"), /close-up/);
+    await notes.fill("雨伞留在右手");
     await page.locator("dialog button[type=submit]").click();
     await page
       .locator("#view")
@@ -149,7 +153,13 @@ test(
     await page.locator("#search").fill("归档");
     await chinese(page);
     assert.equal(await page.locator("#search").inputValue(), "归档");
-    await button(page, "编辑分镜").waitFor();
+    assert.equal(await page.locator("#notice").innerText(), "雨伞留在右手");
+    await button(page, "编辑分镜").click();
+    await button(page, "声音与连戏").click();
+    const savedNotes = page.getByRole("textbox", { name: "拍摄注意事项" });
+    assert.equal(await savedNotes.inputValue(), "雨伞留在右手");
+    assert.equal(await savedNotes.getAttribute("name"), "核对");
+    await button(page, "取消").click();
     await english(page);
     assert.equal(await button(page, "Project navigation").count(), 0);
     await button(page, "Edit shot").click();

@@ -222,6 +222,9 @@ export async function read<T>(path: string): Promise<T> {
 
 type Grant = { url: string; fields: Record<string, string>; ticket: string };
 async function directUpload(path: string, body: FormData) {
+  // Project attachments can mix documents, images and audio in one atomic batch.
+  // The staging protocol below is reserved for slot-based media and references.
+  if (/^\/projects\/[^/]+\/materials$/.test(path)) return body;
   const match = path.match(/^\/(projects|episodes)\/([^/?]+)\//);
   if (!match) return body;
   const slot = new URL(path, location.origin).searchParams.get("slot");

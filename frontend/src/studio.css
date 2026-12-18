@@ -472,6 +472,67 @@ dialog textarea {
   padding: 8px 10px;
   min-width: 0;
 }
+.numberField {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.numberControl {
+  position: relative;
+  --step-size: 30px;
+}
+.numberField .numberControl input[type="number"] {
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  display: block;
+  width: 100%;
+  padding-inline-end: calc(2 * var(--step-size) + 12px);
+}
+.numberControl input::-webkit-inner-spin-button,
+.numberControl input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.numberSteps {
+  position: absolute;
+  inset: 4px 4px 4px auto;
+  display: flex;
+  border-radius: 4px;
+  background: #1b2923;
+  color: var(--mint);
+}
+.numberSteps::before {
+  content: "";
+  position: absolute;
+  inset: 25% auto 25% 50%;
+  width: 1px;
+  background: #3b5046;
+  pointer-events: none;
+}
+.numberSteps button {
+  display: grid;
+  place-items: center;
+  width: var(--step-size);
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  touch-action: manipulation;
+}
+.numberSteps button:enabled:hover {
+  background: #2c453a;
+  color: #d6f7e8;
+}
+.numberSteps button:enabled:active {
+  background: var(--mint);
+  color: #0f2118;
+}
+.numberSteps button:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
 dialog textarea {
   resize: vertical;
 }

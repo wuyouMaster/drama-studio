@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { read, reviewUrl, homeUrl } from "./api";
-import { tr } from "./i18n";
+import { shotFieldLabel, tr } from "./i18n";
 import { useAccess } from "./Identity";
 import { Modal } from "./ui";
 
@@ -79,7 +79,7 @@ export function InputSummary({
           .filter((k) => basis.script[k])
           .map((k) => (
             <div key={k}>
-              <dt>{tr(k)}</dt>
+              <dt>{shotFieldLabel(k)}</dt>
               <dd>{basis.script[k]}</dd>
             </div>
           ))}

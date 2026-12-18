@@ -121,7 +121,7 @@ button.uploadEntry:hover {
 .clipLine {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.52fr) 100px auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.52fr) 140px auto;
   gap: 12px;
   border-top: 1px solid var(--line);
   padding-top: 8px;
@@ -196,7 +196,7 @@ button.uploadEntry:hover {
     font-size: 11px;
   }
   .clipLine {
-    grid-template-columns: minmax(0, 1fr) 80px auto;
+    grid-template-columns: minmax(0, 1fr) 140px auto;
   }
   .clipLine span {
     grid-column: 1/-1;

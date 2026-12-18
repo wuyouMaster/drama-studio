@@ -6,6 +6,7 @@ const paths = {
   cloud: "M7 19a5 5 0 0 1-1-9.9 6 6 0 0 1 11.8 1.4A4.25 4.25 0 1 1 18 19Z",
   bell: "M5.5 10a6.5 6.5 0 0 1 13 0c0 5 2.2 5 2.2 7a1 1 0 0 1-1 1H4.3a1 1 0 0 1-1-1c0-2 2.2-2 2.2-7M10 21q2 2 4 0M12 2v1",
   down: "m6 9 6 6 6-6",
+  check: "m5 12 4.5 4.5L19 7",
   back: "M20 12H4m7-7-7 7 7 7",
   plus: "M5 12h14M12 5v14",
   edit: "M12 20h9M4 16l12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4",
@@ -44,20 +45,7 @@ export function Icon({ name }: { name: keyof typeof paths }) {
   );
 }
 
-// Ordinary buttons and links inside the disclosure retain their native Tab order.
-export function Flyout({
-  label,
-  className,
-  trigger,
-  onOpen,
-  children,
-}: {
-  label: string;
-  className: string;
-  trigger: ReactNode;
-  onOpen?: () => void;
-  children: (close: () => void) => ReactNode;
-}) {
+export function useFlyout() {
   const [open, setOpen] = useState(false);
   const id = useId();
   const container = useRef<HTMLDivElement>(null);
@@ -83,6 +71,24 @@ export function Flyout({
       document.removeEventListener("focusin", dismiss);
     };
   }, [open]);
+  return { open, setOpen, id, container, button, close };
+}
+
+// Ordinary buttons and links inside the disclosure retain their native Tab order.
+export function Flyout({
+  label,
+  className,
+  trigger,
+  onOpen,
+  children,
+}: {
+  label: string;
+  className: string;
+  trigger: ReactNode;
+  onOpen?: () => void;
+  children: (close: () => void) => ReactNode;
+}) {
+  const { open, setOpen, id, container, button, close } = useFlyout();
   return (
     <div
       className={"flyout " + className}

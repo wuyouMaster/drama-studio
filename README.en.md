@@ -13,7 +13,7 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 | Goal | Sections |
 | --- | --- |
 | Get started | [Interface preview](#interface-preview) · [Docker quick start](#docker-quick-start) · [Local development](#local-development) · [Accounts and roles](#accounts-and-roles) · [Demo project](#demo-project) |
-| Plan and produce | [Projects and uploads](#projects-and-uploads) · [Storyboards and versions](#storyboards-and-versions) · [Assets and shot links](#assets-and-shot-links) |
+| Plan and produce | [Projects and uploads](#projects-and-uploads) · [Storyboards and versions](#storyboards-and-versions) · [Shot overview and media library](#shot-overview-and-media-library) · [Assets and shot links](#assets-and-shot-links) |
 | Work together | [Video review and revisions](#video-review-and-revisions) · [Tasks and progress](#tasks-and-progress) · [Team schedule and my workspace](#team-schedule-and-my-workspace) |
 | Review and handoff | [Issue review and scene playback](#issue-review-and-scene-playback) · [Releases and delta delivery](#releases-and-delta-delivery) · [Vendors and clients](#vendors-and-clients) · [Annotations and markers](#annotations-and-markers) |
 | Manage media | [Resumable uploads and transcoding](#resumable-uploads-and-transcoding) · [HLS playback](#hls-playback) · [Media management](#media-management) · [Storage and CDN](#storage-and-cdn) |
@@ -122,6 +122,14 @@ Tap **…** to link assets or edit the scene. Producers and administrators can a
 - **Review the original.** [Importing a V10 delivery](#data-and-imports) creates editable episodes by chapter and retains the original board and documents as read-only references. Select **Edit draft** to open the corresponding draft. Add `original=1` to the original board’s query string for a review-only layout.
 
 Use **← / →** to step through shots and **Space** to play or pause the storyboard. Playback highlights the start and end frames in sequence for each shot’s duration. Start video and audio manually. Search by shot code, character, dialogue, scene or description. Changing scenes clears the search and filters. Click a thumbnail to open its original. Blocking references count as missing artwork, and reused images count once.
+
+## Shot overview and media library
+
+Open **Shot overview** from the project home page. Filter by episode, scene or production status, or search shot codes, characters, action and dialogue excerpts. Totals count active shots in working copies of unarchived episodes. The read-only original remains available separately. Select a shot to open its scene or choose **View media** to see its files.
+
+The **Media library** brings together all shot versions, asset references, original attachments and supporting production files. Filter by type, episode or source, preview and download files, or follow a link back to a shot. Counts reflect entries, so a file used in multiple versions can appear more than once.
+
+Choose **Upload production files** to attach review stills, audio stems, subtitles, workflows or production sheets to a project, episode or shot. Each batch accepts up to 50 files totaling up to 1 GiB. Uploads with the same target, label, type, filename and contents are skipped. Attachments leave selected versions unchanged. Use the shot editor for video submissions that need review or resumable upload.
 
 ## Assets and shot links
 

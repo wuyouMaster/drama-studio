@@ -25,6 +25,7 @@ from .models import (
     MediaVersion,
     Member,
     Notice,
+    ProductionFile,
     Project,
     Resource,
     ReviewEvent,
@@ -106,6 +107,10 @@ def owned_paths(db, pid, boards):
         if job.wake or job.lease:
             raise HTTPException(409, "请等生成任务结束再清除演示项目")
         register(job.id, base / ".generation")
+    for item in db.scalars(select(ProductionFile).where(ProductionFile.project_id == pid).with_for_update(nowait=True)):
+        if item.path.startswith("oss://"):
+            raise HTTPException(409, UNSAFE)
+        register(item.id, base / ".production")
     for board in boards:
         if Path(board.root) != register(board.id):
             raise HTTPException(409, UNSAFE)
@@ -167,7 +172,7 @@ def remove_project(db, pid):
     db.execute(delete(Release).where(Release.project_id == pid))
     api_keys = select(ApiKey.id).where(ApiKey.project_id == pid)
     db.execute(delete(ApiReceipt).where(ApiReceipt.key_id.in_(api_keys)))
-    for model in (ApiKey, Notice, Member, Transfer, Task):
+    for model in (ApiKey, Notice, Member, Transfer, Task, ProductionFile):
         db.execute(delete(model).where(model.project_id == pid))
     db.execute(delete(ReviewEvent).where(ReviewEvent.version_id.in_(versions)))
     db.execute(delete(ShotResource).where(ShotResource.shot_id.in_(shots)))

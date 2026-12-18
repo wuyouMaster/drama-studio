@@ -23,6 +23,7 @@ from .models import (
     ExternalShare,
     Generation,
     MediaVersion,
+    ProductionFile,
     Project,
     ReleaseSource,
     Resource,
@@ -202,6 +203,13 @@ def inventory(db, pid, verify=False):
             size = local_size(board.root, a.path)
         sizes[key] = size
         record("待回收" if a.retired else kinds.get(key, "其他文件"), place, identity, size)
+
+    for item in db.scalars(select(ProductionFile).where(ProductionFile.project_id == pid)):
+        if item.path.startswith("oss://"):
+            record("制作文件", "OSS", item.path, cloud_size(item.path) if verify else item.byte_size)
+        else:
+            root = media_dir() / ".production" / str(item.id)
+            record("制作文件", "本地", str(root / item.path), local_size(root, item.path))
 
     # Unsubmitted takes are retained as provenance, never included in derivative cleanup.
     outputs = select(Generation.id, Generation.checksum, Generation.upload).where(Generation.project_id == pid)

@@ -4,7 +4,7 @@ import { boardUrl, homeUrl, read, write, reviewUrl, requestId } from "./api";
 import { tr, episodeLabel, quantity } from "./i18n";
 import { UserMenu } from "./Identity";
 import { Icon } from "./Navigation";
-import { Actions, Modal, useSave } from "./ui";
+import { NumberField, Actions, Modal, useSave } from "./ui";
 import {
   Accounts,
   Balance,
@@ -1090,20 +1090,17 @@ function Confirm({
                   defaultValue={shot.dialogue}
                 />
               </label>
-              <label>
-                {tr("每版秒数")}
-                <input
-                  required
-                  name="seconds"
-                  type="number"
-                  min={2}
-                  max={10}
-                  defaultValue={Math.min(
-                    10,
-                    Math.max(2, Math.round(shot.seconds)),
-                  )}
-                />
-              </label>
+              <NumberField
+                label={tr("每版秒数")}
+                required
+                name="seconds"
+                min={2}
+                max={10}
+                defaultValue={Math.min(
+                  10,
+                  Math.max(2, Math.round(shot.seconds)),
+                )}
+              />
             </>
           )}
           {(action === "drafts" || action === "refine") && (

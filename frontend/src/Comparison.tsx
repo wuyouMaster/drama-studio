@@ -1,3 +1,4 @@
+import { NumberField } from "./ui";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { reviewUrl } from "./api";
 import { tr } from "./i18n";
@@ -212,17 +213,14 @@ export function Comparison({
                 ))}
             </select>
           </label>
-          <label>
-            {tr("B 偏移（秒）")}
-            <input
-              type="number"
-              step="0.001"
-              min={-2147483}
-              max={2147483}
-              value={delay}
-              onChange={(e) => adjust(e.target.value)}
-            />
-          </label>
+          <NumberField
+            label={tr("B 偏移（秒）")}
+            step="0.001"
+            min={-2147483}
+            max={2147483}
+            value={delay}
+            onChange={(e) => adjust(e.target.value)}
+          />
           <button disabled={!seconds} onClick={() => adjust("0")}>
             {tr("归零")}
           </button>

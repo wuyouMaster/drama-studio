@@ -407,3 +407,23 @@ class Generation(Base):
     wake: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     lease: Mapped[UUID | None]
     history: Mapped[list] = mapped_column(JSONB, server_default="[]")
+
+
+class ProductionFile(Base):
+    """Additional originals. Never promoted to an approved media version by importing a file."""
+
+    __tablename__ = "production_files"
+    __table_args__ = (UniqueConstraint("project_id", "fingerprint", name="production_file_once"),)
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"))
+    board_id: Mapped[str | None] = mapped_column(ForeignKey("episodes.board_id"))
+    shot_id: Mapped[UUID | None] = mapped_column(ForeignKey("shots.id"), index=True)
+    name: Mapped[str]
+    label: Mapped[str]
+    kind: Mapped[str]
+    path: Mapped[str]
+    checksum: Mapped[str]
+    fingerprint: Mapped[str]
+    byte_size: Mapped[int] = mapped_column(BigInteger)
+    uploader_id: Mapped[UUID] = mapped_column(ForeignKey("accounts.id"))
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,5 +1,5 @@
 import { Flyout, Icon } from "./Navigation";
-import { tr, isEnglish, subtitle, quantity } from "./i18n";
+import { shotFieldLabel, tr, isEnglish, subtitle, quantity } from "./i18n";
 import { UploadShots } from "./UploadShots";
 import { UserMenu, useAccess } from "./Identity";
 import { LinkPicker } from "./Catalog";
@@ -14,7 +14,7 @@ import {
   libraryUrl,
   revisionQuery,
 } from "./api";
-import { Actions, Modal, useSave } from "./ui";
+import { NumberField, Actions, Modal, useSave } from "./ui";
 import { MediaPanel } from "./MediaPanel";
 
 type Mode = "links" | "new" | "edit" | "media" | "scene" | "removed";
@@ -215,18 +215,15 @@ function Sheet({
                     placeholder={tr("例如 A01")}
                   />
                 </label>
-                <label>
-                  {tr("净帧 ·")} {(frames / 24).toFixed(2)} {tr("秒")}
-                  <input
-                    name="净帧"
-                    type="number"
-                    required
-                    min={1}
-                    max={86400}
-                    value={frames || ""}
-                    onChange={(e) => setFrames(Number(e.target.value))}
-                  />
-                </label>
+                <NumberField
+                  label={`${tr("净帧 ·")} ${(frames / 24).toFixed(2)} ${tr("秒")}`}
+                  name="净帧"
+                  required
+                  min={1}
+                  max={86400}
+                  value={frames || ""}
+                  onChange={(e) => setFrames(Number(e.target.value))}
+                />
                 <div className="tabs full">
                   {groups.map(([name], i) => (
                     <button
@@ -242,38 +239,42 @@ function Sheet({
                 {groups.map(([name, ...fields], i) => (
                   <div key={name} className="groupFields" hidden={tab !== i}>
                     {fields.map((f) => {
-                      const numeric = f === "随机种子" || f === "候选生成帧";
+                      if (f === "随机种子" || f === "候选生成帧") {
+                        return (
+                          <NumberField
+                            key={f}
+                            label={tr(f)}
+                            name={f}
+                            min={0}
+                            required
+                            max={
+                              f === "随机种子" ? Number.MAX_SAFE_INTEGER : 86400
+                            }
+                            defaultValue={
+                              x?.[f] ?? (f === "候选生成帧" ? 124 : 0)
+                            }
+                            onInvalid={() => show(i)}
+                          />
+                        );
+                      }
                       const prompt = f.endsWith("提示");
                       return (
                         <label
                           className={prompt || f === "动作" ? "full" : ""}
                           key={f}
                         >
-                          {tr(f)}
-                          {numeric ? (
-                            <input
-                              name={f}
-                              type="number"
-                              min={0}
-                              required
-                              max={
-                                f === "随机种子"
-                                  ? Number.MAX_SAFE_INTEGER
-                                  : 86400
-                              }
-                              defaultValue={
-                                x?.[f] ?? (f === "候选生成帧" ? 124 : 0)
-                              }
-                              onInvalid={() => show(i)}
-                            />
-                          ) : (
-                            <textarea
-                              name={f}
-                              rows={prompt ? 4 : 2}
-                              maxLength={12000}
-                              defaultValue={x?.[f] ?? ""}
-                            />
-                          )}
+                          {shotFieldLabel(f)}
+                          <textarea
+                            name={f}
+                            placeholder={
+                              f === "核对"
+                                ? tr("例如，切到近景时，演员仍用左手端杯。")
+                                : undefined
+                            }
+                            rows={prompt ? 4 : 2}
+                            maxLength={12000}
+                            defaultValue={x?.[f] ?? ""}
+                          />
                         </label>
                       );
                     })}
@@ -358,6 +359,14 @@ export function Tools({
         <Icon name="scene" />
         {tr("分镜台")}
       </span>
+      <a href={homeUrl(project) + "&view=overview"}>
+        <Icon name="shot" />
+        {tr("分镜总览")}
+      </a>
+      <a href={homeUrl(project) + "&view=materials"}>
+        <Icon name="versions" />
+        {tr("素材中心")}
+      </a>
       <a href={libraryUrl(project)}>
         <Icon name="assets" />
         {tr("资产库")}

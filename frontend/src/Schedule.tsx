@@ -27,7 +27,7 @@ import {
   type ScheduledShot,
   type Task,
 } from "./Tasks";
-import { Modal, useSave } from "./ui";
+import { NumberField, Modal, useSave } from "./ui";
 import "./schedule.css";
 
 type Line = ScheduledShot & { episode: Episode; jobs: Task[] };
@@ -280,39 +280,30 @@ function BatchDialog({
                   maxLength={32}
                 />
               </label>
-              <label>
-                {tr("镜头数量")}
-                <input
-                  name="count"
-                  type="number"
-                  required
-                  defaultValue={3}
-                  min={1}
-                  max={300}
-                />
-              </label>
-              <label>
-                {tr("编号步长")}
-                <input
-                  name="step"
-                  type="number"
-                  required
-                  min={1}
-                  max={999999}
-                  defaultValue={10}
-                />
-              </label>
-              <label>
-                {tr("每镜净帧")}
-                <input
-                  name="frames"
-                  type="number"
-                  required
-                  min={1}
-                  max={86400}
-                  defaultValue={120}
-                />
-              </label>
+              <NumberField
+                label={tr("镜头数量")}
+                name="count"
+                required
+                defaultValue={3}
+                min={1}
+                max={300}
+              />
+              <NumberField
+                label={tr("编号步长")}
+                name="step"
+                required
+                min={1}
+                max={999999}
+                defaultValue={10}
+              />
+              <NumberField
+                label={tr("每镜净帧")}
+                name="frames"
+                required
+                min={1}
+                max={86400}
+                defaultValue={120}
+              />
               <small className="full">
                 {tr(
                   "保留数字位数。以 B010 起号、步长为 10，会生成 B010、B020、B030。",

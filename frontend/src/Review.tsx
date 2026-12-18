@@ -1,4 +1,4 @@
-import { tr, episodeLabel, isEnglish } from "./i18n";
+import { tr, episodeLabel, isEnglish, quantity } from "./i18n";
 import { useAccess, LanguageButton } from "./Identity";
 import { Tools } from "./Editor";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -11,6 +11,8 @@ import {
   type Filter,
 } from "./filters";
 import { ShotView } from "./ShotView";
+
+const originalLayout = new URLSearchParams(location.search).has("original");
 
 function Header({
   board: b,
@@ -35,10 +37,8 @@ function Header({
         </div>
       </div>
       <nav>
-        {!new URLSearchParams(location.search).has("original") && (
-          <LanguageButton />
-        )}
-        {!new URLSearchParams(location.search).has("original") && (
+        {!originalLayout && <LanguageButton />}
+        {!originalLayout && (
           <a href={b.sourceProject ? homeUrl(b.sourceProject) : "/"}>
             {tr("← 项目空间")}
           </a>
@@ -48,15 +48,14 @@ function Header({
             {tr(d.label)}
           </a>
         ))}
-        {shot?.draft &&
-          !new URLSearchParams(location.search).has("original") && (
-            <a
-              className="primary"
-              href={boardUrl(shot.draft) + "#" + shot.draftCode}
-            >
-              {tr("编辑工作稿 →")}
-            </a>
-          )}
+        {shot?.draft && !originalLayout && (
+          <a
+            className="primary"
+            href={boardUrl(shot.draft) + "#" + shot.draftCode}
+          >
+            {tr("编辑工作稿 →")}
+          </a>
+        )}
       </nav>
     </header>
   );
@@ -219,7 +218,10 @@ export function Review({ board }: { board: Board }) {
           <p className="brief" id="brief">
             {s.aim}
           </p>
-          <div className="controls">
+          <div
+            className="controls"
+            data-original={(!board.project && originalLayout) || undefined}
+          >
             <select
               id="scene"
               aria-label={tr("场次")}
@@ -278,6 +280,34 @@ export function Review({ board }: { board: Board }) {
               {list.length ? index + 1 + " / " + list.length : tr("0 镜")}
             </span>
           </div>
+          {board.project && (
+            <div className="shotScope">
+              <span>
+                {tr("本场")} · {s.k}　
+                {quantity(list.filter((x) => x.场 === s.k).length, "镜")}
+              </span>
+              <a
+                href={
+                  homeUrl(board.project) +
+                  "&view=overview&episode=" +
+                  encodeURIComponent(board.id)
+                }
+              >
+                {tr("查看整集")} ↗
+              </a>
+              {list.length > 0 && (
+                <a
+                  href={
+                    homeUrl(board.project) +
+                    "&view=materials&shot=" +
+                    selected.id
+                  }
+                >
+                  {tr("本镜素材")} ↗
+                </a>
+              )}
+            </div>
+          )}
           <div id="chips">
             {list
               .filter((x) => x.场 === s.k)

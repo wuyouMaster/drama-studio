@@ -20,6 +20,11 @@ export function tr(label: string) {
   return isEnglish() && Object.hasOwn(labels, label) ? labels[label] : label;
 }
 
+// Keep the original script keys in forms and saved production snapshots.
+export function shotFieldLabel(field: string) {
+  return field === "核对" ? tr("拍摄注意事项") : tr(field);
+}
+
 const units = {
   集: "episode",
   场: "scene",

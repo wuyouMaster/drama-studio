@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { read, write } from "./api";
 import { locale, tr } from "./i18n";
-import { Actions, Modal, useSave } from "./ui";
+import { NumberField, Actions, Modal, useSave } from "./ui";
 
 export const units = ["CNY", "USD", "POINTS"] as const;
 export type Unit = (typeof units)[number];
@@ -97,20 +97,17 @@ export function CostInput({
 }) {
   const points = unit === "POINTS";
   return (
-    <label>
-      {label} · {unitLabel(unit)}
-      <input
-        required
-        name="cost"
-        type="number"
-        min="0"
-        step={points ? 1 : 0.01}
-        max={points ? 1e12 : 1e10}
-        defaultValue={
-          initial == null ? "" : points ? initial : (initial / 100).toFixed(2)
-        }
-      />
-    </label>
+    <NumberField
+      label={`${label} · ${unitLabel(unit)}`}
+      required
+      name="cost"
+      min="0"
+      step={points ? 1 : 0.01}
+      max={points ? 1e12 : 1e10}
+      defaultValue={
+        initial == null ? "" : points ? initial : (initial / 100).toFixed(2)
+      }
+    />
   );
 }
 export const cost = (form: FormData, unit: Unit) =>

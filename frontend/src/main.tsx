@@ -23,6 +23,12 @@ import "./navigation.css";
 import "./desk.css";
 
 const Tasks = lazy(() => import("./Tasks").then((m) => ({ default: m.Tasks })));
+const Materials = lazy(() =>
+  import("./Materials").then((m) => ({ default: m.Materials })),
+);
+const Overview = lazy(() =>
+  import("./Overview").then((m) => ({ default: m.Overview })),
+);
 const MediaCenter = lazy(() =>
   import("./MediaCenter").then((m) => ({ default: m.MediaCenter })),
 );
@@ -102,6 +108,10 @@ function App() {
     return <Schedule project={project} />;
   if (project && params.get("view") === "inputs")
     return <Inputs project={project} />;
+  if (project && params.get("view") === "overview")
+    return <Overview project={project} />;
+  if (project && params.get("view") === "materials")
+    return <Materials project={project} />;
   if (project && params.get("view") === "media")
     return <MediaCenter project={project} />;
   if (project && params.get("view") === "tasks")

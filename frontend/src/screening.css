@@ -9,7 +9,7 @@
   gap: 10px;
 }
 .reviewMode button,
-.pairTools button {
+.pairTools > button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -59,10 +59,11 @@
 .pairTools label:first-child {
   min-width: 120px;
 }
-.pairTools label:nth-child(2) {
-  width: 100px;
+.pairTools .numberField {
+  width: 184px;
+  max-width: 100%;
 }
-.pairTools button:last-child {
+.pairTools > button:last-child {
   margin-left: auto;
 }
 .pairDock .pairTools :is(select, input) {
@@ -269,7 +270,7 @@ dialog.wide:has(.sceneReel) {
   .pairTools {
     gap: 7px;
   }
-  .pairTools button:last-child {
+  .pairTools > button:last-child {
     margin-left: 0;
   }
   .sceneReel {

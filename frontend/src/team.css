@@ -424,6 +424,9 @@ dialog .authForm footer {
     flex: 1 0 28%;
     max-width: 100%;
   }
+  .taskFilters select:lang(en) {
+    min-width: min(100%, 9em);
+  }
   .taskFilters input {
     flex: 1 0 100%;
     max-width: 100%;

@@ -18,7 +18,7 @@ import {
   type Project,
   type Episode,
 } from "./api";
-import { Modal, useSave, Actions, duration } from "./ui";
+import { NumberField, Modal, useSave, Actions, duration } from "./ui";
 
 type Panel = {
   mode: "project" | "episode";
@@ -90,20 +90,17 @@ function LibraryEditor({ panel, close }: { panel: Panel; close: () => void }) {
         <section className="formGrid">
           {!isProject && (
             <>
-              <label>
-                {tr("集号")}
-                <input
-                  name="number"
-                  type="number"
-                  min={1}
-                  max={9999}
-                  defaultValue={
-                    e?.number ??
-                    Math.max(0, ...p!.episodes.map((x) => x.number)) + 1
-                  }
-                  required
-                />
-              </label>
+              <NumberField
+                label={tr("集号")}
+                name="number"
+                min={1}
+                max={9999}
+                defaultValue={
+                  e?.number ??
+                  Math.max(0, ...p!.episodes.map((x) => x.number)) + 1
+                }
+                required
+              />
               <label>
                 {tr("制作状态")}
                 <select name="status" defaultValue={e?.status}>
@@ -438,6 +435,16 @@ export function Home() {
                     {quantity(sum("scenes"), "场")}　·　
                     {quantity(sum("shots"), "镜")}　·　{duration(sum("frames"))}
                   </div>
+                  <nav className="projectShortcuts">
+                    <a href={homeUrl(current.id) + "&view=overview"}>
+                      <Icon name="shot" />
+                      {tr("分镜总览")}
+                    </a>
+                    <a href={homeUrl(current.id) + "&view=materials"}>
+                      <Icon name="versions" />
+                      {tr("素材中心")}
+                    </a>
+                  </nav>
                   <nav>
                     {manage && (
                       <button

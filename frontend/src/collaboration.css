@@ -175,7 +175,7 @@ button.shareDanger {
   display: block;
 }
 .shareFields {
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(105px, 0.37fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(120px, 0.37fr);
 }
 .shareFields label,
 .shareCard > label,
@@ -504,9 +504,9 @@ button.shareDanger {
 }
 @media (max-width: 560px) {
   .shareFields {
-    grid-template-columns: minmax(0, 1fr) 100px;
+    grid-template-columns: minmax(0, 1fr) 120px;
   }
-  .shareFields label:first-child {
+  .shareFields > label:first-child {
     grid-column: 1/-1;
   }
   .shareKinds button {

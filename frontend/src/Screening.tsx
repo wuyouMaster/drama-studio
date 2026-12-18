@@ -1,4 +1,4 @@
-import { tr, episodeLabel, isEnglish, locale } from "./i18n";
+import { shotFieldLabel, tr, episodeLabel, isEnglish, locale } from "./i18n";
 import { VideoPlayer, pending } from "./VideoPlayer";
 import { useAccess, UserMenu, type Person } from "./Identity";
 import { useState, useRef, useEffect, type CSSProperties } from "react";
@@ -758,7 +758,7 @@ function Screen({
       {!!s.resources.length && <LinkedAssets project={project} shot={s} />}
       {s.check && (
         <p className="notice">
-          {tr("核对")}　{s.check}
+          {shotFieldLabel("核对")}　{s.check}
         </p>
       )}
       {old && (
