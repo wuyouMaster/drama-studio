@@ -155,8 +155,9 @@ with TemporaryDirectory(dir=root / ".local") as working:
                 files += ["tests/review.test.mjs", "tests/visual.test.mjs"]
             else:
                 env.pop("V10_ROOT", None)
+            reporter = ["--test-reporter=./tests/ci-reporter.mjs"] if env.get("GITHUB_ACTIONS") == "true" else []
             subprocess.run(
-                ["node", "--test", "--test-concurrency=1", *files],
+                ["node", "--test", "--test-concurrency=1", *reporter, *files],
                 env=env,
                 cwd=root / "frontend",
                 check=True,
