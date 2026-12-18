@@ -38,6 +38,7 @@ def create_app():
     # Keep internal requests on the typed AI router. Never forward browser cookies
     # or derive an upstream URL from an untrusted Host header.
     internal = FastAPI()
+    internal.state.mcp_http = True
     internal.include_router(ai.router)
 
     @app.middleware("http")

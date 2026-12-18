@@ -22,6 +22,7 @@ COPY migrations/ migrations/
 COPY app/ app/
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/studio-start
 USER studio
+RUN python -c "from app.agent_skills import manifest; assert len(manifest()['skills']) == 9"
 RUN python -c "import av, psycopg, subprocess, imageio_ffmpeg as ff; subprocess.run([ff.get_ffmpeg_exe(), '-v', 'error', '-f', 'lavfi', '-i', 'color=s=64x64:d=0.1', '-c:v', 'libx264', '-f', 'null', '-'], check=True)"
 EXPOSE 8100
 CMD ["studio-start"]

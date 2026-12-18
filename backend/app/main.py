@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import select
 
 from . import (
+    agent_skills,
     ai,
     api_keys,
     batches,
@@ -49,6 +50,7 @@ app.include_router(genrun.router)
 app.include_router(api_keys.router)
 app.include_router(ai.router)
 app.include_router(ai.docs)
+app.include_router(agent_skills.router)
 app.include_router(tasks.router)
 app.include_router(batches.router)
 app.include_router(inputs.router)

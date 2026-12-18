@@ -17,7 +17,7 @@
 | 审核与协作 | [视频回片与返工](#视频回片与返工) · [制作任务和进度看板](#制作任务和进度看板) · [团队排产与个人工作台](#团队排产与个人工作台) |
 | 复审与交付 | [逐项复核与按场连看](#逐项复核与按场连看) · [正式签发与差量交付](#正式签发与差量交付) · [外包与客户审片](#外包与客户审片) · [画面批注与剪辑标记](#画面批注与剪辑标记) |
 | 管理媒体 | [分片续传和视频处理](#分片续传和视频处理) · [HLS 播放](#hls-播放) · [媒体管理](#媒体管理) · [素材存储与加速](#素材存储与加速) |
-| 接入 AI | [AI 生成与费用对账](#ai-生成与费用对账) · [AI 制作与 OpenAPI](#ai-制作与-openapi) · [原生 MCP Server](#原生-mcp-server) · [Codex 连接示例](#codex-连接示例) |
+| 接入 AI | [AI 生成与费用对账](#ai-生成与费用对账) · [AI 制作与 OpenAPI](#ai-制作与-openapi) · [AI 集成中心与官方技能](#ai-集成中心与官方技能) · [原生 MCP Server](#原生-mcp-server) · [Codex 连接示例](#codex-连接示例) |
 | 开发与维护 | [源文件与版本](#源文件与版本) · [独立启动后端](#独立启动后端) · [独立启动前端](#独立启动前端) · [回归验证](#回归验证) · [GitHub Actions](#github-actions) |
 
 **配套文档**　[部署与备份](deploy/docker.md) · [环境变量模板](.env.example) · [OSS 与 CDN](deploy/oss-cdn.md) · [AI 接入指南](backend/app/guide.md) · [团队生产路线图](docs/product/production-roadmap.zh-CN.md) · [试点验收清单](docs/product/pilot-checklist.zh-CN.md)
@@ -284,7 +284,7 @@ B03 的 V2 已生成三档清晰度，仍在等待复审。点该行右侧的「
 
 ## AI 制作与 OpenAPI
 
-在「项目概览 → AI 接入」为每个客户端分别创建项目密钥。默认为只读、有效期 30 天。管理员和制片可管理项目内所有密钥，制作成员仅能管理自己的密钥。改密、停用或角色变动会撤销相关密钥，项目归档会暂停 API 访问。
+在「项目概览 → AI 集成中心 → 密钥与记录」为每个客户端分别创建项目密钥。默认为只读、有效期 30 天。管理员和制片可管理项目内所有密钥，制作成员仅能管理自己的密钥。改密、停用或角色变动会撤销相关密钥，项目归档会暂停 API 访问。
 
 | 权限 | 可用操作 |
 | --- | --- |
@@ -296,6 +296,22 @@ B03 的 V2 已生成三档清晰度，仍在等待复审。点该行右侧的「
 - **OpenAPI**　导入站点的 `/api/v1/ai/openapi.json`，以 Bearer 项目密钥认证。调用顺序、上传示例和错误处理见 [AI 接入指南](backend/app/guide.md)。
 - **Python**　下载 [studio_cli.py](backend/app/studio_cli.py)，在文件目录中执行 `uv run studio_cli.py project`。默认连接开发端口 `5186`。使用 Docker 时设置 `STUDIO_URL=http://127.0.0.1:8080`，远程使用可达的可信 HTTPS 根地址。
 - **重试**　除上传准备和分片接口外，每次写入 POST 都传唯一的 `Idempotency-Key`。超时先查回执，再用同一密钥、编号、文件、参数和原始 `revision` 重试。遇到冲突请核对人工修改。给已有镜头交付或关联资产时，同时传入 `get_shot` 返回的 `revision` 和 `shot_revision`，系统只校验该镜头。旧客户端仅传 `revision` 时仍校验整集。项目页可查看最近 10 次写入。
+
+## AI 集成中心与官方技能
+
+在项目概览打开「AI 集成中心」。先在「密钥与记录」创建只读密钥，保存到客户端。点击「测试 HTTP 连接」可验证站点、权限、工具列表和项目归属。测试会调用 `get_project` 并初始化该密钥的交换目录，不改分镜或素材。
+
+在「客户端配置」选协议和客户端。将配置**合并**到已有文件，保留其他服务器。每个客户端单独使用项目密钥，复制的片段和下载文件均不含密钥。
+
+| 客户端 | MCP 配置 | 工作区技能目录 | 接入检查 |
+| --- | --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/mcp/) | 可信工作区的 `.codex/config.toml`，启动进程需能读取 `STUDIO_TOKEN` | [`.agents/skills/`](https://learn.chatgpt.com/docs/build-skills) | `$zhiguang` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | 工作区的 `.mcp.json`，设置 `STUDIO_TOKEN` 后按客户端提示批准 | [`.claude/skills/`](https://code.claude.com/docs/en/skills) | `/zhiguang` |
+| [Antigravity](https://antigravity.google/docs/build-plugins/) | 下载 `plugin.json` 和 `mcp_config.json` 放入同一 `drama-studio/` 目录，在上级目录执行 `agy plugin install ./drama-studio`，在插件设置填写 `STUDIO_TOKEN` 并启用 | [`.agents/skills/`](https://antigravity.google/docs/skills/) | `/zhiguang` |
+
+在「官方技能」选客户端，下载 ZIP，解压到**制作工作区根目录**，保留包内隐藏目录。已有同名技能时先核对差异，避免覆盖自行修改的内容。重新打开客户端，复制「接入检查」示例，确认返回的项目 ID、权限和分集。最近 MCP 活动包含网页测试和新版 stdio 启动器上报的工具活动，无法据此判断客户端是否仍在线。
+
+[9 份技能源码](backend/app/skills)覆盖接入、查镜、拆镜、资产关联、制作准备、交付续传、返工、连戏和进度汇总。示例默认只读或起草。写入时明确分集、镜号和文件，按交付回执核对结果。逐项复核、采用与签发仍由团队在网页完成。详见[第七阶段验收](docs/product/stage-g-acceptance.zh-CN.md)。
 
 ## 原生 MCP Server
 
@@ -322,7 +338,7 @@ Docker 版默认提供 HTTP 接入。若需在页面生成 stdio 配置，将 `S
 
 ### Codex 连接示例
 
-在「AI 接入」中点击「复制 Codex 配置」，将片段加入客户端配置，并确保客户端能读取 `STUDIO_TOKEN`。以下示例使用 Docker 默认端口。
+在「AI 集成中心 → 客户端配置」中点击「复制 Codex 配置」，将片段加入客户端配置，并确保客户端能读取 `STUDIO_TOKEN`。以下示例使用 Docker 默认端口。
 
 ```toml
 [mcp_servers.drama_studio]

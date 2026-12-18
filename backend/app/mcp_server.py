@@ -5,7 +5,7 @@ from uuid import UUID
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
-from mcp.types import ToolAnnotations
+from mcp.types import ListToolsRequest, ToolAnnotations
 from pydantic import BaseModel, Field
 
 from . import ai, mcp_files
@@ -67,9 +67,16 @@ class StudioMCP(FastMCP):
             return self.local
         return self.get_context().request_context.request.state.studio
 
-    async def list_tools(self):
+    async def list_tools(self, request: ListToolsRequest):
         tools = await super().list_tools()
-        return [t for t in tools if self.gateway().can_write or t.name not in WRITES]
+        gw = self.gateway()
+        # The SDK also invokes this handler with None on an internal cache miss.
+        # Only a real tools/list request or a successful tool call counts.
+        if request is not None:
+            if self.local:
+                await gw.refresh()
+            await gw.note_activity()
+        return [t for t in tools if gw.can_write or t.name not in WRITES]
 
     async def call_tool(self, name, arguments):
         gw = self.gateway()
@@ -77,7 +84,9 @@ class StudioMCP(FastMCP):
             await gw.refresh()
         if name in WRITES and not gw.can_write:
             raise ToolError("只读密钥不能交付")
-        return await super().call_tool(name, arguments)
+        result = await super().call_tool(name, arguments)
+        await gw.note_activity()
+        return result
 
 
 def build(local: Gateway | None = None):

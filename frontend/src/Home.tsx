@@ -3,9 +3,8 @@ import { Icon } from "./Navigation";
 import { DemoEntry, DemoGuide } from "./Demo";
 import { Activity } from "./Activity";
 import { Storage } from "./Storage";
-import { Integrations } from "./Integrations";
 import { useAccess, UserMenu, teamUrl } from "./Identity";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   assetUrl,
@@ -19,6 +18,10 @@ import {
   type Episode,
 } from "./api";
 import { NumberField, Modal, useSave, Actions, duration } from "./ui";
+
+const Integrations = lazy(() =>
+  import("./Integrations").then((m) => ({ default: m.Integrations })),
+);
 
 type Panel = {
   mode: "project" | "episode";
@@ -462,7 +465,7 @@ export function Home() {
                     )}
                     {make && (
                       <button onClick={() => setConnecting(true)}>
-                        {tr("AI 接入")}
+                        {tr("AI 集成中心")}
                       </button>
                     )}
                     <a href={homeUrl(current.id) + "&view=media"}>
@@ -598,14 +601,17 @@ export function Home() {
         current &&
         make &&
         (!requested || current.id === requested) && (
-          <Integrations
-            project={current}
-            close={() => {
-              setConnecting(false);
-              if (location.search.includes("view=ai"))
-                history.replaceState(null, "", homeUrl(current.id));
-            }}
-          />
+          <Suspense fallback={null}>
+            <Integrations
+              key={current.id}
+              project={current}
+              close={() => {
+                setConnecting(false);
+                if (location.search.includes("view=ai"))
+                  history.replaceState(null, "", homeUrl(current.id));
+              }}
+            />
+          </Suspense>
         )}
       {storage && admin && (
         <Storage

@@ -60,7 +60,8 @@ studio.example.com {
 
 ### AI 与素材
 
-- 在「AI 接入」按项目创建密钥。Docker 默认提供 [OpenAPI](http://127.0.0.1:8080/api/v1/ai/openapi.json) 和 `/api/v1/mcp`。本机 Python 工具或 stdio 客户端请设置 `STUDIO_URL=http://127.0.0.1:8080`，远程使用实际 HTTPS 根地址。
+- 在「AI 集成中心 → 密钥与记录」按项目创建密钥。Docker 默认提供 [OpenAPI](http://127.0.0.1:8080/api/v1/ai/openapi.json) 和 `/api/v1/mcp`。本机 Python 工具或 stdio 客户端请设置 `STUDIO_URL=http://127.0.0.1:8080`，远程使用实际 HTTPS 根地址。
+- [官方技能和三种客户端配置](../README.md#ai-集成中心与官方技能)随镜像发布。若使用本地 stdio，在客户端电脑检出本仓库并执行 `(cd backend && uv sync --frozen)`。使用该电脑上的 `scripts/studio-mcp` 绝对路径。可在部署环境指定 `STUDIO_STDIO_LAUNCHER` 作为界面默认值。客户端进程需能访问织光站点，远程使用 HTTPS。
 - HTTP MCP 的 `get_project` 返回容器内的 `/data/exchange/<密钥 ID>/`。只放本次授权交付的文件。需要 AI 直接访问客户端文件时，可用本机 stdio 或 Python 工具。不要挂载整个用户主目录。
 - 默认不挂载开发机的 `.local`。开发库记录了原有分集的绝对路径，迁移时须同时处理媒体路径、外部引用和凭据，单独复制数据库无法带走这些文件。
 

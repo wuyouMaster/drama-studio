@@ -30,3 +30,16 @@
 !app/tideline/tunnel.webp
 !app/tideline/window.mp4
 !app/tideline/window.webp
+
+# Publish the nine reviewed skills, never local tooling or other workspace files.
+!app/skills/
+app/skills/**
+!app/skills/zhiguang/SKILL.md
+!app/skills/zg-inspect/SKILL.md
+!app/skills/zg-storyboard/SKILL.md
+!app/skills/zg-assets/SKILL.md
+!app/skills/zg-prepare/SKILL.md
+!app/skills/zg-deliver/SKILL.md
+!app/skills/zg-rework/SKILL.md
+!app/skills/zg-continuity/SKILL.md
+!app/skills/zg-report/SKILL.md

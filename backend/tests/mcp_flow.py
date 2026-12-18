@@ -48,6 +48,12 @@ async def main():
         def auth(k):
             return {"Authorization": "Bearer " + k["secret"]}
 
+        async def transport(key):
+            listing = (await web.get(keys)).raise_for_status().json()["items"]
+            item = next(row for row in listing if row["id"] == key["id"])
+            assert bool(item["last_mcp_at"]) == bool(item["last_mcp_transport"])
+            return item["last_mcp_transport"]
+
         headers = auth(maker)
         if host := os.getenv("STUDIO_HTTPS_HOST"):
             headers.update({"Host": host, "Origin": "https://" + host})
@@ -57,7 +63,9 @@ async def main():
             ClientSession(r, w) as session,
         ):
             assert (await session.initialize()).serverInfo.name == "Drama Studio"
+            assert await transport(maker) is None
             tools = (await session.list_tools()).tools
+            assert await transport(maker) == "http" and await transport(reader) is None
             assert len(tools) == 15
             assert {
                 tool.name for tool in tools if not tool.annotations.readOnlyHint and tool.annotations.idempotentHint
@@ -144,6 +152,7 @@ async def main():
             ):
                 await read.initialize()
                 assert len((await read.list_tools()).tools) == 9
+                assert await transport(reader) == "http"
                 assert len((await session.list_tools()).tools) == 15
                 await rejected(read, "deliver_shot", **args)
                 await rejected(read, "prepare_batch", request_id="denied", label="不可交付", shots=[{"shot_id": sid}])
@@ -158,6 +167,7 @@ async def main():
         async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
             await session.initialize()
             assert len((await session.list_tools()).tools) == 15
+            assert await transport(maker) == "stdio" and await transport(reader) == "http"
             detail = await call(session, "get_shot", shot_id=sid)
             assert detail["feedback"][0]["message"] == "调整曝光"
             await rejected(session, "deliver_shot", request_id="missing", shot_id=sid, revision=5, video="take.mp4")

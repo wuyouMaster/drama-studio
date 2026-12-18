@@ -648,29 +648,26 @@ test(
     assert.equal(created.status(), 201);
     const project = await created.json();
     await p.goto(base + "?project=" + project.id);
-    await click("AI 接入");
-    const dialog = p.getByRole("dialog", { name: "AI 接入" });
+    await click("AI 集成中心");
+    const dialog = p.getByRole("dialog", { name: "AI 集成中心" });
     await dialog.getByText("尚未创建密钥").waitFor();
     const endpoint = dialog.locator(".endpoint code");
     assert.equal(await endpoint.textContent(), api + "mcp");
-    const showConfig = () => dialog.getByText("查看配置与文件交付步骤").click();
-    await showConfig();
     assert.match(
       await dialog.locator("pre").innerText(),
       /bearer_token_env_var = "STUDIO_TOKEN"/,
     );
-    await showConfig();
+    await click("MCP · stdio");
+    const launcher = dialog.getByLabel("本机启动器路径");
     if (process.env.STUDIO_STDIO_LAUNCHER === "") {
-      assert.equal(await dialog.getByText("MCP · stdio").count(), 0);
+      assert.equal(await launcher.inputValue(), "");
+      assert.equal(await dialog.locator("pre").count(), 0);
     } else {
-      await click("MCP · stdio");
-      assert.match(await endpoint.textContent(), /scripts\/studio-mcp$/);
-      await showConfig();
+      assert.match(await launcher.inputValue(), /scripts\/studio-mcp$/);
       assert.match(
         await dialog.locator("pre").innerText(),
         /env_vars = \["STUDIO_TOKEN"\]/,
       );
-      await showConfig();
     }
     await click("OpenAPI");
     await dialog.getByText("下载 Python 工具").waitFor();
@@ -684,6 +681,7 @@ test(
       await (await p.request.get(api + "ai/guide.md")).text(),
       /Idempotency-Key/,
     );
+    await click("密钥与记录");
     await dialog.getByLabel("密钥名称").fill("分镜制作助手");
     await dialog.getByLabel("权限").selectOption("deliver");
     await click("创建密钥");
@@ -692,6 +690,8 @@ test(
     assert.equal(await input.getAttribute("type"), "password");
     const token = await input.inputValue();
     assert.ok(token.startsWith("ds_"));
+    await click("测试 HTTP 连接");
+    await dialog.getByText(/浏览器验证通过.*15 项工具/).waitFor();
     await click("已保存");
     const cli = (...args) =>
       JSON.parse(

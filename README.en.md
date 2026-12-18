@@ -17,7 +17,7 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 | Work together | [Video review and revisions](#video-review-and-revisions) · [Tasks and progress](#tasks-and-progress) · [Team schedule and my workspace](#team-schedule-and-my-workspace) |
 | Review and handoff | [Issue review and scene playback](#issue-review-and-scene-playback) · [Releases and delta delivery](#releases-and-delta-delivery) · [Vendors and clients](#vendors-and-clients) · [Annotations and markers](#annotations-and-markers) |
 | Manage media | [Resumable uploads and transcoding](#resumable-uploads-and-transcoding) · [HLS playback](#hls-playback) · [Media management](#media-management) · [Storage and CDN](#storage-and-cdn) |
-| Connect AI tools | [AI generation and costs](#ai-generation-and-costs) · [OpenAPI and project keys](#openapi-and-project-keys) · [MCP server](#mcp-server) · [Codex example](#codex-example) |
+| Connect AI tools | [AI generation and costs](#ai-generation-and-costs) · [OpenAPI and project keys](#openapi-and-project-keys) · [AI integration center and official skills](#ai-integration-center-and-official-skills) · [MCP server](#mcp-server) · [Codex example](#codex-example) |
 | Develop and maintain | [Data and imports](#data-and-imports) · [Run the backend](#run-the-backend) · [Run the frontend](#run-the-frontend) · [Testing](#testing) · [GitHub Actions](#github-actions) |
 
 **Guides**　[Deployment and backups](deploy/docker.md) · [Environment template](.env.example) · [OSS and CDN](deploy/oss-cdn.md) · [AI integration guide](backend/app/guide.md) · [Production roadmap](docs/product/production-roadmap.zh-CN.md) · [Pilot checklist](docs/product/pilot-checklist.zh-CN.md) (supporting documents in Chinese)
@@ -284,7 +284,7 @@ Back up PostgreSQL and the media volume together, including `.generation/`. Subm
 
 ## OpenAPI and project keys
 
-Open **AI integration** (AI 接入) in the project overview. Create a separate key for each client. By default, keys grant read-only access for 30 days. Administrators and producers can manage all project keys. Creators can manage their own. Password changes, account deactivation and role changes revoke affected keys. Archiving a project suspends API access.
+Open **AI integration center → Keys & activity** in the project overview. Create a separate key for each client. By default, keys grant read-only access for 30 days. Administrators and producers can manage all project keys. Creators can manage their own. Password changes, account deactivation and role changes revoke affected keys. Archiving a project suspends API access.
 
 | Scope | Operations |
 | --- | --- |
@@ -296,6 +296,22 @@ Create projects and episodes in the web interface. The team retains control of a
 - **OpenAPI.** Import `/api/v1/ai/openapi.json` from your deployment and use the project key as a Bearer token. See the [AI integration guide](backend/app/guide.md) for request order, uploads and errors.
 - **Python.** Download [studio_cli.py](backend/app/studio_cli.py) and run `uv run studio_cli.py project` from its directory. The default port is `5186`. For Docker, set `STUDIO_URL=http://127.0.0.1:8080`. Remote clients need a reachable, trusted HTTPS origin.
 - **Retries.** Send a unique `Idempotency-Key` for each write POST except upload preparation and part transfers. After a timeout, check the receipt before retrying with the same project key, request ID, files, parameters and original `revision`. On conflicts, check for human edits first. Send both `revision` and `shot_revision` from `get_shot` when linking or delivering to an existing shot. Legacy requests with only `revision` still validate the entire episode. The project page shows the ten most recent writes.
+
+## AI integration center and official skills
+
+Open **AI integration center** in the project overview. In **Keys & activity**, create a read-only key and save it in your client. **Test HTTP connection** checks the site, tool list, scope and project from your browser. This calls `get_project` and initializes the exchange folder without changing shots or media.
+
+In **Clients**, choose a protocol and client. Merge the snippet into the existing configuration, preserving other servers. Use a separate project key per client. Copied snippets and downloaded files contain no keys.
+
+| Client | MCP configuration | Workspace skills | Setup check |
+| --- | --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/mcp/) | Use `.codex/config.toml` in a trusted workspace. Make `STUDIO_TOKEN` available to the client process. | [`.agents/skills/`](https://learn.chatgpt.com/docs/build-skills) | `$zhiguang` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | Use `.mcp.json` at the workspace root. Set `STUDIO_TOKEN` and approve the server when prompted. | [`.claude/skills/`](https://code.claude.com/docs/en/skills) | `/zhiguang` |
+| [Antigravity](https://antigravity.google/docs/build-plugins/) | Put the downloaded `plugin.json` and `mcp_config.json` in one `drama-studio/` folder. Run `agy plugin install ./drama-studio` from its parent. Set `STUDIO_TOKEN` in plugin settings and enable the plugin. | [`.agents/skills/`](https://antigravity.google/docs/skills/) | `/zhiguang` |
+
+In **Skills**, select the client and extract its ZIP at the **production workspace root**, keeping hidden directories intact. Check for local edits before replacing existing skills. Reopen the client, paste the Setup check example and verify the project ID, scope and episodes. The last MCP activity timestamp includes browser checks and tool activity reported by updated stdio launchers. It does not show whether a client is still online.
+
+The [nine skills](backend/app/skills) cover setup, shot inspection, storyboarding, assets, preparation, delivery, rework, continuity and progress reports. Examples only read data or draft suggestions. For writes, specify the episode, shot and file, then check the receipt. People handle issue verification, take selection and release approval in the web app. See the [stage seven acceptance notes in Chinese](docs/product/stage-g-acceptance.zh-CN.md).
 
 ## MCP server
 
@@ -322,7 +338,7 @@ Read-only keys expose nine tools. Delivery keys expose all fifteen. MCP `request
 
 ### Codex example
 
-In **AI integration**, choose **Copy Codex config**. Add the snippet to your client configuration and make `STUDIO_TOKEN` available to the client process. This example uses Docker’s default port.
+In **AI integration center → Clients**, choose **Copy Codex config**. Add the snippet to your client configuration and make `STUDIO_TOKEN` available to the client process. This example uses Docker’s default port.
 
 ```toml
 [mcp_servers.drama_studio]

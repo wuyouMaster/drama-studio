@@ -48,6 +48,8 @@ def list_keys(key: str, db: Database):
             "owner": owner,
             "scope": k.scope,
             "expires": k.expires,
+            "last_mcp_at": k.last_mcp_at,
+            "last_mcp_transport": k.last_mcp_transport,
             "status": "已撤销" if k.revoked else "已过期" if k.expires <= now else "有效",
         }
         for k, owner in db.execute(keys.add_columns(Account.name).join(Account).order_by(ApiKey.expires.desc()))

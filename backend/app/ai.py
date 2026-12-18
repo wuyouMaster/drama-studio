@@ -1,6 +1,7 @@
 """Narrow, project-scoped production API for automation clients."""
 
 import json
+from datetime import UTC, datetime
 from hashlib import file_digest, sha256
 from pathlib import Path
 from typing import Annotated
@@ -22,6 +23,7 @@ from .ink import Drawing
 from .library import resolve_asset
 from .media import Slot, add_version
 from .models import (
+    ApiKey,
     ApiReceipt,
     Asset,
     Board,
@@ -111,6 +113,22 @@ def guide():
 @docs.get("/studio_cli.py", include_in_schema=False, response_class=FileResponse)
 def cli():
     return FileResponse(Path(__file__).with_name("studio_cli.py"), filename="studio_cli.py", media_type="text/plain")
+
+
+@router.put("/mcp-activity", status_code=204, include_in_schema=False)
+def mcp_activity(request: Request, db: ApiDB):
+    # Both scopes may report their own stdio activity. Only the private ASGI
+    # adapter records HTTP. Never accept an ID, timestamp or transport from clients.
+    now = datetime.now(UTC)
+    key = db.scalar(
+        select(ApiKey)
+        .where(ApiKey.id == db.info["api_key"].id, ~ApiKey.revoked, ApiKey.expires > now)
+        .with_for_update(skip_locked=True)
+    )
+    if key:
+        key.last_mcp_at = now
+        key.last_mcp_transport = "http" if getattr(request.app.state, "mcp_http", False) else "stdio"
+        db.commit()
 
 
 def project(db):

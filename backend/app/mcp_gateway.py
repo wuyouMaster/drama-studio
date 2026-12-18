@@ -11,6 +11,7 @@ from urllib.parse import unquote
 import anyio
 import httpx
 from mcp.server.fastmcp.exceptions import ToolError
+from sqlalchemy.exc import SQLAlchemyError
 
 from . import ai, mcp_files, studio_cli
 
@@ -46,6 +47,14 @@ class Gateway:
     async def refresh(self):
         self.workspace = ai.Workspace.model_validate(await self.get("project"))
         return self.workspace
+
+    async def note_activity(self):
+        # A failed report or an older server must never turn an already committed
+        # delivery into a failed tool call.
+        try:
+            await self.client.put("mcp-activity", timeout=3)
+        except (httpx.HTTPError, SQLAlchemyError):
+            pass
 
     async def write(self, path, request_id, *, payload=None, params=None, uploads=None, note=None):
         if not self.can_write:

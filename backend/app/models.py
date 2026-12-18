@@ -236,6 +236,8 @@ class ApiKey(Base):
     scope: Mapped[str]
     expires: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked: Mapped[bool] = mapped_column(server_default="false")
+    last_mcp_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_mcp_transport: Mapped[str | None]
 
 
 class ApiReceipt(Base):
