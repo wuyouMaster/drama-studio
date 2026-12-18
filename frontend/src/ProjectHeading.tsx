@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { homeUrl, projects } from "./api";
+import { homeUrl, projects, type Project } from "./api";
 import { tr } from "./i18n";
 import { Icon, useFlyout } from "./Navigation";
 
@@ -19,12 +19,42 @@ export function ProjectHeading({
     queryKey: ["projects"],
     queryFn: projects,
   });
-  const { open, setOpen, id, container, button, close } = useFlyout();
-  const selected = useRef<HTMLAnchorElement>(null);
-  const label = tr("切换项目");
   const name = data?.title || tr("织光");
   const section =
     title + (data?.archived && view === "overview" ? " · " + tr("已归档") : "");
+
+  if (!data || !choices || choices.length < 2)
+    return (
+      <h1 className="projectHeading">
+        {name} <span>{section}</span>
+      </h1>
+    );
+
+  return (
+    <ProjectSwitch
+      project={project}
+      name={name}
+      choices={choices}
+      view={view}
+      section={section}
+    />
+  );
+}
+
+type ProjectSwitchProps = {
+  project: string;
+  name: string;
+  choices: Project[];
+} & (
+  | { view: "overview" | "materials"; section: string }
+  | { view: "team"; onSelect: (id: string) => void }
+);
+
+export function ProjectSwitch(props: ProjectSwitchProps) {
+  const { project, name, choices, view } = props;
+  const { open, setOpen, id, container, button, close } = useFlyout();
+  const selected = useRef<HTMLAnchorElement>(null);
+  const label = view === "team" ? tr("选择项目") : tr("切换项目");
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -60,32 +90,35 @@ export function ProjectHeading({
       ].focus();
   }
 
-  if (!data || !choices || choices.length < 2)
-    return (
-      <h1 className="projectHeading">
-        {name} <span>{section}</span>
-      </h1>
-    );
-
+  const trigger = (
+    <button
+      ref={button}
+      type="button"
+      className="flyoutToggle"
+      title={name}
+      aria-label={label}
+      aria-describedby={id + "-name"}
+      aria-expanded={open}
+      aria-controls={open ? id : undefined}
+      onClick={() => setOpen(!open)}
+    >
+      <b id={id + "-name"}>{name}</b>
+      <Icon name="down" />
+    </button>
+  );
   return (
     <div ref={container} className="projectSwitch" onKeyDown={navigate}>
-      <h1 className="projectHeading" aria-label={name + " · " + section}>
-        <button
-          ref={button}
-          type="button"
-          className="flyoutToggle"
-          title={name}
-          aria-label={label}
-          aria-describedby={id + "-name"}
-          aria-expanded={open}
-          aria-controls={open ? id : undefined}
-          onClick={() => setOpen(!open)}
+      {props.view === "team" ? (
+        trigger
+      ) : (
+        <h1
+          className="projectHeading"
+          aria-label={name + " · " + props.section}
         >
-          <b id={id + "-name"}>{name}</b>
-          <Icon name="down" />
-        </button>
-        <span>{section}</span>
-      </h1>
+          {trigger}
+          <span>{props.section}</span>
+        </h1>
+      )}
       {open && (
         <div
           id={id}
@@ -102,14 +135,20 @@ export function ProjectHeading({
                 ref={current ? selected : undefined}
                 aria-current={current ? "page" : undefined}
                 title={item.title}
-                onClick={
-                  current
-                    ? (e) => {
-                        e.preventDefault();
-                        close();
-                      }
-                    : undefined
-                }
+                onClick={(event) => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  if (!current && props.view !== "team") return;
+                  event.preventDefault();
+                  if (!current && props.view === "team")
+                    props.onSelect(item.id);
+                  close();
+                }}
               >
                 <span>{item.title}</span>
                 {item.archived && <small>{tr("已归档")}</small>}

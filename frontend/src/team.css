@@ -151,12 +151,47 @@ dialog .authForm footer {
   margin-right: auto;
   font-size: 26px;
 }
-.teamHeading label {
-  font-size: 13px;
+.teamProjectField {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.teamProjectField > span {
+  flex: none;
+  font-size: 14px;
   color: var(--mint);
 }
-.teamHeading select {
-  max-width: 44vw;
+.teamProjectField .projectSwitch {
+  width: 200px;
+}
+.teamProjectField .flyoutToggle {
+  width: 100%;
+  min-height: 37px;
+  padding: 6px 9px 6px 12px;
+  justify-content: space-between;
+  background: #19201e;
+  border-color: #3a4540;
+  color: #e3ede7;
+}
+.teamProjectField .flyoutToggle svg {
+  flex: none;
+  color: var(--mint);
+}
+.teamProjectField .flyoutToggle[aria-expanded="true"] {
+  border-color: #82af9b;
+}
+.teamProjectField [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.teamProjectField .projectSwitch .flyoutPanel {
+  left: 0;
+  min-width: 100%;
+  max-width: min(280px, calc(100vw - 96px));
+}
+.teamProjectField .flyoutPanel a > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .roleNotes {
   display: flex;
@@ -174,7 +209,7 @@ dialog .authForm footer {
 .personRow {
   display: grid;
   grid-template-columns:
-    42px minmax(120px, 1fr) 112px minmax(170px, 0.6fr)
+    42px minmax(120px, 1fr) 112px clamp(170px, 16vw, 224px)
     155px;
   gap: 16px;
   align-items: center;
@@ -346,6 +381,9 @@ dialog .authForm footer {
     flex-direction: column;
     gap: 6px;
   }
+  .teamProjectField {
+    flex: 1 1 0;
+  }
   .teamHeading h2 {
     width: 100%;
     font-size: 23px;
@@ -402,9 +440,6 @@ dialog .authForm footer {
 @media (max-width: 595px) {
   .kanban {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .teamHeading label {
-    margin-right: auto;
   }
   .ticket:last-child {
     margin-bottom: 0;

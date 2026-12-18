@@ -9,6 +9,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { read, write, projects, homeUrl } from "./api";
 import { Flyout, Icon } from "./Navigation";
+import { ProjectSwitch } from "./ProjectHeading";
 import { Modal, Actions, useSave } from "./ui";
 
 export type Person = {
@@ -553,20 +554,16 @@ export function Team({ initial }: { initial: string | null }) {
             </small>
           </h2>
           {project && (
-            <label>
-              {tr("项目")}　
-              <select
-                aria-label={tr("选择项目")}
-                value={project.id}
-                onChange={(e) => set(e.target.value)}
-              >
-                {data.projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="teamProjectField">
+              <span>{tr("项目")}</span>
+              <ProjectSwitch
+                project={project.id}
+                name={project.title}
+                choices={data.projects}
+                view="team"
+                onSelect={set}
+              />
+            </div>
           )}
           <button className="primary" onClick={() => open("accounts")}>
             {tr("＋ 新增成员")}

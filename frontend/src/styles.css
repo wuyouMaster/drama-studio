@@ -89,16 +89,120 @@ summary,
 select {
   cursor: pointer;
 }
-/* Keep the native menu and keyboard controls. The original delivery keeps its own UI. */
+/* The original delivery and high-contrast mode keep the platform controls. */
 @media not (forced-colors: active) {
   select:not([multiple]):not([size]):not([data-original] select) {
     appearance: none;
     color-scheme: dark;
     text-overflow: ellipsis;
     padding-right: 30px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23afd8c8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='%23afd8c8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-image: var(--select-arrow);
     background-repeat: no-repeat;
     background-position: right 9px center;
+
+    @supports (appearance: base-select) and selector(select::picker(select)) {
+      appearance: base-select;
+      position: relative;
+      background-image: none;
+      padding-right: 38px;
+      white-space: nowrap;
+      overflow: hidden;
+      -webkit-tap-highlight-color: rgb(175 216 200 / 10%);
+      /* Long labels can overflow into the padding of the browser's internal button. */
+      &::picker-icon {
+        content: "";
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: 38px;
+        pointer-events: none;
+        background: var(--select-arrow) right 9px center no-repeat;
+        background-color: inherit;
+        mask-image: linear-gradient(to right, transparent, #000 9px);
+      }
+      &:enabled:hover {
+        border-color: #628776;
+      }
+      &:focus-visible {
+        outline: 1px solid var(--mint);
+        outline-offset: 1px;
+      }
+      &:open {
+        outline: none;
+        box-shadow: 0 0 0 2px #afd8c81c;
+        border-color: #82af9b;
+        background-color: #1c2a24;
+      }
+      &:open::picker-icon {
+        transform: scaleY(-1);
+      }
+      /* The native top layer follows the field, including inside modal dialogs. */
+      &::picker(select) {
+        appearance: base-select;
+        box-sizing: border-box;
+        margin-block: 5px;
+        padding: 4px;
+        min-width: min(calc(100vw - 20px), max(144px, anchor-size(width)));
+        max-width: min(calc(100vw - 20px), max(360px, anchor-size(width)));
+        max-height: min(320px, 48dvh);
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #496354 transparent;
+        background: #18211d;
+        color: #dbe3dc;
+        border: 1px solid #405449;
+        border-radius: 10px;
+        box-shadow:
+          0 12px 36px #0006,
+          0 2px 6px #0003;
+      }
+      & option {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 33px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font:
+          400 13px/1.45 system-ui,
+          sans-serif;
+        color: #dbe3dc;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+        @media (pointer: coarse) {
+          min-height: 42px;
+          font-size: 14px;
+        }
+      }
+      & option + option {
+        margin-top: 2px;
+      }
+      & option:checked {
+        color: var(--mint);
+        background: #253d33;
+        font-weight: 500;
+      }
+      & option::checkmark {
+        order: 1;
+        margin-left: auto;
+        color: var(--mint);
+      }
+      & option:enabled:hover,
+      & option:focus-visible {
+        background: #293c33;
+        color: #edfff5;
+      }
+      & option:focus-visible {
+        outline: 1px solid #7fa998;
+        outline-offset: -1px;
+      }
+      & option:disabled {
+        color: #84938b;
+        cursor: default;
+      }
+    }
   }
 }
 button:hover,

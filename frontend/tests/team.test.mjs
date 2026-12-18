@@ -59,11 +59,34 @@ test(
       await field(admin, k).fill(v);
     await click(admin, "创建账号");
     const select = admin.getByLabel("linqing 项目角色");
+    // Browsing roles must not grant permissions until the user commits a choice.
+    const writes = [];
+    admin.on("request", (r) => {
+      if (r.url().includes("/members/") && r.method() === "PUT") writes.push(r);
+    });
+    await select.click();
+    const menu = await select.evaluate((el) => {
+      const picker = getComputedStyle(el, "::picker(select)");
+      const item = el.selectedOptions[0].getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return {
+        open: el.matches(":open"),
+        dark: picker.backgroundColor === "rgb(24, 33, 29)",
+        aligned:
+          item.top > box.bottom && item.width <= box.width && item.height >= 32,
+      };
+    });
+    assert.deepEqual(menu, { open: true, dark: true, aligned: true });
+    await admin.keyboard.press("ArrowDown");
+    await admin.keyboard.press("Escape");
+    assert.equal(await select.inputValue(), "");
+    assert.equal(writes.length, 0);
     const role = async (value) => {
       const done = admin.waitForResponse(
         (r) => r.url().includes("/members/") && r.request().method() === "PUT",
       );
-      await select.selectOption(value);
+      await select.click();
+      await select.locator(`option[value="${value}"]`).click();
       assert.equal((await done).status(), 200);
       await admin.waitForFunction(
         (value) =>
@@ -73,6 +96,7 @@ test(
       );
     };
     await role("制片");
+    assert.equal(writes.length, 1);
     const signer = admin.getByLabel("linqing 签发资格");
     await signer.check();
     await admin.waitForFunction(() =>

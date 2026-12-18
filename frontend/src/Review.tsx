@@ -158,7 +158,7 @@ export function Review({ board }: { board: Board }) {
         !(event.target instanceof HTMLElement) ||
         document.querySelector("dialog[open], .flyoutPanel") ||
         event.target.closest(".studioBar") ||
-        event.target.matches("input,select,textarea,video,audio") ||
+        event.target.closest("input,select,textarea,video,audio") ||
         !list.length
       )
         return;

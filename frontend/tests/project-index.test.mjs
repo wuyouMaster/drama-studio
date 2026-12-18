@@ -37,10 +37,14 @@ test(
       const styled = await p.locator(".ovFilters select").evaluateAll((items) =>
         items.map((el) => {
           const css = getComputedStyle(el);
+          const arrow = getComputedStyle(el, "::picker-icon");
           return (
-            css.appearance === "none" &&
-            css.backgroundImage !== "none" &&
-            parseFloat(css.paddingRight) >= 28
+            css.appearance === "base-select" &&
+            arrow.backgroundImage !== "none" &&
+            arrow.position === "absolute" &&
+            css.backgroundImage === "none" &&
+            parseFloat(css.paddingRight) >= 28 &&
+            parseFloat(arrow.width) <= parseFloat(css.paddingRight)
           );
         }),
       );
@@ -55,7 +59,14 @@ test(
     await p.locator(".ovLinks a").first().click();
     await p.getByRole("button", { name: "上传制作文件" }).click();
     const dialog = p.getByRole("dialog");
-    assert.equal(await dialog.locator("select").first().inputValue(), second);
+    const episodeField = dialog.locator("select").first();
+    assert.equal(await episodeField.inputValue(), second);
+    await episodeField.click();
+    assert.ok(await episodeField.evaluate((el) => el.matches(":open")));
+    await p.keyboard.press("Home");
+    await p.keyboard.press("Escape");
+    assert.ok(await dialog.isVisible());
+    assert.equal(await episodeField.inputValue(), second);
     await dialog.locator("input[type=file]").setInputFiles([
       {
         name: "edit.srt",
@@ -166,5 +177,39 @@ test(
         ),
       );
     }
+
+    // The team picker changes the permission view in place, without writing a role.
+    const team = p.getByRole("button", { name: "选择项目" });
+    const choices = p.getByRole("navigation", { name: "选择项目" });
+    let writes = 0;
+    p.on("request", (r) => {
+      if (r.method() === "PUT" && r.url().includes("/members/")) writes++;
+    });
+    for (const width of [1280, 320]) {
+      await p.setViewportSize({ width, height: 760 });
+      await p.goto(base + "?project=" + a + "&view=team");
+      await team.click();
+      const caption = await p.locator(".teamProjectField > span").boundingBox();
+      const field = await team.boundingBox();
+      assert.ok(field.x - caption.x - caption.width >= 15.5);
+      const box = await choices.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= width);
+      assert.equal(
+        await choices.locator("[aria-current]").textContent(),
+        short,
+      );
+      await p.keyboard.press("Escape");
+      await choices.waitFor({ state: "hidden" });
+      await team.press("Enter");
+      await choices.getByRole("link", { name: long }).click();
+      await choices.waitFor({ state: "hidden" });
+      assert.equal(await team.textContent(), long);
+      assert.ok(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    assert.equal(writes, 0);
   },
 );
