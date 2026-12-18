@@ -39,6 +39,21 @@ const icons = {
   pen: <path d="M4 20l1-6L17 2l5 5-12 12-6 1Zm10-15 5 5" />,
   undo: <path d="M3 9h11a7 7 0 0 1 0 14H9M9 3 3 9l6 6" />,
 };
+// A browser can suppress the compatibility click just after a touch drag.
+// Only use this for idempotent choices. A cancelled touch or a release outside
+// the control should leave the tool unchanged. Keyboard activation uses click.
+function choice(select: () => void) {
+  return {
+    onClick: select,
+    onPointerUp(ev: PointerEvent<HTMLButtonElement>) {
+      if (ev.pointerType !== "touch" || !ev.isPrimary || ev.button !== 0)
+        return;
+      const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (ev.currentTarget.contains(hit)) select();
+    },
+  };
+}
+
 function Glyph({ name }: { name: keyof typeof icons }) {
   return (
     <svg
@@ -428,7 +443,7 @@ export function Ink({
                     aria-pressed={tool === t}
                     aria-label={tr(tools[t])}
                     title={tr(tools[t])}
-                    onClick={() => selectTool(t)}
+                    {...choice(() => selectTool(t))}
                   >
                     <Glyph name={t} />
                   </button>
@@ -442,7 +457,7 @@ export function Ink({
                     aria-pressed={color === c}
                     aria-label={tr(names[c])}
                     title={tr(names[c])}
-                    onClick={() => selectColor(c)}
+                    {...choice(() => selectColor(c))}
                   >
                     <i style={{ background: colors[c] }} />
                   </button>

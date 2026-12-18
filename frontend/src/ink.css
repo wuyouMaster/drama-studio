@@ -38,6 +38,7 @@
   padding-left: 6px;
 }
 .inkTools button {
+  touch-action: manipulation;
   min-height: 32px;
   min-width: 32px;
   color: #d3e0d9;
@@ -61,6 +62,10 @@
   width: 13px;
   height: 13px;
   border-radius: 50%;
+}
+.inkTools svg,
+.inkTools i {
+  pointer-events: none;
 }
 .inkTools svg {
   flex: none;
