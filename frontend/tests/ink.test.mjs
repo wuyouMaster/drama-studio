@@ -264,13 +264,43 @@ test(
       0,
     );
     assert.ok(Number(await slider.getAttribute("aria-valuenow")) > 65);
+    // Tool selection may scroll the drawing surface out of the viewport.
+    // CDP touch coordinates are absolute and, unlike tap(), never auto-scroll.
+    const draw = async (dx, dy) => {
+      await decoded();
+      await pupil.evaluate((el) =>
+        el.scrollIntoView({
+          block: "center",
+          inline: "center",
+          behavior: "instant",
+        }),
+      );
+      const point = await pupil.evaluate(
+        (el, [dx, dy]) => {
+          const box = el.getBoundingClientRect();
+          const x = box.left + (box.width - dx) / 2;
+          const y = box.top + (box.height - dy) / 2;
+          const svg = el.ownerSVGElement;
+          const hit = (u, v) => document.elementFromPoint(u, v) === svg;
+          return { x, y, onA: hit(x, y) && hit(x + dx, y + dy) };
+        },
+        [dx, dy],
+      );
+      assert.ok(
+        point.onA,
+        "The entire stroke must land on the A drawing surface",
+      );
+      await gesture(point.x, point.y, dx, dy);
+    };
     await button("箭头").tap();
+    await page
+      .locator('.inkTools button[aria-label="箭头"][aria-pressed="true"]')
+      .waitFor();
     await button("珊瑚红").tap();
     await page
       .locator('.inkTools button[aria-label="珊瑚红"][aria-pressed="true"]')
       .waitFor();
-    const target = await pupil.boundingBox();
-    await gesture(target.x - 5, target.y - 12, 24, 28);
+    await draw(24, 28);
     await ink.locator("path").waitFor();
     await button("撤销上一笔").tap();
     await ink.locator("path").waitFor({ state: "detached" });
@@ -278,9 +308,7 @@ test(
     await page
       .locator('.inkTools button[aria-label="画笔"][aria-pressed="true"]')
       .waitFor();
-    await pupil.scrollIntoViewIfNeeded();
-    const penTarget = await pupil.boundingBox();
-    await gesture(penTarget.x + 8, penTarget.y + 14, -18, -12);
+    await draw(-18, -12);
     await ink.locator("polyline").waitFor();
     await page.screenshot({ path: "../.local/ink-mobile.png" });
     await button("撤销上一笔").tap();
