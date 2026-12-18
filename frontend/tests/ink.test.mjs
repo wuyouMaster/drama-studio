@@ -304,6 +304,11 @@ test(
     await ink.locator("path").waitFor();
     await button("撤销上一笔").tap();
     await ink.locator("path").waitFor({ state: "detached" });
+    assert.equal(
+      await pupil.count(),
+      1,
+      "One tap must undo only the last stroke",
+    );
     await button("画笔").tap();
     await page
       .locator('.inkTools button[aria-label="画笔"][aria-pressed="true"]')
@@ -313,6 +318,11 @@ test(
     await page.screenshot({ path: "../.local/ink-mobile.png" });
     await button("撤销上一笔").tap();
     await ink.locator("polyline").waitFor({ state: "detached" });
+    assert.equal(
+      await pupil.count(),
+      1,
+      "One tap must undo only the last stroke",
+    );
     await cdp.detach();
     await page.setViewportSize({ width: 844, height: 390 });
     await alignment();

@@ -3,6 +3,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent,
   type PointerEvent,
   type RefObject,
 } from "react";
@@ -39,19 +40,29 @@ const icons = {
   pen: <path d="M4 20l1-6L17 2l5 5-12 12-6 1Zm10-15 5 5" />,
   undo: <path d="M3 9h11a7 7 0 0 1 0 14H9M9 3 3 9l6 6" />,
 };
-// A browser can suppress the compatibility click just after a touch drag.
-// Only use this for idempotent choices. A cancelled touch or a release outside
-// the control should leave the tool unchanged. Keyboard activation uses click.
-function choice(select: () => void) {
-  return {
-    onClick: select,
+
+// A drag can suppress the browser's next compatibility click. Handle touch on
+// release, then ignore the matching click so one tap undoes exactly one stroke.
+// Keyboard and assistive activation have no preceding pointer and use detail 0.
+function useToolbarAction() {
+  const handledTouch = useRef(false);
+  return (activate: () => void) => ({
+    onPointerDown(ev: PointerEvent<HTMLButtonElement>) {
+      if (ev.isPrimary) handledTouch.current = false;
+    },
     onPointerUp(ev: PointerEvent<HTMLButtonElement>) {
       if (ev.pointerType !== "touch" || !ev.isPrimary || ev.button !== 0)
         return;
+      handledTouch.current = true;
       const hit = document.elementFromPoint(ev.clientX, ev.clientY);
-      if (ev.currentTarget.contains(hit)) select();
+      if (!ev.currentTarget.disabled && ev.currentTarget.contains(hit))
+        activate();
     },
-  };
+    onClick(ev: MouseEvent<HTMLButtonElement>) {
+      if (!handledTouch.current || ev.detail === 0) activate();
+      handledTouch.current = false;
+    },
+  });
 }
 
 function Glyph({ name }: { name: keyof typeof icons }) {
@@ -193,6 +204,7 @@ export function Ink({
   disabled,
   side,
 }: Props) {
+  const action = useToolbarAction();
   const [active, edit] = useState(false);
   const [tool, selectTool] = useState<Tool>("ellipse");
   const [color, selectColor] = useState<Color>("amber");
@@ -426,7 +438,7 @@ export function Ink({
           <button
             type="button"
             aria-pressed={painting}
-            onClick={toggle}
+            {...action(toggle)}
             disabled={!box.w || disabled}
           >
             <Glyph name="pen" />
@@ -443,7 +455,7 @@ export function Ink({
                     aria-pressed={tool === t}
                     aria-label={tr(tools[t])}
                     title={tr(tools[t])}
-                    {...choice(() => selectTool(t))}
+                    {...action(() => selectTool(t))}
                   >
                     <Glyph name={t} />
                   </button>
@@ -457,7 +469,7 @@ export function Ink({
                     aria-pressed={color === c}
                     aria-label={tr(names[c])}
                     title={tr(names[c])}
-                    {...choice(() => selectColor(c))}
+                    {...action(() => selectColor(c))}
                   >
                     <i style={{ background: colors[c] }} />
                   </button>
@@ -470,7 +482,7 @@ export function Ink({
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => update(value.strokes.slice(0, -1))}
+                {...action(() => update(value.strokes.slice(0, -1)))}
                 aria-label={tr("撤销上一笔")}
                 title={tr("撤销上一笔")}
               >
@@ -479,7 +491,7 @@ export function Ink({
               <button
                 type="button"
                 disabled={disabled}
-                onClick={() => update([])}
+                {...action(() => update([]))}
               >
                 {tr("清除画批")}
               </button>
