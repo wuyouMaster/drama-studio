@@ -672,11 +672,16 @@ test(
     await click("OpenAPI");
     await dialog.getByText("下载 Python 工具").waitFor();
     await click("MCP · HTTP");
-    assert.equal((await p.request.get(api + "ai/studio_cli.py")).status(), 200);
-    assert.equal(
-      await (await p.request.get(api + "ai/studio_cli.py")).text(),
-      readFileSync("../backend/app/studio_cli.py", "utf8"),
-    );
+    const download = await p.request.get(api + "ai/studio_cli.py");
+    assert.equal(download.status(), 200);
+    const script = await download.text();
+    const notice = readFileSync("../LICENSE", "utf8")
+      .trimEnd()
+      .split(/\r?\n/)
+      .map((line) => "# " + line)
+      .join("\n");
+    const source = readFileSync("../backend/app/studio_cli.py", "utf8");
+    assert.equal(script, `${source}\n${notice}\n`);
     assert.match(
       await (await p.request.get(api + "ai/guide.md")).text(),
       /Idempotency-Key/,
@@ -695,14 +700,11 @@ test(
     await click("已保存");
     const cli = (...args) =>
       JSON.parse(
-        execFileSync(
-          "../backend/.venv/bin/python",
-          ["../backend/app/studio_cli.py", ...args],
-          {
-            encoding: "utf8",
-            env: { ...process.env, STUDIO_URL: base, STUDIO_TOKEN: token },
-          },
-        ),
+        execFileSync("../backend/.venv/bin/python", ["-", ...args], {
+          input: script,
+          encoding: "utf8",
+          env: { ...process.env, STUDIO_URL: base, STUDIO_TOKEN: token },
+        }),
       );
     const workspace = cli("project");
     assert.equal(workspace.id, project.id);
