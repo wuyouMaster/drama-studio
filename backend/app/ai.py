@@ -19,6 +19,7 @@ from . import batches, storage, transfers
 from .access import activity
 from .api_keys import ApiDB, Scope
 from .catalog import ResourceData, check_images, codes_for, photo_file, project_for, save_photo, set_fields
+from .distribution import license_notice
 from .ink import Drawing
 from .library import resolve_asset
 from .media import Slot, add_version
@@ -99,6 +100,7 @@ def schema(request: Request):
     return get_openapi(
         title="织光 · Drama Studio · AI 接入",
         version="1.0.0",
+        license_info={"name": "MITNC-1.0", "identifier": "LicenseRef-MITNC-1.0"},
         description="织光是 AI 原生影像创作与协作平台。使用单项目 Bearer 密钥。从 getProject 开始，使用返回的 ID。除上传准备及分片接口外，业务写入必须提供 Idempotency-Key。操作示例见 /api/v1/ai/guide.md。",
         routes=router.routes,
         servers=[{"url": str(request.base_url).rstrip("/")}],
@@ -110,9 +112,13 @@ def guide():
     return Path(__file__).with_name("guide.md").read_text(encoding="utf-8")
 
 
-@docs.get("/studio_cli.py", include_in_schema=False, response_class=FileResponse)
+@docs.get("/studio_cli.py", include_in_schema=False, response_class=PlainTextResponse)
 def cli():
-    return FileResponse(Path(__file__).with_name("studio_cli.py"), filename="studio_cli.py", media_type="text/plain")
+    script = Path(__file__).with_name("studio_cli.py").read_bytes()
+    notice = b"\n".join(b"# " + line for line in license_notice().splitlines())
+    return PlainTextResponse(
+        script + b"\n" + notice + b"\n", headers={"Content-Disposition": 'attachment; filename="studio_cli.py"'}
+    )
 
 
 @router.put("/mcp-activity", status_code=204, include_in_schema=False)

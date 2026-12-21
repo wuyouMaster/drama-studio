@@ -63,10 +63,12 @@ async def test_published_manager_and_launchers(client, tmp_path):
             assert sha256(download.content).hexdigest() == checksum
             artifacts[name] = download.content
 
+    notice = (Path(__file__).resolve().parents[1] / "LICENSE").read_bytes()
     for action in ACTIONS:
         data = artifacts[action + ".zip"]
         buttons = unpack(data)
-        assert set(buttons) == {"studio-plugin.pyz", action + ".command", action + ".cmd"}
+        assert set(buttons) == {"LICENSE", "studio-plugin.pyz", action + ".command", action + ".cmd"}
+        assert buttons["LICENSE"] == notice
         assert buttons["studio-plugin.pyz"] == artifacts["manager.pyz"]
         for suffix in (".command", ".cmd"):
             assert metadata["sha256"]["manager.pyz"].encode() in buttons[action + suffix]
@@ -75,7 +77,8 @@ async def test_published_manager_and_launchers(client, tmp_path):
             assert z.getinfo(action + ".command").external_attr >> 16 & 0o100
 
     pyz = unpack(artifacts["manager.pyz"])
-    assert set(pyz) == {"__main__.py", "client.py", "bundle.json", "native.zip"}
+    assert set(pyz) == {"LICENSE", "__main__.py", "client.py", "bundle.json", "native.zip"}
+    assert pyz["LICENSE"] == notice
     assert pyz["native.zip"] == artifacts["native.zip"]
     assert pyz["client.py"] == native_plugins.source(client + ".py")
     assert pyz["__main__.py"] == native_plugins.source("manager.py")
@@ -90,6 +93,7 @@ async def test_published_manager_and_launchers(client, tmp_path):
     }
     assert files == unpack(artifacts["native.zip"])
     prefix = "" if client == "antigravity" else "plugins/drama-studio/"
+    assert files["LICENSE"] == files[prefix + "LICENSE"] == notice
     for name, _, body in agent_skills.sources():
         assert files[f"{prefix}skills/{name}/SKILL.md"] == body
     assert sum(p.endswith("/SKILL.md") for p in files) == 9

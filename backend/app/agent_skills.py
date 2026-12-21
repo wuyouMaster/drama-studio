@@ -1,11 +1,11 @@
 """Serve the same reviewed skill sources for all three workspace layouts."""
 
 import re
-from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from fastapi import APIRouter, HTTPException, Response
+
+from .distribution import archive, license_notice
 
 router = APIRouter(prefix="/api/v1/ai/skills", include_in_schema=False)
 VERSION = "1.0.0"
@@ -50,17 +50,15 @@ def manifest():
 def download(client: str):
     if client not in WORKSPACES:
         raise HTTPException(404, "不支持的客户端")
-    buffer = BytesIO()
-    with ZipFile(buffer, "w") as archive:
-        for name, _, data in sources():
-            # Fixed timestamps and permissions keep archives reproducible and
-            # avoid leaking host paths, ownership or local modification times.
-            entry = ZipInfo(f"{WORKSPACES[client]}/skills/{name}/SKILL.md")
-            entry.create_system = 3
-            entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, data, compress_type=ZIP_DEFLATED)
+    # The ZIP is extracted into someone else's project. Never replace its root LICENSE.
+    notice = license_notice()
+    files = {}
+    for name, _, data in sources():
+        directory = f"{WORKSPACES[client]}/skills/{name}"
+        files[f"{directory}/SKILL.md"] = data
+        files[f"{directory}/LICENSE"] = notice
     return Response(
-        buffer.getvalue(),
+        archive(files),
         media_type="application/zip",
         headers={
             "Content-Disposition": f'attachment; filename="zhiguang-skills-{VERSION}-{client}.zip"',

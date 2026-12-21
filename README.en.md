@@ -1,6 +1,6 @@
 # <img src="frontend/public/zhiguang.svg" alt="" width="40" height="40" align="absmiddle"> Drama Studio
 
-[简体中文](README.md) · **English** · `v0.9.0` · [![CI](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml)
+[简体中文](README.md) · **English** · `v0.9.0` · [![CI](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml) [![License MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 Drama Studio (织光) is a self-hosted, **AI-native platform for video production and collaboration**. Use it for films, animation, commercials and short-form series.
 
@@ -18,7 +18,7 @@ The interface starts in Simplified Chinese. Select **EN** on the sign-in page or
 | Review and handoff | [Issue review and scene playback](#issue-review-and-scene-playback) · [Releases and delta delivery](#releases-and-delta-delivery) · [Vendors and clients](#vendors-and-clients) · [Annotations and markers](#annotations-and-markers) |
 | Manage media | [Resumable uploads and transcoding](#resumable-uploads-and-transcoding) · [HLS playback](#hls-playback) · [Media management](#media-management) · [Storage and CDN](#storage-and-cdn) |
 | Connect AI tools | [AI generation and costs](#ai-generation-and-costs) · [OpenAPI and project keys](#openapi-and-project-keys) · [AI integration center and official skills](#ai-integration-center-and-official-skills) · [Native plugin setup and maintenance](#native-plugin-setup-and-maintenance) · [MCP server](#mcp-server) · [Codex example](#codex-example) |
-| Develop and maintain | [Data and imports](#data-and-imports) · [Run the backend](#run-the-backend) · [Run the frontend](#run-the-frontend) · [Testing](#testing) · [GitHub Actions](#github-actions) |
+| Develop and maintain | [Data and imports](#data-and-imports) · [Run the backend](#run-the-backend) · [Run the frontend](#run-the-frontend) · [Testing](#testing) · [GitHub Actions](#github-actions) · [License](#license) |
 
 **Guides**　[Deployment and backups](deploy/docker.md) · [Environment template](.env.example) · [OSS and CDN](deploy/oss-cdn.md) · [AI integration guide](backend/app/guide.md) · [Production roadmap](docs/product/production-roadmap.zh-CN.md) · [Pilot checklist](docs/product/pilot-checklist.zh-CN.md) (supporting documents in Chinese)
 
@@ -437,5 +437,13 @@ The [internal pilot report](docs/product/stage-d-acceptance.zh-CN.md) and [repro
 Pushes to `main`, pull requests and manual [CI runs](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml) trigger separate application and Docker smoke tests. The [workflow](.github/workflows/ci.yml) has read-only repository access. It needs no real accounts, OSS credentials or source projects and publishes no images, screenshots or production data.
 
 Review `git diff --cached --stat` and `git diff --cached` before committing. Keep private data under `.local/`, deployment credentials in `.env` and secret fields blank in [.env.example](.env.example).
+
+## License
+
+Drama Studio uses [MITNC-1.0 (MIT + NO CLAUDE)](LICENSE), a source-available license that falls outside [section 5 of the Open Source Definition](https://opensource.org/osd). Individuals and businesses may use, modify, distribute and sell the work under its terms, except for Anthropic, its affiliates and the other parties excluded by Section 2. Copies and substantial portions must retain the copyright notice, permission notice and Section 2. Derivative works remain subject to Section 2.
+
+**Claude Code integration.** Independent users may choose their own tools for purposes unrelated to Anthropic, subject to Section 2(c). Do not knowingly provide covered material to excluded parties. Plugin compatibility grants Anthropic no rights to retain, train on, evaluate or otherwise use the work.
+
+Third-party components retain their own licenses. Using Drama Studio to upload or create scripts, media or finished films does not automatically place them under this license.
 
 [Back to contents](#contents) · [简体中文](README.md)

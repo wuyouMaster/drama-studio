@@ -6,6 +6,7 @@
 !index.html
 !public/
 !public/zhiguang.svg
+!public/LICENSE.txt
 !vite.config.ts
 !tsconfig.json
 !src/

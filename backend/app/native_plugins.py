@@ -3,13 +3,12 @@
 import json
 import re
 from hashlib import sha256
-from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from . import agent_skills
+from .distribution import archive, license_notice
 from .plugin_clients import antigravity, claude, codex
 
 router = APIRouter(prefix="/api/v1/ai/plugins", include_in_schema=False)
@@ -39,24 +38,16 @@ def source(name: str) -> bytes:
     return path.read_bytes()
 
 
-def archive(contents: dict[str, bytes]) -> bytes:
-    output = BytesIO()
-    with ZipFile(output, "w") as z:
-        for filename, data in sorted(contents.items()):
-            info = ZipInfo(filename)
-            info.create_system = 3
-            info.external_attr = (0o100755 if filename.endswith(".command") else 0o100644) << 16
-            z.writestr(info, data, compress_type=ZIP_DEFLATED)
-    return output.getvalue()
-
-
 def package(client: str, origin: str, version: str = VERSION) -> tuple[bytes, bytes]:
     adapter = CLIENTS.get(client)
     if adapter is None:
         raise HTTPException(404, "Unknown plugin client")
     items = {key: value.encode() for key, value in adapter.files(origin, version).items()}
+    notice = license_notice()
+    prefix = adapter.SKILL_DIR.removesuffix("skills")
+    # Marketplace clients may copy only the plugin subdirectory.
+    items["LICENSE"] = items[prefix + "LICENSE"] = notice
     if client != "claude":
-        prefix = adapter.SKILL_DIR.removesuffix("skills")
         items[prefix + "assets/logo.svg"] = source("logo.svg")
     for name, _, body in agent_skills.sources():
         items[f"{adapter.SKILL_DIR}/{name}/SKILL.md"] = body
@@ -64,6 +55,7 @@ def package(client: str, origin: str, version: str = VERSION) -> tuple[bytes, by
     metadata = {"client": client, "version": version, "origin": origin, "sha256": sha256(native).hexdigest()}
     manager = archive(
         {
+            "LICENSE": notice,
             "__main__.py": source("manager.py"),
             "client.py": source(client + ".py"),
             "bundle.json": json.dumps(metadata, sort_keys=True).encode(),
@@ -100,6 +92,7 @@ exit /b %result%
 """
     return archive(
         {
+            "LICENSE": license_notice(),
             "studio-plugin.pyz": manager,
             f"{action}.command": mac.encode(),
             f"{action}.cmd": windows.replace("\n", "\r\n").encode(),

@@ -1,6 +1,6 @@
 # <img src="frontend/public/zhiguang.svg" alt="" width="40" height="40" align="absmiddle"> 织光 · Drama Studio
 
-**简体中文** · [English](README.en.md) · `v0.9.0` · [![CI](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml)
+**简体中文** · [English](README.en.md) · `v0.9.0` · [![CI](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml) [![许可证 MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 织光是一款可自部署的 **AI 原生影像创作与协作平台**，适用于电影、动画、广告、短剧等项目。
 
@@ -18,7 +18,7 @@
 | 复审与交付 | [逐项复核与按场连看](#逐项复核与按场连看) · [正式签发与差量交付](#正式签发与差量交付) · [外包与客户审片](#外包与客户审片) · [画面批注与剪辑标记](#画面批注与剪辑标记) |
 | 管理媒体 | [分片续传和视频处理](#分片续传和视频处理) · [HLS 播放](#hls-播放) · [媒体管理](#媒体管理) · [素材存储与加速](#素材存储与加速) |
 | 接入 AI | [AI 生成与费用对账](#ai-生成与费用对账) · [AI 制作与 OpenAPI](#ai-制作与-openapi) · [AI 集成中心与官方技能](#ai-集成中心与官方技能) · [原生插件安装与维护](#原生插件安装与维护) · [原生 MCP Server](#原生-mcp-server) · [Codex 连接示例](#codex-连接示例) |
-| 开发与维护 | [源文件与版本](#源文件与版本) · [独立启动后端](#独立启动后端) · [独立启动前端](#独立启动前端) · [回归验证](#回归验证) · [GitHub Actions](#github-actions) |
+| 开发与维护 | [源文件与版本](#源文件与版本) · [独立启动后端](#独立启动后端) · [独立启动前端](#独立启动前端) · [回归验证](#回归验证) · [GitHub Actions](#github-actions) · [许可证](#许可证) |
 
 **配套文档**　[部署与备份](deploy/docker.md) · [环境变量模板](.env.example) · [OSS 与 CDN](deploy/oss-cdn.md) · [AI 接入指南](backend/app/guide.md) · [团队生产路线图](docs/product/production-roadmap.zh-CN.md) · [试点验收清单](docs/product/pilot-checklist.zh-CN.md)
 
@@ -435,5 +435,13 @@ Vite 将 `/api` 代理到 `API_ORIGIN`，默认值为 `http://127.0.0.1:8100`。
 推送到 `main`、发起 Pull Request 或手动运行 [CI](https://github.com/wuyouMaster/drama-studio/actions/workflows/ci.yml) 时，[工作流](.github/workflows/ci.yml) 会分别执行应用测试和 Docker 构建与启动检查。它只读取仓库，不需要真实账号、OSS 密钥或原稿，也不发布镜像、截图或生产数据。
 
 提交前用 `git diff --cached --stat` 和 `git diff --cached` 核对内容。请将私有数据放入 `.local/`，部署凭据写入 `.env`，保持 [.env.example](.env.example) 中的密钥为空。
+
+## 许可证
+
+织光采用 [MITNC-1.0（MIT + NO CLAUDE）](LICENSE)。这是一份源代码可用许可证，不符合 [OSI 开源定义第 5 条](https://opensource.org/osd)。除第 2 条列明的 Anthropic、其关联方及其他排除对象外，个人和企业可按协议使用、修改、分发和商用。分发副本或实质性部分时须保留版权声明、许可声明及第 2 条，衍生作品也须遵守第 2 条。
+
+**Claude Code 集成**　独立用户为自身目的选用工具时，须遵守第 2(c) 条，不得明知对方属于排除对象仍向其提供受许可内容。插件兼容性不授予 Anthropic 留存、训练、评估或以其他方式使用本项目的权利。
+
+第三方组件沿用各自许可证。使用织光上传或制作的剧本、素材和成片不会因此自动适用本许可证。
 
 [返回目录](#目录) · [English](README.en.md)

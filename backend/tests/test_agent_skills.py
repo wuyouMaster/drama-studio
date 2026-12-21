@@ -3,6 +3,7 @@
 import shutil
 from datetime import datetime
 from io import BytesIO
+from pathlib import Path
 from zipfile import ZipFile
 
 import httpx
@@ -19,6 +20,7 @@ from app.mcp_server import build
 pytest_plugins = ["test_library"]
 pytestmark = pytest.mark.anyio
 SKILLS = AI + "/skills"
+REPO = Path(__file__).resolve().parents[2]
 NAMES = {
     "zhiguang",
     "zg-inspect",
@@ -30,6 +32,20 @@ NAMES = {
     "zg-continuity",
     "zg-report",
 }
+
+
+async def test_distribution_notices():
+    notice = (REPO / "LICENSE").read_bytes()
+    assert b"SPDX-License-Identifier: LicenseRef-MITNC-1.0" in notice
+    assert (REPO / "backend/LICENSE").read_bytes() == notice
+    assert (REPO / "frontend/public/LICENSE.txt").read_bytes() == notice
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:
+        response = (await http.get(AI + "/studio_cli.py")).raise_for_status()
+        assert 'filename="studio_cli.py"' in response.headers["content-disposition"]
+        assert response.content.splitlines()[-len(notice.splitlines()) :] == [b"# " + s for s in notice.splitlines()]
+        compile(response.content, "studio_cli.py", "exec")
+        spec = (await http.get(AI + "/openapi.json")).raise_for_status().json()
+        assert spec["info"]["license"]["identifier"] == "LicenseRef-MITNC-1.0"
 
 
 async def test_public_agent_skills(tmp_path, monkeypatch):
@@ -53,8 +69,11 @@ async def test_public_agent_skills(tmp_path, monkeypatch):
             assert "attachment" in response.headers["content-disposition"]
             assert response.content == (await http.get(url)).content
             with ZipFile(BytesIO(response.content)) as archive:
-                assert len(archive.namelist()) == 9
+                assert sorted(archive.namelist()) == sorted(
+                    f"{folder}/skills/{name}/{file}" for name in NAMES for file in ("LICENSE", "SKILL.md")
+                )
                 for name, description in descriptions.items():
+                    assert archive.read(f"{folder}/skills/{name}/LICENSE") == (REPO / "LICENSE").read_bytes()
                     path = f"{folder}/skills/{name}/SKILL.md"
                     content = archive.read(path)
                     assert content == (bundle / name / "SKILL.md").read_bytes()

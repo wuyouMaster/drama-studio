@@ -4,7 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY index.html vite.config.ts tsconfig.json ./
 COPY src/ src/
-COPY public/zhiguang.svg public/zhiguang.svg
+COPY public/zhiguang.svg public/LICENSE.txt public/
 RUN npm run build
 
 FROM caddy:2.11-alpine

@@ -17,7 +17,7 @@ RUN groupadd --gid 10001 studio && useradd --uid 10001 --gid studio --create-hom
     && mkdir -p /data/media /data/config /data/exchange /imports/v10 \
     && mkdir -p /share-access && chown -R studio:studio /data /share-access
 COPY --from=dependencies /opt/studio/.venv ./.venv
-COPY alembic.ini ./
+COPY alembic.ini LICENSE ./
 COPY migrations/ migrations/
 COPY app/ app/
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/studio-start

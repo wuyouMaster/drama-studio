@@ -25,7 +25,7 @@
 
 在「官方技能」中按客户端选择 ZIP，解压到制作工作区根目录。Codex 与 Antigravity 使用 .agents/skills，Claude Code 使用 .claude/skills。需要保留隐藏目录。重新打开客户端，Codex 使用 $zhiguang，Claude Code 和 Antigravity 使用 /zhiguang，先核对项目与分集。使用 Antigravity 时，按「客户端配置」提示保存两份本地插件文件并在插件设置填写凭证。
 
-需要按脚本安装时，从 /api/v1/ai/skills 获取版本与清单，按客户端选用 /api/v1/ai/skills/codex.zip、/api/v1/ai/skills/claude.zip 或 /api/v1/ai/skills/antigravity.zip。压缩包只含技能说明。更新时先比对本地修改，不直接覆盖整个工作区配置。
+需要按脚本安装时，从 /api/v1/ai/skills 获取版本与清单，按客户端选用 /api/v1/ai/skills/codex.zip、/api/v1/ai/skills/claude.zip 或 /api/v1/ai/skills/antigravity.zip。每份技能都附带 MITNC-1.0 许可证。更新时先比对本地修改，不直接覆盖整个工作区配置。
 
 浏览器测试仅验证当前站点的 HTTP MCP 和项目密钥。最近 MCP 活动包含测试、工具列表和工具调用，stdio 由新版启动器报告。客户端可用性需要在对应客户端调用 get_project 确认。
 

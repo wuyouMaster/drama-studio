@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "version": "0.9.0",
+  "license": "SEE LICENSE IN public/LICENSE.txt",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
